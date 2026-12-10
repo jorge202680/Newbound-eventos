@@ -960,7 +960,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    funciones nuevas -> 1.1.0, ajustes/arreglos -> 1.0.1). */
 const APP_VERSION = "1.24.1";
 /* 🎮 VERSIÓN DEL JUEGO (la que exige la pantalla de actualización). Súbela cada vez que publiques un archivo nuevo, formato MAYOR.MENOR.PARCHE (ej: 0.1.29). El GM puede forzarla a todos con /version 0.1.29 en el chat. */
-const GAME_VERSION = "0.1.28"; window.GAME_VERSION = GAME_VERSION;
+const GAME_VERSION = "0.1.29"; window.GAME_VERSION = GAME_VERSION;
 
 /* 🩹 DIAGNÓSTICO: antes, si cualquier botón disparaba un error de JavaScript
    (como el bug de DEBT_DAY_MIN que rompía el login), el error solo quedaba
@@ -10967,31 +10967,45 @@ apply();
 
 
 <script>
-/* 🏪 TIENDA ÚNICA PARA TODOS: lo que el GM sube, edita o elimina en la tienda de avatares (piezas, precios, poderes, imágenes, conjuntos) se publica en la nube (documento __tienda) y todos los jugadores lo reciben en vivo. Antes cada cuenta guardaba su propia tienda en su dispositivo. Solo el GM publica; el jugador solo recibe. */
+/* 🏪 TIENDA ÚNICA PARA TODOS: lo que el GM sube, edita o elimina en la tienda de avatares (piezas, precios, poderes, imágenes, conjuntos) se publica en la nube (documento __tienda) y las demás cuentas lo reciben en vivo. Publica solo una cuenta GM (sin perfil de jugador); TODAS las demás cuentas, incluso otra GM, reciben. Abajo de la tienda sale una línea de estado para ver qué pasa. */
 (function(){ try{
  const DOC='__tienda', GK=['edits','imgs','pz','sets','setOf','base','hb','bdir'];
  const isGM=()=>{ try{ return !plProfile(); }catch(e){ return false; } };
  const ok=()=>{ try{ return !!(typeof fbDb!=='undefined'&&fbDb&&fbUid&&cloudSyncReady&&!window._restoring); }catch(e){ return false; } };
- let sig='', tm=0, busy=false, unsub=null, uid=null, applying=false, errAt=0, seen=false;
+ const hh=()=>{ const d=new Date(), p=n=>String(n).padStart(2,'0'); return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()); };
+ const why=e=>{ const c=(e&&e.code)||'', m=(e&&e.message)||String(e); return /permission/i.test(c+m)?'las reglas de Firebase no permiten el documento __tienda':(c||m).slice(0,90); };
+ let sig='', tm=0, busy=false, dirty=false, unsub=null, uid=null, errAt=0, seen=false, ignoreUntil=0, stat='';
+ const setStat=m=>{ stat=m; paintStat(); };
  function collect(){ const g=(window.glassSave&&window.glassSync&&window.glassSave())||{}, sh={}; GK.forEach(k=>{ if(g[k]!==undefined) sh[k]=g[k]; });
   return {tienda:1,by:fbUid,shop:(window.BM_PSHOP?window.BM_PSHOP():[]),exi:(window.BM_EXI_IMG?window.BM_EXI_IMG():{}),glass:sh}; }
  const empty=p=>!p.shop.length&&!Object.keys(p.exi||{}).length&&!Object.keys(p.glass.edits||{}).length&&!Object.keys(p.glass.imgs||{}).length;
- async function publish(force){ if(!isGM()||!ok()||busy||applying) return false; const p=collect(); if(!empty(p)) seen=true; else if(!seen&&!force) return false; /* no pisar la tienda de todos con una vacía si este aparato aún no cargó sus piezas */
-  const s=JSON.stringify(p); if(!force&&s===sig) return false; busy=true;
-  try{ p.at=Date.now(); p.savedAt=p.at; await mhWriteDoc(DOC,p); sig=s; return true; }catch(e){ console.warn('Tienda: no se pudo publicar',e); return false; } finally{ busy=false; } }
- window.shopPub=()=>{ if(!isGM()) return; clearTimeout(tm); tm=setTimeout(()=>{ publish(false); },1500); };
+ const cnt=p=>p.shop.length+' piezas · '+Object.keys(p.glass.edits||{}).length+' ediciones · '+Object.keys(p.glass.imgs||{}).length+' imágenes';
+ async function publish(force){ if(!isGM()){ setStat('cuenta de jugador: solo recibe (para publicar entra con la cuenta GM)'); return false; } if(!ok()){ setStat('GM · esperando a que cargue la nube…'); return false; } if(busy) return false;
+  const p=collect(); if(!empty(p)) seen=true; else if(!seen&&!force){ setStat('GM · este aparato tiene la tienda vacía: no publico para no borrar la de todos (usa /tienda para forzar)'); return false; }
+  const s=JSON.stringify(p); if(!force&&s===sig){ dirty=false; return false; } busy=true;
+  try{ p.at=Date.now(); p.savedAt=p.at; await mhWriteDoc(DOC,p); sig=s; dirty=false; setStat('GM · publicada ✓ '+hh()+' · '+cnt(p)); return true; }
+  catch(e){ console.warn('Tienda: no se pudo publicar',e); setStat('GM · ⚠️ no se pudo publicar: '+why(e)); return false; } finally{ busy=false; } }
+ window.shopPub=()=>{ if(!isGM()||Date.now()<ignoreUntil) return; dirty=true; clearTimeout(tm); tm=setTimeout(()=>{ publish(false); },1500); };
  window.shopPublishNow=()=>publish(true);
- async function apply(d){ if(isGM()) return; let p; try{ p=await mhUnzipState(d); }catch(e){ console.warn('Tienda: leer',e); return; } if(!p||!p.tienda) return;
-  applying=true;
-  try{ window._shopLive=true;
+ async function apply(d){ let p; try{ p=await mhUnzipState(d); }catch(e){ console.warn('Tienda: leer',e); setStat('⚠️ no pude leer la tienda: '+why(e)); return; } if(!p||!p.tienda) return;
+  if(p.by===fbUid) return; /* mi propio eco */
+  if(dirty||busy) return; /* tengo cambios míos por publicar: no los piso */
+  try{ window._shopLive=true; ignoreUntil=Date.now()+4000;
    if(window.BM_SHOP_SET) window.BM_SHOP_SET(Array.isArray(p.shop)?p.shop:[],(p.exi&&typeof p.exi==='object')?p.exi:{});
    const cur=(window.glassSave&&window.glassSave())||{}, o=Object.assign({},cur); GK.forEach(k=>{ o[k]=(p.glass||{})[k]; });
    if(window.glassLoad) window.glassLoad(o);
    try{ if(typeof ivRepaint==='function') ivRepaint(); }catch(e){}
-  }catch(e){ console.warn('Tienda: aplicar',e); } finally{ applying=false; } }
- function listen(){ if(!ok()||Date.now()-errAt<60000) return; if(unsub&&uid===fbUid) return; if(unsub){ try{ unsub(); }catch(e){} unsub=null; } uid=fbUid;
-  try{ unsub=fbDb.collection('bus_manager_saves').doc(DOC).onSnapshot(s=>{ if(!s.exists){ if(isGM()) publish(false); return; } if(isGM()) return; apply(s.data()); },e=>{ console.warn('Tienda en vivo:',e); unsub=null; errAt=Date.now(); }); }catch(e){ unsub=null; errAt=Date.now(); } }
- setInterval(()=>{ try{ listen(); }catch(e){} },3000);
+   setTimeout(()=>{ try{ sig=JSON.stringify(collect()); }catch(e){} },800); /* lo recibido ya es lo publicado: no lo vuelvo a subir */
+   setStat((isGM()?'GM · ':'')+'tienda recibida ✓ '+hh()+' · '+cnt({shop:Array.isArray(p.shop)?p.shop:[],glass:p.glass||{}}));
+  }catch(e){ console.warn('Tienda: aplicar',e); setStat('⚠️ no pude aplicar la tienda: '+why(e)); } }
+ function listen(){ if(!ok()||Date.now()-errAt<20000) return; if(unsub&&uid===fbUid) return; if(unsub){ try{ unsub(); }catch(e){} unsub=null; } uid=fbUid;
+  try{ unsub=fbDb.collection('bus_manager_saves').doc(DOC).onSnapshot(s=>{ if(!s.exists){ if(isGM()) publish(false); else setStat('el GM todavía no ha publicado la tienda'); return; } apply(s.data()); },e=>{ console.warn('Tienda en vivo:',e); unsub=null; errAt=Date.now(); setStat('⚠️ no puedo leer la tienda: '+why(e)); }); }catch(e){ unsub=null; errAt=Date.now(); setStat('⚠️ '+why(e)); } }
+ /* línea de estado visible solo con la tienda de avatares abierta */
+ let badge=null;
+ function paintStat(){ try{ const sh=document.querySelector('.iv-r'); const on=!!(sh&&sh.offsetParent!==null); if(!on){ if(badge) badge.style.display='none'; return; }
+  if(!badge){ badge=document.createElement('div'); badge.id='shopStat'; badge.style.cssText='position:fixed;left:50%;bottom:3px;transform:translateX(-50%);max-width:92vw;z-index:2147483000;background:rgba(2,9,32,.82);color:#cfe8ff;font:700 11px system-ui,Arial;padding:3px 9px;border-radius:8px;pointer-events:none;text-align:center'; document.body.appendChild(badge); }
+  badge.style.display='block'; badge.textContent='🏪 '+(stat||(isGM()?'GM · listo':'cuenta de jugador · esperando la tienda del GM…')); }catch(e){} }
+ setInterval(()=>{ try{ listen(); paintStat(); }catch(e){} },1500);
 }catch(e){ console.warn('Tienda única:',e); } })();
 </script>
 
