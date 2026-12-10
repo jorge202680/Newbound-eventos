@@ -960,7 +960,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    funciones nuevas -> 1.1.0, ajustes/arreglos -> 1.0.1). */
 const APP_VERSION = "1.24.1";
 /* 🎮 VERSIÓN DEL JUEGO (la que exige la pantalla de actualización). Súbela cada vez que publiques un archivo nuevo, formato MAYOR.MENOR.PARCHE (ej: 0.1.29). El GM puede forzarla a todos con /version 0.1.29 en el chat. */
-const GAME_VERSION = "0.1.29"; window.GAME_VERSION = GAME_VERSION;
+const GAME_VERSION = "0.1.30"; window.GAME_VERSION = GAME_VERSION;
 
 /* 🩹 DIAGNÓSTICO: antes, si cualquier botón disparaba un error de JavaScript
    (como el bug de DEBT_DAY_MIN que rompía el login), el error solo quedaba
@@ -7142,7 +7142,7 @@ function srvCfg(t){ if(!t.srv) t.srv={pct:{},nm:{},champ:null}; delete t.srv.cla
 const srvPct=(t,s)=>{ const cfg=srvCfg(t), v=cfg.pct[s.id], gb=cfg.gmBoost[s.id]; if(s.id===10){ const e10=(cfg.clanTournament||{}).event; return (e10&&e10.phase==="active")?S10_PCT:0; } if(s.id===7&&cfg.prix&&cfg.prix.phase==="active") return PRIX_PCT; if(gb&&gb.until>gameMinutes) return 500; if(cfg.random350&&cfg.random350.id===s.id&&cfg.random350.until>gameMinutes) return 350; return typeof v==="number"?v:s.pct; };
 /* 🎲 Evento raro para servidores de rango alto: 8% de probabilidad al comenzar cada día del juego.
    Solo uno entre S4-S6 recibe 350% durante 2 horas; fuera del evento conserva su 150% normal. */
-function srvRandomEventTick(t,cfg){ const day=Math.floor(gameMinutes/1440); if(cfg.random350&&cfg.random350.until<=gameMinutes) cfg.random350=null; if(cfg.random350Day===day) return; cfg.random350Day=day; if(Math.random()<0.08){ const id=4+Math.floor(Math.random()*3); cfg.random350={id,until:gameMinutes+120}; try{ log(t,'🎲 Evento sorpresa: Server '+id+' activó 350% GP durante 2 horas.'); }catch(e){} } }
+function srvRandomEventTick(t,cfg){ if(window._mundoFollow) return; /* con mundo compartido, el evento sorpresa lo decide el anfitrión */ const day=Math.floor(gameMinutes/1440); if(cfg.random350&&cfg.random350.until<=gameMinutes) cfg.random350=null; if(cfg.random350Day===day) return; cfg.random350Day=day; if(Math.random()<0.08){ const id=4+Math.floor(Math.random()*3); cfg.random350={id,until:gameMinutes+120}; try{ log(t,'🎲 Evento sorpresa: Server '+id+' activó 350% GP durante 2 horas.'); }catch(e){} } }
 const srvName=(t,s)=>srvCfg(t).nm[s.id]||s.n;
 /* 🎚️ ENTRADA POR NIVEL (ya no por licencia): cada server 1-10 acepta los niveles GP (1 Pollito … 19 Dragón blanco) que se marquen. Se cambian tocando en el panel del Server 11 */
 const SRV_LV0={1:[1,6],2:[7,10],3:[11,13],4:[14,14],5:[15,15],6:[14,26],7:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26],8:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26],9:[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26]};
@@ -7164,7 +7164,8 @@ function srvAssign(t){ const cfg=srvCfg(t); Object.keys(cfg.gmBoost||{}).forEach
   ((cfg.comp&&cfg.comp.rooms)||[]).forEach(r=>{ if(r.st!=="play"||!r.chk||r.sv>9) return; r.teams.forEach(tm=>tm.forEach(m=>{ if(m.gm) return; const id=String(m.k).slice(2), d=ds.find(x=>String(x.id)===id); if(d&&!map[d.id]){ map[d.id]=r.sv; cnt[r.sv]++; } })); });
   { const pe=cfg.prix; if(pe&&pe.phase==="active"&&pe.part){ ds.forEach(d=>{ if(map[d.id]) return; const p=pe.part[String(d.id)]; if(p&&!p.dq){ map[d.id]=7; cnt[7]++; } }); } }
   const baseG=gmBase(), out=[];
-  ds.forEach(d=>{ if(map[d.id]) return; const g=M[d.id]||1; let best=0, bp=-1;
+  ds.forEach(d=>{ if(!d.human||map[d.id]) return; if(d.on&&d.sv>=1&&d.sv<=9&&cnt[d.sv]<SRV[d.sv].cap){ map[d.id]=d.sv; cnt[d.sv]++; } }); /* jugador real: cuenta SOLO donde está dentro, conectado */
+  ds.forEach(d=>{ if(d.human||map[d.id]) return; const g=M[d.id]||1; let best=0, bp=-1;
     for(let s=1;s<=9;s++){ if(s===7&&cfg.prix&&cfg.prix.phase==="active") continue; if((s>=7&&s<=9&&!cfg.events[s])||cnt[s]>=SRV[s].cap||!srvLv(t,SRV[s]).includes(g)) continue; const p=srvPct(t,SRV[s]); if(p>bp){ bp=p; best=s; } }
     if(best){ map[d.id]=best; cnt[best]++; }
     else over.push(d.id); });
@@ -8204,13 +8205,19 @@ const mundoOk=()=>!!(typeof fbDb!=='undefined'&&fbDb&&fbUid&&cloudSyncReady&&!wi
 const mundoCol=()=>fbDb.collection('bus_manager_saves');
 async function mundoReadWorld(){ const s=await mundoCol().doc(MUNDO_ID).get(); if(!s.exists) return null; return await mhUnzipState(s.data()); }
 async function mundoReadCards(){ const FP=firebase.firestore.FieldPath.documentId(), qs=await mundoCol().where(FP,'>=',JUG_PRE).where(FP,'<',JUG_PRE+'\uf8ff').get(), out=[]; qs.forEach(d=>{ const x=d.data(); if(x&&x.jug&&x.uid&&x.uid!==fbUid) out.push(x); }); return out; }
-async function mundoPubCard(){ if(!mundoOk()) return; const st=plSt(); await mundoCol().doc(JUG_PRE+fbUid).set({jug:1,uid:fbUid,nm:String(fbUid).toUpperCase().slice(0,16),gp:1000+(st.gp||0),gpW:st.gpW||0,gpM:st.gpM||0,wins:st.wins||0,losses:st.losses||0,at:Date.now(),ts:firebase.firestore.FieldValue.serverTimestamp()}); }
+/* 📍 servidor donde estoy DENTRO ahora (0 = estoy en el selector o fuera del juego): así el contador solo cuenta a quien de verdad entró */
+function mundoSvNow(){ try{ const md=document.getElementById('srvModal'); const v=(md&&md.classList.contains('show')&&window._srvChat)?+window._srvChat:0; return (v>=1&&v<=9)?v:0; }catch(e){ return 0; } }
+setInterval(()=>{ try{ if(typeof _mFirst==='undefined'||!_mFirst||!mundoOk()) return; const v=mundoSvNow(); if(window._mSvPub!==v){ window._mSvPub=v; mundoPubCard().catch(()=>{}); } }catch(e){} },2000);
+async function mundoPubCard(){ if(!mundoOk()) return; const st=plSt(); await mundoCol().doc(JUG_PRE+fbUid).set({jug:1,uid:fbUid,nm:String(fbUid).toUpperCase().slice(0,16),gp:1000+(st.gp||0),gpW:st.gpW||0,gpM:st.gpM||0,wins:st.wins||0,losses:st.losses||0,sv:mundoSvNow(),at:Date.now(),ts:firebase.firestore.FieldValue.serverTimestamp()}); }
 async function mundoPublish(){ if(!mundoOk()||mundo.host!==fbUid) return false; const t=T(), cfg=srvCfg(t), drivers=JSON.parse(JSON.stringify((t.drivers||[]).filter(d=>!d.ext)));
-  await mhWriteDoc(MUNDO_ID,{mundo:1,host:fbUid,at:Date.now(),savedAt:Date.now(),drivers,pct:cfg.pct||{},nm:cfg.nm||{}}); mundo.at=Date.now(); mundo.nDrv=drivers.length; return true; }
+  const evG={}; Object.keys(cfg.gmBoost||{}).forEach(k=>{ const q=cfg.gmBoost[k]; if(q&&q.until>gameMinutes) evG[k]={left:q.until-gameMinutes,by:q.by||'GM'}; }); const evR=(cfg.random350&&cfg.random350.until>gameMinutes)?{id:cfg.random350.id,left:cfg.random350.until-gameMinutes}:null;
+  await mhWriteDoc(MUNDO_ID,{mundo:1,host:fbUid,at:Date.now(),savedAt:Date.now(),drivers,pct:cfg.pct||{},nm:cfg.nm||{},ev:{r:evR,g:evG}}); mundo.at=Date.now(); mundo.nDrv=drivers.length; return true; }
 const MUNDO_ONLINE_MS=60000, mundoSeen=x=>{ try{ return (x.ts&&x.ts.toMillis)?x.ts.toMillis():(x.at||0); }catch(e){ return x.at||0; } };
 function mundoApply(w,cards){ const t=T(), cfg=srvCfg(t), own=(t.drivers||[]).filter(d=>!d.ext), ext=[]; let nW=0, nOn=0;
-  if(w&&w.host&&w.host!==fbUid&&Array.isArray(w.drivers)){ w.drivers.forEach(d=>{ if(!d||d.id==null) return; const c=JSON.parse(JSON.stringify(d)); c.id='X'+c.id; if(c.love&&c.love.p!=null) c.love.p='X'+c.love.p; c.ext=1; c.hired=null; ext.push(c); nW++; }); if(w.pct) cfg.pct=Object.assign({},w.pct); if(w.nm) cfg.nm=Object.assign({},w.nm); }
-  (cards||[]).forEach(x=>{ const on=(Date.now()-mundoSeen(x))<MUNDO_ONLINE_MS; if(on) nOn++; ext.push({on:on?1:0,id:'XU_'+x.uid,nm:x.nm,sk:3,tier:0,lv:1,lx:0,trips:0,xp:0,pg:0,hired:null,mo:80,wk:0,inc:0,cost:0,a1:1,gp:x.gp||1000,gpW:x.gpW||0,gpM:x.gpM||0,gold:0,gems:0,cash:0,ext:1,human:1}); });
+  if(w&&w.host&&w.host!==fbUid&&Array.isArray(w.drivers)){ w.drivers.forEach(d=>{ if(!d||d.id==null) return; const c=JSON.parse(JSON.stringify(d)); c.id='X'+c.id; if(c.love&&c.love.p!=null) c.love.p='X'+c.love.p; c.ext=1; c.hired=null; ext.push(c); nW++; }); if(w.pct) cfg.pct=Object.assign({},w.pct); if(w.nm) cfg.nm=Object.assign({},w.nm);
+    if(w.ev){ const r=w.ev.r; cfg.random350=(r&&r.left>0)?{id:r.id,until:gameMinutes+r.left}:null; cfg.random350Day=Math.floor(gameMinutes/1440); const g={}; Object.keys(w.ev.g||{}).forEach(k=>{ const q=w.ev.g[k]; if(q&&q.left>0) g[k]={until:gameMinutes+q.left,by:q.by||'GM'}; }); cfg.gmBoost=g; } /* eventos de GP del servidor = los del anfitrión */ }
+  window._mundoFollow=!!(w&&w.host&&w.host!==fbUid&&Array.isArray(w.drivers));
+  (cards||[]).forEach(x=>{ const on=(Date.now()-mundoSeen(x))<MUNDO_ONLINE_MS; if(on) nOn++; ext.push({on:on?1:0,id:'XU_'+x.uid,nm:x.nm,sk:3,tier:0,lv:1,lx:0,trips:0,xp:0,pg:0,hired:null,mo:80,wk:0,inc:0,cost:0,a1:1,gp:x.gp||1000,gpW:x.gpW||0,gpM:x.gpM||0,gold:0,gems:0,cash:0,ext:1,human:1,sv:(+x.sv||0)}); });
   t.drivers=own.concat(ext); mundo.nOn=nOn; window._srvV=(window._srvV||0)+1; return nW; }
 let _mSync=false;
 async function mundoSync(){ if(_mSync||!mundoOk()) return; _mSync=true;
