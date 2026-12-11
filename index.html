@@ -995,7 +995,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    funciones nuevas -> 1.1.0, ajustes/arreglos -> 1.0.1). */
 const APP_VERSION = "1.24.2";
 /* 🎮 VERSIÓN DEL JUEGO (la que exige la pantalla de actualización). Súbela cada vez que publiques un archivo nuevo, formato MAYOR.MENOR.PARCHE (ej: 0.1.29). El GM puede forzarla a todos con /version 0.1.29 en el chat. */
-const GAME_VERSION = "0.1.31"; window.GAME_VERSION = GAME_VERSION;
+const GAME_VERSION = "0.1.32"; window.GAME_VERSION = GAME_VERSION;
 
 /* 🩹 DIAGNÓSTICO: antes, si cualquier botón disparaba un error de JavaScript
    (como el bug de DEBT_DAY_MIN que rompía el login), el error solo quedaba
@@ -11589,7 +11589,14 @@ apply();
   if(cmp(GAME_VERSION,req)>=0){ try{ sessionStorage.removeItem('gv_try'); }catch(e){} return; }
   if(shown) { const e=document.getElementById('updV'); if(e) e.textContent=req; return; }
   if(document.getElementById('splashScreen')) return; /* espera a que termine la barra de carga */
-  shown=true; build(req); go(); }
+  shown=true; banner(req); }
+ /* 🔔 Letrero arriba: avisa la nueva versión, cuenta 8 s (o botón «Actualizar ahora») y recién ahí guarda y carga la pantalla de actualización */
+ function banner(v){ try{ if(document.getElementById('updBanner')) return; const b=document.createElement('div'); b.id='updBanner';
+   b.style.cssText='position:fixed;left:0;right:0;top:0;z-index:2147483500;display:flex;gap:10px;align-items:center;justify-content:center;flex-wrap:wrap;padding:8px 12px;background:linear-gradient(90deg,#0ea5b7,#2563eb);color:#fff;font:800 14px system-ui,Arial;box-shadow:0 3px 12px rgba(0,0,0,.45);text-align:center';
+   b.innerHTML='<span>🔔 Nueva actualización disponible · v'+v+' · tu versión: v'+GAME_VERSION+' · actualizando en <b id="updBn">8</b> s</span><button type="button" id="updBgo" style="border:0;border-radius:9px;padding:6px 12px;font-weight:900;background:#fff;color:#0369a1">Actualizar ahora</button>';
+   document.body.appendChild(b); let n=8, t; const run=()=>{ clearInterval(t); try{ b.remove(); }catch(e){} build(req); go(); };
+   b.querySelector('#updBgo').onclick=run; t=setInterval(()=>{ n--; const e=document.getElementById('updBn'); if(e) e.textContent=n; if(n<=0) run(); },1000);
+  }catch(e){ build(req); go(); } }
  function listen(){ const d=db(); if(!d) return; const u=uidNow(); if(unsub&&lastUid===u) return; if(!unsub&&Date.now()-errAt<10000&&lastUid===u) return;
   if(unsub){ try{ unsub(); }catch(e){} unsub=null; } lastUid=u;
   try{ unsub=d.collection('bus_manager_saves').doc(DOC).onSnapshot(s=>{ const x=s.exists?s.data():null, v=x&&x.v&&/^\d+\.\d+\.\d+$/.test(x.v)?x.v:null; req=v;
