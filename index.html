@@ -920,7 +920,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
     <div class="modal-body" id="letBody"></div>
   </section>
   <section class="modal" id="srvModal">
-    <div class="modal-head" style="background:linear-gradient(135deg,#1e3a8a,#4f46e5 60%,#a78bfa);color:#fff"><div><b>🖥️ Seleccionar server</b><br><small style="color:#e0e7ff">Cada server tiene 500 choferes · % de GP por server.</small></div><span style="display:flex;gap:6px;align-items:center"><button class="close" id="srvBk" type="button" title="Copias de seguridad" style="display:none">💾</button><button class="close" id="srvClose">✕</button></span></div>
+    <div class="modal-head" style="background:linear-gradient(135deg,#1e3a8a,#4f46e5 60%,#a78bfa);color:#fff"><div><b>🖥️ Seleccionar server</b><br><small style="color:#e0e7ff">Cada server tiene 500 choferes · % de GP por server.</small></div><span style="display:flex;gap:6px;align-items:center"><button class="close" id="srvBk" type="button" title="Copias de seguridad" style="display:none;width:auto;padding:0 10px;font-size:13px;font-weight:800">💾 Cargar</button><button class="close" id="srvClose">✕</button></span></div>
     <div class="modal-body" id="srvBody"></div>
   </section>
   
@@ -5494,15 +5494,15 @@ function updateSaveChip(res){
   try{
     let chip=document.getElementById("saveChip");
     if(!chip){
-      const clk=document.getElementById("clock"); if(!clk) return;
-      chip=document.createElement("span"); chip.id="saveChip";
-      chip.style.cssText="margin-left:8px;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:800;color:#fff;white-space:nowrap;vertical-align:middle;cursor:pointer;align-self:center";
-      (clk.parentElement||clk).insertAdjacentElement("afterend",chip);
-      chip.onclick=()=>{ const st=window._mhLastSave; showToast(st&&st.ok?"☁️ Guardado en la nube ✓":"⚠️ No se guarda en la nube: "+((st&&st.reason)||"sin intentos todavía")+" (hay respaldo en este dispositivo)", st&&st.ok?"ok":"error"); };
+      chip=document.createElement("div"); chip.id="saveChip";
+      chip.style.cssText="position:fixed;left:6px;top:6px;z-index:2147483000;padding:2px 9px;border-radius:999px;font:800 11px system-ui,Arial;color:#fff;white-space:nowrap;cursor:pointer;opacity:.92";
+      document.body.appendChild(chip);
+      chip.onclick=()=>{ const st=window._mhLastSave; if(st&&st.ok) showToast("☁️ Guardado en la nube ✓ · "+(window._mhLastKB||"?")+" KB","ok"); else alert("⚠️ No se está guardando en la nube.\n\nMotivo: "+((st&&st.reason)||"sin intentos todavía")+"\n\nHay respaldo en este dispositivo. Mándale este texto a Claude."); };
     }
-    if(res&&res.ok){ chip.textContent="☁️ ✓"; chip.style.background="#2a9d5c"; chip.title="Guardado en la nube"; }
+    const kb=window._mhLastKB?" · "+window._mhLastKB+" KB":"";
+    if(res&&res.ok){ chip.textContent="☁️ ✓"; chip.style.background="#2a9d5c"; chip.title="Guardado en la nube"+kb; }
     else if(res && /esperando|iniciado|listo/.test(res.reason||"")){ chip.textContent="☁️ …"; chip.style.background="#68707c"; chip.title=res.reason; }
-    else { chip.textContent="☁️ ⚠ solo local"; chip.style.background="#d62839"; chip.title=(res&&res.reason)||""; }
+    else { chip.textContent="☁️ ⚠ solo local · toca"; chip.style.background="#d62839"; chip.title=(res&&res.reason)||""; }
   }catch(e){}
 }
 let _mhSaving=null, _mhAgain=false;
@@ -5583,6 +5583,7 @@ async function saveToCloudRaw(){
   // 🛡️ ANTI-BORRADO: si lo que se va a guardar es MUCHO más chico que lo que se cargó (partida vaciada por un error), NO se guarda encima.
   try{ const bl=(window._bk&&window._bk.baseLen)||0; if(bl>60000 && pack.json.length<bl*0.35){ if(!window._wipeWarnAt||Date.now()-window._wipeWarnAt>60000){ window._wipeWarnAt=Date.now(); try{ showToast("🛡️ Guardado bloqueado: tu partida parece haberse vaciado. Abre 💾 Copias para restaurar.","error"); }catch(e){} } return {ok:false, reason:"guardado bloqueado por seguridad (la partida parece vaciada)"}; } }catch(e){}
   localBackupWrite(pack.json); // 💾 respaldo inmediato en este dispositivo
+  try{ window._mhLastKB=Math.round(pack.json.length/1024); if(pack.json.length>5*1024*1024 && (!window._bigWarnAt||Date.now()-window._bigWarnAt>600000)){ window._bigWarnAt=Date.now(); showToast("⚠️ Tu partida pesa "+(pack.json.length/1048576).toFixed(1)+" MB. Si crece más, la nube puede rechazar el guardado.","warn"); } }catch(e){}
   if(!fbReady || !fbDb) return {ok:false, reason:"Firebase no está listo"};
   try{ await mhWriteDoc(fbUid,pack.state); try{ window.mhBackupTick&&window.mhBackupTick(pack); }catch(e){} return {ok:true}; }
   catch(e){
@@ -8832,7 +8833,8 @@ $("srvBody")?.addEventListener("click",e=>{ const q10=e.target.closest("[data-s1
     else if(cm==="saldo"){ out="💎 Cash "+F(company.gems)+" · 🪙 Gold "+F(company.coins)+" · 💰 Caja S/ "+F(company.wallet); }
     else if(cm==="tienda"){ out="📤 Publicando la tienda para todos…"; try{ window.shopPublishNow&&window.shopPublishNow().then(ok=>{ toast(ok?"✅ Tienda publicada: todos ven la misma":"⚠️ No se pudo publicar (¿sin sesión en la nube?)",ok?"ok":"warn"); }); }catch(_){} }
     else if(cm==="version"){ const nv=(pt[1]||"").trim(); if(!nv){ out="🎮 Juego v"+GAME_VERSION+" · exigida a todos: v"+(window.gvRequired&&window.gvRequired()||"—")+"  (uso: /version 0.1.29)"; } else if(!/^\d+\.\d+\.\d+$/.test(nv)){ out="Formato: /version 0.1.29"; } else { out="📤 Versión v"+nv+" exigida: todos verán la pantalla de actualización…"; try{ window.gvPublish&&window.gvPublish(nv).then(ok=>{ toast(ok?"✅ Versión v"+nv+" publicada":"⚠️ No se pudo publicar la versión",ok?"ok":"warn"); }); }catch(_){} } }
-    else if(cm==="ayuda"){ out="Comandos: /cash N · /gold N · /caja N · /saldo · /tienda · /version N"; }
+    else if(cm==="tiendacopia"){ out="♻️ Recuperando la tienda desde la última copia…"; try{ window.shopRestoreCopy&&window.shopRestoreCopy().then(ok=>{ toast(ok?"✅ Tienda recuperada desde la copia y publicada":"⚠️ No hay copia de la tienda o no eres GM / no hay nube",ok?"ok":"warn"); }); }catch(_){} }
+    else if(cm==="ayuda"){ out="Comandos: /cash N · /gold N · /caja N · /saldo · /tienda · /tiendacopia · /version N"; }
     else { out="Comando desconocido. Escribe /ayuda"; }
     window._srvDraft=''; if(inp) inp.value=''; toast(out,"ok"); return; } if(!d){toast("Selecciona quién escribe (GM o chofer)","warn");return;} const id=+v; cfg.chat[id]=cfg.chat[id]||[]; cfg.chat[id].push({role:gmR?gmR.label:"CHOFER",name:d.nm,color:gmR?gmR.color:"#d97706",text:msg,time:fmtDayShort(gameMinutes)+" "+fmtAmPm(gameMinutes)}); cfg.chat[id]=cfg.chat[id].slice(-100); window._srvDraft=''; try{saveToCloud();toast("Mensaje enviado al Server "+id,"ok");}catch(_){} }
   else if(a==="gmboost"||a==="gmstop"||a==="gmchat"){ const target=+( $("srvGmTarget")&&$("srvGmTarget").value || window._srvGmTarget || 1); window._srvGmTarget=target; if(a==="gmchat"){window._srvChat=target;window._srvAdmin=false;} else if(a==="gmboost"){ const hrs=Math.max(1,+( $("srvGmHours")&&$("srvGmHours").value || 2)); cfg.gmBoost[target]={until:gameMinutes+hrs*60,by:srvGmRole().name}; try{log(t,'⚡ '+srvGmRole().name+' activó 500% GP en Server '+target+' por '+hrs+' hora(s).');toast('⚡ Server '+target+' activado con 500% GP','ok');saveToCloud();}catch(_){} } else { delete cfg.gmBoost[target]; try{log(t,'⏹️ '+srvGmRole().name+' apagó el 500% GP del Server '+target+'.');toast('Evento 500% apagado');saveToCloud();}catch(_){} } }
@@ -11487,26 +11489,35 @@ apply();
  const ok=()=>{ try{ return !!(typeof fbDb!=='undefined'&&fbDb&&fbUid&&cloudSyncReady&&!window._restoring); }catch(e){ return false; } };
  const hh=()=>{ const d=new Date(), p=n=>String(n).padStart(2,'0'); return p(d.getHours())+':'+p(d.getMinutes())+':'+p(d.getSeconds()); };
  const why=e=>{ const c=(e&&e.code)||'', m=(e&&e.message)||String(e); return /permission/i.test(c+m)?'las reglas de Firebase no permiten el documento __tienda':(c||m).slice(0,90); };
- let sig='', tm=0, busy=false, dirty=false, unsub=null, uid=null, errAt=0, seen=false, ignoreUntil=0, stat='', lastAt=0, migTried=false, migDone=false;
+ let pubN=0, sig='', tm=0, busy=false, dirty=false, unsub=null, uid=null, errAt=0, seen=false, ignoreUntil=0, stat='', lastAt=0, migTried=false, migDone=false;
  const setStat=m=>{ if(m!==stat) window._shopStatAt=Date.now(); stat=m; paintStat(); };
  function collect(){ const g=(window.glassSave&&window.glassSync&&window.glassSave())||{}, sh={}; GK.forEach(k=>{ if(g[k]!==undefined) sh[k]=g[k]; });
   return {tienda:1,mig:migDone?1:0,by:fbUid,shop:(window.BM_PSHOP?window.BM_PSHOP():[]),exi:(window.BM_EXI_IMG?window.BM_EXI_IMG():{}),glass:sh}; }
  const empty=p=>!p.shop.length&&!Object.keys(p.exi||{}).length&&!Object.keys(p.glass.edits||{}).length&&!Object.keys(p.glass.imgs||{}).length;
+ const nOf=p=>((p&&p.shop)||[]).length+Object.keys((p&&p.exi)||{}).length+Object.keys(((p&&p.glass)||{}).edits||{}).length+Object.keys(((p&&p.glass)||{}).imgs||{}).length;
+ /* 🛡️ Antes de pisar la tienda publicada se guarda su versión anterior en «__tienda_copia» (solo si no es mucho más chica que la copia que ya hay, para no perder la buena). */
+ async function backupPrev(){ try{ if(Date.now()-(window._tbkAt||0)<300000) return; const col=fbDb.collection('bus_manager_saves'), sn=await col.doc(DOC).get(); if(!sn.exists) return; const old=await mhUnzipState(sn.data()); if(!old||!old.tienda||nOf(old)<1) return; let prev=0; try{ const cs=await col.doc('__tienda_copia').get(); if(cs.exists) prev=nOf(await mhUnzipState(cs.data())); }catch(e){} if(prev>=4&&nOf(old)<prev*0.5) return; old.bkAt=Date.now(); await mhWriteDoc('__tienda_copia',old); window._tbkAt=Date.now(); }catch(e){ console.warn('Tienda: copia previa',e); } }
  const cnt=p=>p.shop.length+' piezas · '+Object.keys(p.glass.edits||{}).length+' ediciones · '+Object.keys(p.glass.imgs||{}).length+' imágenes';
  async function publish(force,mig){ if(!isGM()&&!mig){ setStat('cuenta de jugador: solo recibe (para publicar entra con la cuenta GM)'); return false; } if(!ok()){ setStat('GM · esperando a que cargue la nube…'); return false; } if(busy) return false;
   const p=collect(); if(!empty(p)) seen=true; else if(!seen&&!force){ setStat('GM · este aparato tiene la tienda vacía: no publico para no borrar la de todos (usa /tienda para forzar)'); return false; }
   const s=JSON.stringify(p); if(!force&&s===sig){ dirty=false; return false; } busy=true;
-  try{ p.at=Date.now(); p.savedAt=p.at; lastAt=p.at; await mhWriteDoc(DOC,p); sig=s; dirty=false; setStat('GM · publicada ✓ '+hh()+' · '+cnt(p)); return true; }
+  try{ const nNew=nOf(p); if(!force&&pubN>=4&&nNew<pubN*0.5){ setStat('GM · ⚠️ publicación BLOQUEADA: la tienda quedó mucho más chica ('+nNew+' vs '+pubN+'). Escribe /tiendacopia para recuperar la copia o /tienda para forzar'); return false; }
+   await backupPrev(); p.at=Date.now(); p.savedAt=p.at; lastAt=p.at; await mhWriteDoc(DOC,p); pubN=nOf(p); sig=s; dirty=false; setStat('GM · publicada ✓ '+hh()+' · '+cnt(p)); return true; }
   catch(e){ console.warn('Tienda: no se pudo publicar',e); setStat('GM · ⚠️ no se pudo publicar: '+why(e)); return false; } finally{ busy=false; } }
  window.shopPub=()=>{ if(!isGM()||Date.now()<ignoreUntil) return; dirty=true; clearTimeout(tm); tm=setTimeout(()=>{ publish(false); },1500); };
  window.shopPublishNow=()=>publish(true);
+ /* ♻️ /tiendacopia (solo GM): vuelve a cargar la tienda desde la última copia buena y la publica para todos */
+ window.shopRestoreCopy=async()=>{ try{ if(!isGM()||!ok()) return false; const sn=await fbDb.collection('bus_manager_saves').doc('__tienda_copia').get(); if(!sn.exists) return false; const p=await mhUnzipState(sn.data()); if(!p||!p.tienda||nOf(p)<1) return false;
+   ignoreUntil=Date.now()+4000; if(window.BM_SHOP_SET) window.BM_SHOP_SET(Array.isArray(p.shop)?p.shop:[],(p.exi&&typeof p.exi==='object')?p.exi:{});
+   const cur=(window.glassSave&&window.glassSave())||{}, o=Object.assign({},cur); GK.forEach(k=>{ o[k]=(p.glass||{})[k]; }); if(window.glassLoad) window.glassLoad(o); if(window.glassSync) window.glassSync(); try{ if(typeof ivRepaint==='function') ivRepaint(); }catch(e){}
+   seen=true; return await publish(true); }catch(e){ console.warn('Tienda: restaurar copia',e); return false; } };
  const gsc=g=>{ let n=0; GK.forEach(k=>{ const v=(g||{})[k]; if(v&&typeof v==='object') n+=Object.keys(v).length; }); return n; };
  /* 🔁 Migración (una sola vez): antes la tienda se guardaba DENTRO de la partida de cada cuenta, por eso la cuenta que subió los avatares (ej. 16) los veía y las demás no. Si esta cuenta trae una tienda más completa que la publicada y la publicada todavía no está migrada, se sube para TODOS. */
  async function migrate(pub){ const L=window._legacyShop; if(migTried||!L) return false; if(pub&&pub.mig){ migDone=true; migTried=true; window._legacyShop=null; return false; }
   if(gsc(L)<=gsc(pub&&pub.glass)){ migTried=true; return false; } migTried=true;
   try{ const cur=(window.glassSave&&window.glassSave())||{}, o=Object.assign({},cur); GK.forEach(k=>{ o[k]=L[k]; }); if(window.glassLoad) window.glassLoad(o); if(window.glassSync) window.glassSync(); }catch(e){}
   window._legacyShop=null; migDone=true; const r=await publish(true,true); if(!r) migDone=false; if(r) setStat('🔁 tienda completa subida para todas las cuentas ✓ '+hh()); return r; }
- async function apply(d){ let p; try{ p=await mhUnzipState(d); }catch(e){ console.warn('Tienda: leer',e); setStat('⚠️ no pude leer la tienda: '+why(e)); return; } if(!p||!p.tienda) return;
+ async function apply(d){ let p; try{ p=await mhUnzipState(d); }catch(e){ console.warn('Tienda: leer',e); setStat('⚠️ no pude leer la tienda: '+why(e)); return; } if(!p||!p.tienda) return; pubN=nOf(p);
   if(p.mig) migDone=true; else if(await migrate(p)) return;
   if(p.by===fbUid&&p.at&&p.at===lastAt) return; /* mi propio eco (si lo publicó esta misma cuenta desde OTRO aparato, sí se recibe) */
   if(dirty||busy) return; /* tengo cambios míos por publicar: no los piso */
