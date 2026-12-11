@@ -8138,7 +8138,7 @@ function srvHome(t,A){ const adm=SRV.find(x=>x&&x.adm&&!x.off);
   h+='<div class="svF">'+(adm?'<div class="svA"><b>Server '+adm.id+' - '+srvEsc(srvName(t,adm))+'</b><button type="button" data-srv="adm">🔒 '+gmAdmImg.replace("height:18px","height:22px")+' ENTRAR · PANEL GM</button></div>':'')+'</div>';
   h+='<button type="button" class="svX" onclick="document.getElementById(\'logoutBtn\').click()"><span>⏻</span>Salir</button>'; h+=svRkHtml()+'</div>'; return h; }
 /* 🏅 Rankings dentro de Seleccionar Servidor: pestaña al costado que abre el panel */
-function svRkHtml(){ const o=!!window._svRk; let b=""; if(o){ try{ b=rkHtml(); }catch(e){ console.warn(e); b="Error al cargar el ranking"; } }
+function svRkHtml(){ const o=true; /* 3 espacios: Rankings fijo a la izquierda */ let b=""; if(o){ try{ b=rkHtml(); }catch(e){ console.warn(e); b="Error al cargar el ranking"; } }
   return '<button type="button" class="svRkTab'+(o?" on":"")+'" data-svrk="1">'+(o?"✕ Cerrar":"🏅 Rankings")+'</button>'+(o?'<div id="svRk" style="overflow:auto"><div style="text-align:center;font-weight:900;font-size:16px;margin-bottom:6px">Rankings</div>'+b+'</div>':""); }
 $("srvBody")?.addEventListener("click",e=>{ const q=s=>e.target.closest(s); if(q("[data-svrk]")){ window._svRk=!window._svRk; } else if(q("#svRk")){ const ri=q("[data-rkinfo]"); if(ri){ e.stopImmediatePropagation(); window.rkInfo(ri.dataset.rkinfo); return; } const tb=q("[data-rktab]"), pb=q("[data-trk='rkpg']"); if(tb) window._rkTab=tb.dataset.rktab; else if(pb&&!pb.disabled) window.rkPgAct(pb.dataset.k,pb.dataset.a); else { e.stopImmediatePropagation(); return; } } else return; e.stopImmediatePropagation(); srvRender(true); },true);
 $("srvBody")?.addEventListener("change",e=>{ const i=e.target.closest&&e.target.closest("#svRk [data-rkpg-in]"); if(!i) return; window.rkPgAct(i.dataset.rkpgIn,"go",i.value); srvRender(true); });
@@ -10146,7 +10146,7 @@ function ivUpPanel(cfg){ const root=document.querySelector("#invBody .iv"); if(!
   const d=document.createElement("div"); d.id="ivEd";
   d.innerHTML='<div class="e"><div class="t"><b>'+cfg.title+'</b><button type="button" class="x" data-iv="edclose">✕</button></div>'
    +(cfg.typeSel?'<label>Type<select id="ivNewT" style="width:100%;height:24px;border:2px solid #0b2a5e;border-radius:4px;font:800 12px system-ui">'+IVT.map(t=>'<option value="'+t[0]+'"'+(t[0]===ivCat?" selected":"")+'>'+t[1]+'</option>').join("")+'</select></label>':'')
-   +'<div class="pv" data-iv="upfile" style="cursor:pointer;height:64px;margin-top:3px"><canvas id="ivIPc" style="display:none;max-width:100%;max-height:100%;image-rendering:pixelated"></canvas><span id="ivIPh" style="font-size:12px;font-weight:800">📤 Toca para elegir imagen</span></div><div id="ivIPs" style="font-size:9.5px;color:#334155;text-align:center"></div>'
+   +'<div class="pv" data-iv="upfile" style="cursor:pointer;height:64px;margin-top:3px"><canvas id="ivIPc" style="display:none;max-width:100%;max-height:100%;image-rendering:pixelated"></canvas><span id="ivIPh" style="font-size:12px;font-weight:800">📤 Toca para elegir imagen</span></div><div id="ivIPs" style="font-size:9.5px;color:#334155;text-align:center"></div><div class="b" id="ivIPpn" style="display:none;margin:3px 0;align-items:center"><button type="button" data-iv="upn" data-d="-1" style="flex:0 0 32px">−</button><b id="ivIPn2" style="flex:1;text-align:center;font-size:12px">1 cuadro</b><button type="button" data-iv="upn" data-d="1" style="flex:0 0 32px">+</button></div><div id="ivIPph" style="display:none;font-size:9.5px;font-weight:700;color:#334155;text-align:center">Si tu fondo es una tira animada, pon cuántos cuadros tiene. 1 = imagen normal.</div>'
    +'<div id="ivIPfr"><div class="b" id="ivIPdr" style="margin:3px 0;align-items:center"><span style="flex:1.6;font-size:10px;font-weight:800">↔️ Mi imagen mira a:</span><button type="button" data-iv="updir" data-d="L">⬅️</button><button type="button" data-iv="updir" data-d="R">➡️</button></div><div id="ivIPdt" style="font-size:9.5px;font-weight:700;text-align:center;color:#334155;margin-bottom:3px"></div><div class="b" style="margin:3px 0;align-items:center"><button type="button" data-iv="upn" data-d="-1" style="flex:0 0 32px">−</button><b id="ivIPn" style="flex:1;text-align:center;font-size:12px">1 cuadro</b><button type="button" data-iv="upn" data-d="1" style="flex:0 0 32px">+</button></div>'
    +'<div style="font-size:10px;font-weight:800">Frames <span style="font-weight:600">[[W,H,CentroX,CentroY],…]</span></div><textarea id="ivIPtx" rows="3" placeholder="Vacío = automático. Pon el tamaño y el centro de cada cuadro para más precisión."></textarea>'
    +'<div id="ivIPe" style="font-size:10px;font-weight:800;color:#b91c1c"></div><div class="b" style="margin-bottom:4px"><button type="button" data-iv="upauto">🪄 Auto</button><button type="button" data-iv="upapply">🔄 Aplicar</button></div></div>'
@@ -10158,9 +10158,9 @@ function ivUpFile(){ if(!ivIP) return; const inp=document.createElement("input")
 function ivUpN(dn){ if(!ivIP||!ivIP.src) return; const tx=$("ivIPtx"); if(tx) tx.value=""; ivIP.n=Math.max(1,Math.min(50,ivIP.n+dn)); ivUpPaint(); }
 function ivUpAuto(){ if(!ivIP||!ivIP.src) return; const c=ivIP.src, n=ivIP.n, W=Math.floor(c.width/n), H=c.height, tx=$("ivIPtx"); if(!tx) return;
   tx.value='['+Array.from({length:n},()=>'['+W+','+H+','+Math.round(W/2)+','+Math.round(H/2)+']').join(",")+']'; ivUpPaint(); }
-function ivUpPaint(){ if(!ivIP) return; clearInterval(ivIPt); const fr=$("ivIPfr"), plain=ivPlain(); if(fr) fr.style.display=plain?"none":"block"; if(!ivIP.src) return;
+function ivUpPaint(){ if(!ivIP) return; clearInterval(ivIPt); const fr=$("ivIPfr"), plain=ivPlain(); if(fr) fr.style.display=plain?"none":"block"; { const pn=$("ivIPpn"), ph=$("ivIPph"), on=plain&&!!ivIP.src; if(pn) pn.style.display=on?"flex":"none"; if(ph) ph.style.display=on?"block":"none"; const l2=$("ivIPn2"); if(l2) l2.textContent=ivIP.n+(ivIP.n===1?" cuadro":" cuadros"); } if(!ivIP.src) return;
   const cv=$("ivIPc"), cf=ivIP.cfg; if(!cv) return; const h=$("ivIPh"); if(h) h.style.display="none"; cv.style.display="block"; const sz=$("ivIPs"); if(sz) sz.textContent="Imagen: "+ivIP.src.width+" × "+ivIP.src.height+" px";
-  if(plain){ cv.width=ivIP.src.width; cv.height=ivIP.src.height; cv.getContext("2d").drawImage(ivIP.src,0,0); return; }
+  if(plain){ const pn=Math.max(1,ivIP.n|0), fw=Math.floor(ivIP.src.width/pn), fh=ivIP.src.height; cv.width=fw; cv.height=fh; const px=cv.getContext("2d"); let pk=0; const pd=()=>{ px.clearRect(0,0,fw,fh); px.drawImage(ivIP.src,pk*fw,0,fw,fh,0,0,fw,fh); pk=(pk+1)%pn; }; pd(); if(pn>1) ivIPt=setInterval(pd,130); return; }
   const tx=$("ivIPtx"), er=$("ivIPe"), sp=tx?ivParseFrames(tx.value,ivIP.src):null; let res;
   const nat=(!sp&&cf.typeSel)?ivNative(ivIP.src,($("ivNewT")||{}).value):null;
   if(nat&&!ivIP.dirSet){ ivIP.dir="L"; ivUpDirPaint(); }
@@ -10168,7 +10168,7 @@ function ivUpPaint(){ if(!ivIP) return; clearInterval(ivIPt); const fr=$("ivIPfr
   if(ivIP.dir&&ivIP.dir!==ivBDir()) res=ivFlipRes(res); ivIP.res=res; const n=res.n, l=$("ivIPn"); if(l) l.textContent=n+(n===1?" cuadro":" cuadros")+((sp&&sp.f)?" · manual":"");
   const pw=res.nat?res.c.height:cf.cw, ph=res.nat?res.c.height:cf.ch; cv.width=pw; cv.height=ph; const x=cv.getContext("2d"); let k=0; const draw=()=>{ x.clearRect(0,0,pw,ph); x.drawImage(res.c,k*pw,0,pw,ph,0,0,pw,ph); k=(k+1)%n; }; draw(); if(n>1) ivIPt=setInterval(draw,130); }
 function ivUpSave(){ if(!ivIP||!ivIP.src){ tst("📤 Primero elige una imagen","warn"); return; } const cf=ivIP.cfg, plain=ivPlain(); if(!plain&&!ivIP.res) ivUpPaint();
-  const res=plain?{u:ivIP.src.toDataURL("image/png"),n:1,ar:1,cwf:1,chf:1,ax:null,ay:null}:Object.assign({u:ivIP.res.c.toDataURL("image/png")},ivIP.res);
+  const res=plain?{u:ivIP.src.toDataURL("image/png"),n:Math.max(1,ivIP.n|0),ar:1,cwf:1,chf:1,ax:null,ay:null,plain:1}:Object.assign({u:ivIP.res.c.toDataURL("image/png")},ivIP.res);
   const ex=cf.collect?cf.collect():{}; ex.plain=plain; ivEdClose(); cf.onSave(res,ex); if(cf.after) cf.after(); }
 function ivNewOpen(){ const inp=(id,v)=>'<input id="'+id+'" type="number" inputmode="numeric" min="0" max="100000" value="'+v+'">', val=id=>($(id)||{}).value;
   ivUpPanel({title:"Create Your Avatar",cw:96,ch:96,typeSel:true,plain:ivCat==="bg",adv:true,saveLabel:"✔ OK",
@@ -10189,8 +10189,8 @@ function ivNewSave(res,ex){ const au=window.BM_AUTO?window.BM_AUTO((IVT.find(t=>
   persist(); ivRepaint(); tst("🛒 "+nm+" guardado en la tienda","ok"); }
 $("invBody")?.addEventListener("change",e=>{ const t=e.target; if(t&&(t.id==="ivNewT"||t.id==="ivIPtx")) ivUpPaint(); if(t&&t.id==="ivNewT") ivNewTog(); });
 function ivOvDlg(id,after){ const g=GL.find(x=>x.id===id); if(!g) return; const sp=g.sp||{w:48,h:48}, ch=96, cw=Math.max(24,Math.min(256,Math.round(96*sp.w/sp.h)));
-  ivUpPanel({title:"🖼️ Imagen · "+String(g.n).replace(/[<>&]/g,"").slice(0,18),cw:cw,ch:ch,saveLabel:"✔ Usar imagen",
-   onSave:res=>{ ST.imgs=ST.imgs||{}; ST.imgs[id]={u:res.u,n:res.n,ar:res.ar,cwf:res.cwf,chf:res.chf,ax:res.ax,ay:res.ay}; applyImgs(); persist(); ivRepaint(); try{ render(); }catch(e){} tst("🖼️ Imagen actualizada","ok"); },after:after}); }
+  ivUpPanel({title:"🖼️ Imagen · "+String(g.n).replace(/[<>&]/g,"").slice(0,18),cw:cw,ch:ch,plain:slotOfG(g)==="bg",saveLabel:"✔ Usar imagen",
+   onSave:res=>{ ST.imgs=ST.imgs||{}; ST.imgs[id]={u:res.u,n:res.n,ar:res.ar,cwf:res.cwf,chf:res.chf,ax:res.ax,ay:res.ay,plain:res.plain?1:0}; applyImgs(); persist(); ivRepaint(); try{ render(); }catch(e){} tst("🖼️ Imagen actualizada","ok"); },after:after}); }
 function ivEdImg(){ const id=ivEdId; if(id) ivOvDlg(id,()=>{ ivEdOpen(); }); }
 function ivBaseRepaint(){ const p=$("ivPv"); if(p) p._h=null; invRender(); }
 function ivEdBase(){ const root=document.querySelector("#invBody .iv"); if(!root) return; ivEdClose();
@@ -11287,6 +11287,11 @@ apply();
 #exSide .us{border:2px solid #92400e;border-radius:10px;background:linear-gradient(#fde047,#f59e0b);color:#3b1d00;font:900 12px Arial;padding:1px 10px;cursor:pointer}
 #exSide .us[disabled]{opacity:.55;cursor:default}
 #invModal.hasExSide .iv{margin-right:78px}
+#srvModal #exSide{top:16%;right:10px;z-index:90}
+#srvModal .svRkTab{display:none!important}
+#srvModal #svRk{width:min(300px,27%)!important}
+#srvModal .svH{padding-left:calc(min(300px,27%) + 12px)!important}
+#srvModal.hasExSide .svH{padding-right:92px!important}
 </style>
 <script id="exSideJs">
 /* ⏱️ Huevo (×2) y Nyxberry (×3): ya no van en la base del personaje; salen al costado derecho con su reloj y botón Usar (como DragonBound) */
@@ -11297,10 +11302,13 @@ apply();
    const f=(window.BM_EXI||[]).find(i=>i.id===id); return f?f.img:""; };
  let last="";
  function draw(){ try{
-  const md=document.getElementById("invModal"); if(!md) return;
+  const iv=document.getElementById("invModal"), sv=document.getElementById("srvModal");
+  const md=(iv&&iv.classList.contains("show"))?iv:(sv&&sv.classList.contains("show")&&!window._srvChat&&!window._srvAdmin&&sv.querySelector(".svH"))?sv:null;
   let box=document.getElementById("exSide");
-  const L=(md.classList.contains("show")&&window.glPlXInfo)?window.glPlXInfo():[];
-  if(!L.length){ if(box) box.remove(); md.classList.remove("hasExSide"); last=""; return; }
+  [iv,sv].forEach(m=>{ if(m&&m!==md) m.classList.remove("hasExSide"); });
+  const L=(md&&window.glPlXInfo)?window.glPlXInfo():[];
+  if(!L.length){ if(box) box.remove(); if(md) md.classList.remove("hasExSide"); last=""; return; }
+  if(box&&box.parentNode!==md){ box.remove(); box=null; last=""; }
   if(!box){ box=document.createElement("div"); box.id="exSide"; md.appendChild(box);
     box.addEventListener("click",e=>{ const b=e.target.closest(".us"); if(!b||b.disabled) return; const ok=window.glPlXUse&&window.glPlXUse(b.getAttribute("data-id")); last=""; draw(); try{ if(ok) showToast("⚡ Activado: "+b.closest(".it").title,"ok"); }catch(x){} }); }
   md.classList.add("hasExSide");
