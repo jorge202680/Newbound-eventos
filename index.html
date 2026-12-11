@@ -8138,7 +8138,7 @@ function srvHome(t,A){ const adm=SRV.find(x=>x&&x.adm&&!x.off);
   h+='<div class="svF">'+(adm?'<div class="svA"><b>Server '+adm.id+' - '+srvEsc(srvName(t,adm))+'</b><button type="button" data-srv="adm">🔒 '+gmAdmImg.replace("height:18px","height:22px")+' ENTRAR · PANEL GM</button></div>':'')+'</div>';
   h+='<button type="button" class="svX" onclick="document.getElementById(\'logoutBtn\').click()"><span>⏻</span>Salir</button>'; h+=svRkHtml()+'</div>'; return h; }
 /* 🏅 Rankings dentro de Seleccionar Servidor: pestaña al costado que abre el panel */
-function svRkHtml(){ const o=true; /* 3 espacios: Rankings fijo a la izquierda */ let b=""; if(o){ try{ b=rkHtml(); }catch(e){ console.warn(e); b="Error al cargar el ranking"; } }
+function svRkHtml(){ const o=!!window._svRk; /* se muestra/oculta con la pestaña, pero siempre tiene su espacio a la izquierda */ let b=""; if(o){ try{ b=rkHtml(); }catch(e){ console.warn(e); b="Error al cargar el ranking"; } }
   return '<button type="button" class="svRkTab'+(o?" on":"")+'" data-svrk="1">'+(o?"✕ Cerrar":"🏅 Rankings")+'</button>'+(o?'<div id="svRk" style="overflow:auto"><div style="text-align:center;font-weight:900;font-size:16px;margin-bottom:6px">Rankings</div>'+b+'</div>':""); }
 $("srvBody")?.addEventListener("click",e=>{ const q=s=>e.target.closest(s); if(q("[data-svrk]")){ window._svRk=!window._svRk; } else if(q("#svRk")){ const ri=q("[data-rkinfo]"); if(ri){ e.stopImmediatePropagation(); window.rkInfo(ri.dataset.rkinfo); return; } const tb=q("[data-rktab]"), pb=q("[data-trk='rkpg']"); if(tb) window._rkTab=tb.dataset.rktab; else if(pb&&!pb.disabled) window.rkPgAct(pb.dataset.k,pb.dataset.a); else { e.stopImmediatePropagation(); return; } } else return; e.stopImmediatePropagation(); srvRender(true); },true);
 $("srvBody")?.addEventListener("change",e=>{ const i=e.target.closest&&e.target.closest("#svRk [data-rkpg-in]"); if(!i) return; window.rkPgAct(i.dataset.rkpgIn,"go",i.value); srvRender(true); });
@@ -9440,7 +9440,7 @@ window.glassReceiveGift=function(x){ try{ if(!x||!x.id) return false; ST.rcv=ST.
   tst("🎁 "+(x.from||"Un jugador")+" te regaló "+(x.n||x.id)+" ("+(TL[x.t]||"")+")"); giftPop(x); persist(); try{ render(); }catch(e){} try{ ivRepaint(); }catch(e){} return true; }catch(e){ console.warn("Recibir regalo:",e); return false; } };
 /* 🎮 el dueño equipa UNA pieza por ranura: lentes, cabeza, cuerpo y bandera */
 const slotOfG=g=>g.part||"gl";
-const puA=g=>g?(/--trPow/.test(g.bg||"")?" trBgA4":(window.bgAx(g.bg)?" "+window.bgAx(g.bg):"")):"";
+const puA=g=>{ if(!g) return ""; if(/--trPow/.test(g.bg||"")) return " trBgA4"; const c=window.bgAx((window.ivBgCss?window.ivBgCss(g):g.bg)||""); return c?" "+c:""; }; /* fondos subidos por cuadros: también se animan */
 const eqIdOf=s=>s==="gl"?ST.eq:((ST.eqp||{})[s]||(s==="head"||s==="body"?s+"_molde":null));
 const isEqG=g=>!!g&&eqIdOf(slotOfG(g))===g.id&&has(g.id);
 const setEqG=g=>{ ST.eqp=ST.eqp||{}; if(slotOfG(g)==="gl") ST.eq=g.id; else ST.eqp[slotOfG(g)]=g.id; };
@@ -9558,13 +9558,13 @@ function vipPop(){ if(document.getElementById("vipGift")) return; const id=vipQ.
    +'@media (prefers-reduced-motion:reduce){#vipGift,#vipGift *,#vipGift .h::after{animation:none!important}}';
    document.head.appendChild(c); }
   const part={gl:"Lentes",head:"Cabeza",body:"Cuerpo",flag:"Bandera",pets:"Mascota",bg:"Fondo",fg:"Foreground",ex:"Ex-item"}[SLOT(g)]||"Avatar";
-  const isBg=SLOT(g)==="bg"&&!!g.bg;
+  const bgCss=(window.ivBgCss?window.ivBgCss(g):g.bg)||""; const isBg=SLOT(g)==="bg"&&!!bgCss; /* fondo con la imagen subida (no el color de fábrica) */
   const pic=()=>{ if(isBg) return ""; const th=ivThumb(g); return th?'<img alt="" src="'+th+'">':th===""?'':g.sp?spr(g,Math.min(1.5,66/g.sp.h),false):(g.ico||"🎁"); };
   const d=document.createElement("div"); d.id="vipGift";
   d.innerHTML='<div class="w" role="dialog" aria-label="Regalo Recibido"><div class="h">Regalo Recibido</div><div class="f"><div class="tx">Has recibido un regalo por tu recarga de cash, revísalo en tu inventario.<div class="d">(VIP '+g.vip+') '+String(g.n).replace(/[<>&"]/g,"")+' ['+part+']<br>Eterno</div></div><div class="i">'+pic()+'</div></div><button type="button">OK</button></div>';
   d.querySelector("button").onclick=()=>{ d.remove(); vipPop(); };
   try{ const sp=document.createElement("div"); sp.className="sp"; const em=["✨","⭐","🎉","💎","🎁","✨"]; for(let q=0;q<16;q++){ const x=document.createElement("span"); x.textContent=em[q%em.length]; x.style.left=(4+Math.random()*92)+"%"; x.style.animationDelay=(Math.random()*2.6).toFixed(2)+"s"; x.style.animationDuration=(2+Math.random()*1.6).toFixed(2)+"s"; x.style.fontSize=(11+Math.random()*10).toFixed(0)+"px"; sp.appendChild(x); } d.querySelector(".w").appendChild(sp); }catch(e){}
-  let anim=0; if(isBg){ d.querySelector(".w").classList.add("bg"); const e=d.querySelector(".i"); e.style.background=g.bg;
+  let anim=0; if(isBg){ d.querySelector(".w").classList.add("bg"); const e=d.querySelector(".i"); e.style.background=bgCss;
     const n=Math.max(1,(ivMeta(g)||{}).n|0); /* con fotogramas: se ve uno solo y va cambiando */
     if(n>1){ e.style.backgroundSize=(n*100)+"% 100%"; let f=0; e.style.backgroundPosition="0% 0%"; anim=setInterval(()=>{ if(!d.isConnected){ clearInterval(anim); return; } f=(f+1)%n; e.style.backgroundPosition=(f*100/(n-1))+"% 0%"; },150); } }
   document.body.appendChild(d); let k=0; const t=setInterval(()=>{ const i=d.querySelector(".i"); if(!d.isConnected||isBg||i.innerHTML||++k>20){ clearInterval(t); return; } i.innerHTML=pic(); },200); }
@@ -9969,7 +9969,7 @@ function ivPreview(){ syncParts();
     const inner=m?ivFitPlace(g,m,34,20):pic(g,mx);
     return '<div style="left:50%;top:'+(50+(t-50)*z)+'%;transform:translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px)) scale('+zz+')">'+inner+'</div>'; };
   const lay=(g,l,t,mx)=>{ if(!g) return ""; const PZ=ivPz(g); return '<div style="left:'+l+'%;top:'+t+'%"><span style="display:inline-block;transform:translate('+PZ.x+'px,'+PZ.y+'px) scale('+PZ.s+')">'+pic(g,mx)+'</span></div>'; };
-  const pw=ex&&puA(ex)?ex:null, sb=pw||bgd; const scene='<div class="iv-pvc">'+((sb&&(sb.bg||ivBgImg(sb)))?'<div class="'+(pw?puA(pw).trim():'')+'" style="left:50%;top:38%;width:90%;height:62%;background:'+(pw?sb.bg:window.ivBgCss(sb))+';-webkit-clip-path:polygon(0 0,93% 0,100% 100%,7% 100%);clip-path:polygon(0 0,93% 0,100% 100%,7% 100%)"></div>':"")+(SN.length?'<span class="iv-polo" title="Conjunto completo: '+SN.map(x=>String(x.n).replace(/[<>&"]/g,'')+' '+x.txt).join(' · ')+'">'+ivPolo(20)+'</span>':"")
+  const pw=ex&&puA(ex)?ex:null, sb=pw||bgd; const scene='<div class="iv-pvc">'+((sb&&(sb.bg||ivBgImg(sb)))?'<div class="'+(pw?puA(pw).trim():puA(sb).trim())+'" style="left:50%;top:38%;width:90%;height:62%;background:'+(pw?sb.bg:window.ivBgCss(sb))+';-webkit-clip-path:polygon(0 0,93% 0,100% 100%,7% 100%);clip-path:polygon(0 0,93% 0,100% 100%,7% 100%)"></div>':"")+(SN.length?'<span class="iv-polo" title="Conjunto completo: '+SN.map(x=>String(x.n).replace(/[<>&"]/g,'')+' '+x.txt).join(' · ')+'">'+ivPolo(20)+'</span>':"")
   +((!hd&&!bd)?'<span class="iv-base" style="left:50%;top:55%;transform:'+ivBaseT()+'">🐥</span>':"")+ivDoll(hd,bd)+layG(gl,hd&&hd.fijo?30:34,50)+lay(fl,82,52,56)+lay(ex&&!(ex.x>1)?ex:null,20,64,38)+lay(pt,80,78,44)+lay(fgd,20,26,38)+'</div>';
   const rows=[["to","pa","a","h"],["re","tb","d","es"]];
   const exP=A.find(g=>slotOfG(g)==="ex"&&g.cap), flask='<svg viewBox="0 0 16 20" width="22" height="28" aria-label="Poción"><path d="M6 1h4v2H9v4l5 7c1 3-1 5-3 5H5c-2 0-4-2-3-5l5-7V3H6z" fill="#e8eefc" stroke="#3b1d1d" stroke-width="1.2"/><path d="M4.6 11h6.800l1.600 2.500c.700 2.200-.600 3.900-2.200 3.900H5.200c-1.600 0-2.900-1.700-2.200-3.900z" fill="#d62828"/></svg>';
@@ -11288,10 +11288,9 @@ apply();
 #exSide .us[disabled]{opacity:.55;cursor:default}
 #invModal.hasExSide .iv{margin-right:78px}
 #srvModal #exSide{top:16%;right:10px;z-index:90}
-#srvModal .svRkTab{display:none!important}
-#srvModal #svRk{width:min(300px,27%)!important}
-#srvModal .svH{padding-left:calc(min(300px,27%) + 12px)!important}
-#srvModal.hasExSide .svH{padding-right:92px!important}
+#srvModal .svH{padding-left:calc(min(300px,26%) + 12px)!important;padding-right:92px!important}
+#srvModal #svRk{width:calc(min(300px,26%) - 30px)!important}
+#srvModal .svRkTab.on{left:calc(min(300px,26%) - 30px)!important}
 </style>
 <script id="exSideJs">
 /* ⏱️ Huevo (×2) y Nyxberry (×3): ya no van en la base del personaje; salen al costado derecho con su reloj y botón Usar (como DragonBound) */
@@ -11303,7 +11302,7 @@ apply();
  let last="";
  function draw(){ try{
   const iv=document.getElementById("invModal"), sv=document.getElementById("srvModal");
-  const md=(iv&&iv.classList.contains("show"))?iv:(sv&&sv.classList.contains("show")&&!window._srvChat&&!window._srvAdmin&&sv.querySelector(".svH"))?sv:null;
+  const md=(iv&&iv.classList.contains("show"))?iv:(sv&&sv.classList.contains("show")&&!window._srvAdmin&&(window._srvChat||sv.querySelector(".svH")))?sv:null; /* también en sala y partida (misma división que Seleccionar servidor) */
   let box=document.getElementById("exSide");
   [iv,sv].forEach(m=>{ if(m&&m!==md) m.classList.remove("hasExSide"); });
   const L=(md&&window.glPlXInfo)?window.glPlXInfo():[];
@@ -11318,6 +11317,38 @@ apply();
  }catch(e){} }
  setInterval(draw,1000);
 }catch(e){ console.warn("exSide:",e); } })();
+</script>
+<style id="svSplitCss">
+/* 🖥️ Misma división que «Seleccionar servidor» en el lobby del server, la sala y la partida: Rankings a la izquierda · juego al centro · Huevo/Nyxberry a la derecha (como DBLovers) */
+#srvModal.svSplit #srvBody{box-sizing:border-box;padding-left:calc(min(300px,26%) + 12px)!important;padding-right:92px!important;background:radial-gradient(ellipse at 50% 0,#2b4fc4,#13298a 60%,#0b1d4d)!important}
+#srvModal.svSplit .cbLand{left:calc(min(300px,26%) + 12px)!important;right:92px!important}
+#svRkSide{position:absolute;left:0;top:0;bottom:0;width:100%;pointer-events:none;z-index:95}
+#svRkSide>*{pointer-events:auto}
+#svRkSide #svRk{width:calc(min(300px,26%) - 30px)!important;border-radius:0}
+#svRkSide .svRkTab.on{left:calc(min(300px,26%) - 30px)!important}
+</style>
+<script id="svSplitJs">
+(function(){ try{
+ let last="";
+ function md(){ const sv=document.getElementById("srvModal"); return (sv&&sv.classList.contains("show")&&window._srvChat&&!window._srvAdmin)?sv:null; }
+ function draw(force){ try{
+  const sv=document.getElementById("srvModal"); if(!sv) return; const m=md(); let box=document.getElementById("svRkSide");
+  if(!m){ sv.classList.remove("svSplit"); if(box) box.remove(); last=""; return; }
+  sv.classList.add("svSplit");
+  if(!box){ box=document.createElement("div"); box.id="svRkSide"; sv.appendChild(box); box.addEventListener("click",onClick,true); box.addEventListener("change",onChange); last=""; }
+  let h=""; try{ h=(typeof svRkHtml==="function")?svRkHtml():""; }catch(e){ h=""; }
+  if(force||h!==last){ const p=document.getElementById("svRk"), st=p?p.scrollTop:0; box.innerHTML=h; last=h; const p2=document.getElementById("svRk"); if(p2&&!force) p2.scrollTop=st; }
+ }catch(e){ console.warn("svSplit:",e); } }
+ function onClick(e){ const q=s=>e.target.closest(s);
+  if(q("[data-svrk]")){ window._svRk=!window._svRk; }
+  else if(q("#svRk")){ const ri=q("[data-rkinfo]"); if(ri){ e.stopImmediatePropagation(); try{ window.rkInfo(ri.dataset.rkinfo); }catch(x){} return; }
+   const tb=q("[data-rktab]"), pb=q("[data-trk='rkpg']"); if(tb) window._rkTab=tb.dataset.rktab; else if(pb&&!pb.disabled) window.rkPgAct(pb.dataset.k,pb.dataset.a); else { e.stopImmediatePropagation(); return; } }
+  else return;
+  e.stopImmediatePropagation(); draw(true); }
+ function onChange(e){ const i=e.target.closest&&e.target.closest("#svRk [data-rkpg-in]"); if(!i) return; try{ window.rkPgAct(i.dataset.rkpgIn,"go",i.value); }catch(x){} draw(true); }
+ setInterval(()=>draw(false),1500);
+ document.addEventListener("click",()=>setTimeout(()=>draw(false),60));
+}catch(e){ console.warn("svSplit:",e); } })();
 </script>
 </body>
 </html>
