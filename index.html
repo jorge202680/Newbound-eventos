@@ -995,7 +995,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    funciones nuevas -> 1.1.0, ajustes/arreglos -> 1.0.1). */
 const APP_VERSION = "1.24.2";
 /* 🎮 VERSIÓN DEL JUEGO (la que exige la pantalla de actualización). Súbela cada vez que publiques un archivo nuevo, formato MAYOR.MENOR.PARCHE (ej: 0.1.29). El GM puede forzarla a todos con /version 0.1.29 en el chat. */
-const GAME_VERSION = "0.1.35"; window.GAME_VERSION = GAME_VERSION;
+const GAME_VERSION = "0.1.39"; window.GAME_VERSION = GAME_VERSION;
 
 /* 🩹 DIAGNÓSTICO: antes, si cualquier botón disparaba un error de JavaScript
    (como el bug de DEBT_DAY_MIN que rompía el login), el error solo quedaba
@@ -9609,7 +9609,7 @@ function syncParts(){ try{ const XI=window.BM_EXI_IMG?window.BM_EXI_IMG():{}, it
   if(add) applyEdits(); applyImgs(); }catch(e){ console.warn("Piezas en Lentes:",e); } }
 window.glassSync=()=>{ syncParts(); try{ render(); }catch(e){} };
 window.glassSave=()=>ST;
-window.glassLoad=d=>{ ST={own:(d&&d.own&&typeof d.own==="object")?d.own:{},eq:(d&&d.eq)||null,eqp:(d&&d.eqp&&typeof d.eqp==="object")?d.eqp:{},gifts:(d&&Array.isArray(d.gifts))?d.gifts:[],edits:(d&&d.edits&&typeof d.edits==="object")?d.edits:{},combos:(d&&Array.isArray(d.combos))?d.combos.slice(0,8):[],xs:(d&&d.xs&&typeof d.xs==="object")?d.xs:{},base:(d&&d.base&&typeof d.base==="object")?d.base:undefined,imgs:(d&&d.imgs&&typeof d.imgs==="object")?d.imgs:{},bdir:(d&&(d.bdir==="L"||d.bdir==="R"))?d.bdir:undefined,pz:(d&&d.pz&&typeof d.pz==="object")?d.pz:{},sets:(d&&d.sets&&typeof d.sets==="object")?d.sets:{},setOf:(d&&d.setOf&&typeof d.setOf==="object")?d.setOf:{},hb:(d&&d.hb&&typeof d.hb==="object")?d.hb:undefined,rcv:(d&&d.rcv&&typeof d.rcv==="object")?d.rcv:{},xq:(d&&d.xq&&typeof d.xq==="object")?d.xq:{}}; try{ syncParts(); applyEdits(); applyImgs(); }catch(e){} try{ let nw=0; (window._glSess||[]).forEach(x=>{ if(x.did&&ST.rcv[x.did]) return; glApplyGift(x); if(x.did) ST.rcv[x.did]=Date.now(); nw++; }); if(nw) persist(); }catch(e){} try{ render(); }catch(e){} };
+window.glassLoad=d=>{ ST={own:(d&&d.own&&typeof d.own==="object")?d.own:{},eq:(d&&d.eq)||null,eqp:(d&&d.eqp&&typeof d.eqp==="object")?d.eqp:{},gifts:(d&&Array.isArray(d.gifts))?d.gifts:[],edits:(d&&d.edits&&typeof d.edits==="object")?d.edits:{},combos:(d&&Array.isArray(d.combos))?d.combos.slice(0,8):[],xs:(d&&d.xs&&typeof d.xs==="object")?d.xs:{},base:(d&&d.base&&typeof d.base==="object")?d.base:undefined,imgs:(d&&d.imgs&&typeof d.imgs==="object")?d.imgs:{},bdir:(d&&(d.bdir==="L"||d.bdir==="R"))?d.bdir:undefined,pz:(d&&d.pz&&typeof d.pz==="object")?d.pz:{},sets:(d&&d.sets&&typeof d.sets==="object")?d.sets:{},setOf:(d&&d.setOf&&typeof d.setOf==="object")?d.setOf:{},hb:(d&&d.hb&&typeof d.hb==="object")?d.hb:undefined,rcv:(d&&d.rcv&&typeof d.rcv==="object")?d.rcv:{},xq:(d&&d.xq&&typeof d.xq==="object")?d.xq:{},eqx:(d&&d.eqx&&typeof d.eqx==="object")?d.eqx:{}}; try{ syncParts(); applyEdits(); applyImgs(); }catch(e){} try{ let nw=0; (window._glSess||[]).forEach(x=>{ if(x.did&&ST.rcv[x.did]) return; glApplyGift(x); if(x.did) ST.rcv[x.did]=Date.now(); nw++; }); if(nw) persist(); }catch(e){} try{ render(); }catch(e){} };
 const DAYMS=86400000, DUR={w:7*DAYMS,m:30*DAYMS}, TL={w:"1 Semana",m:"1 Mes",p:"Eterno"};
 const esDef=id=>id==="head_molde"||id==="body_molde";
 const has=id=>{ if(esDef(id)) return true; const v=ST.own[id]; return v===1||v===true||(typeof v==="number"&&v>Date.now()); };
@@ -9649,10 +9649,12 @@ window.glassReceiveGift=function(x){ try{ if(!x||!x.id) return false; ST.rcv=ST.
 const slotOfG=g=>g.part||"gl";
 const puA=g=>{ if(!g) return ""; if(/--trPow/.test(g.bg||"")) return " trBgA4"; const c=window.bgAx((window.ivBgCss?window.ivBgCss(g):g.bg)||""); return c?" "+c:""; }; /* fondos subidos por cuadros: también se animan */
 const eqIdOf=s=>s==="gl"?ST.eq:((ST.eqp||{})[s]||(s==="head"||s==="body"?s+"_molde":null));
-const isEqG=g=>!!g&&eqIdOf(slotOfG(g))===g.id&&has(g.id);
-const setEqG=g=>{ ST.eqp=ST.eqp||{}; if(slotOfG(g)==="gl") ST.eq=g.id; else ST.eqp[slotOfG(g)]=g.id; };
-const unEqG=g=>{ ST.eqp=ST.eqp||{}; if(slotOfG(g)==="gl") ST.eq=null; else ST.eqp[slotOfG(g)]=null; };
-const eqAll=()=>SLS.map(sl=>GL.find(x=>x.id===eqIdOf(sl)&&slotOfG(x)===sl&&has(x.id))).filter(Boolean);
+/* ✨ varios Ex-Items activos a la vez (Power, poción, rosa, anillos…): cada uno se activa/desactiva por separado (ST.eqx); los demás espacios siguen con una sola pieza */
+const exEqIds=()=>{ const o=Object.assign({},ST.eqx||{}); const pe=(ST.eqp||{}).ex; if(pe) o[pe]=1; return o; };
+const isEqG=g=>!!g&&(slotOfG(g)==="ex"?!!exEqIds()[g.id]:eqIdOf(slotOfG(g))===g.id)&&has(g.id);
+const setEqG=g=>{ ST.eqp=ST.eqp||{}; if(slotOfG(g)==="gl") ST.eq=g.id; else if(slotOfG(g)==="ex"){ ST.eqx=ST.eqx||{}; ST.eqx[g.id]=1; ST.eqp.ex=g.id; } else ST.eqp[slotOfG(g)]=g.id; };
+const unEqG=g=>{ ST.eqp=ST.eqp||{}; if(slotOfG(g)==="gl") ST.eq=null; else if(slotOfG(g)==="ex"){ ST.eqx=ST.eqx||{}; delete ST.eqx[g.id]; if(ST.eqp.ex===g.id){ const nx=Object.keys(ST.eqx).find(k=>k!==g.id); ST.eqp.ex=nx||null; } else if(ST.eqp.ex&&ST.eqp.ex===g.id) ST.eqp.ex=null; } else ST.eqp[slotOfG(g)]=null; };
+const eqAll=()=>{ const o=[]; SLS.forEach(sl=>{ if(sl==="ex"){ const E=exEqIds(); GL.filter(x=>slotOfG(x)==="ex"&&E[x.id]&&has(x.id)).forEach(x=>o.push(x)); return; } const g=GL.find(x=>x.id===eqIdOf(sl)&&slotOfG(x)===sl&&has(x.id)); if(g) o.push(g); }); return o; };
 const spr=(g,k,anim)=>{ const p=g.sp, cw=p.w*k, w=Math.round(cw), h=Math.round(p.h*k); const ov=ivOvOf(g); if(ov){ const nn=Math.max(1,ov.n|0); return '<span class="gl-sp" data-ov="1" data-n="'+nn+'" data-fr="'+nn+'" data-w="'+cw+'" style="display:inline-block;width:'+w+'px;height:'+h+'px;vertical-align:middle;background:url('+ov.u+') 0 0/'+(nn*cw)+'px '+h+'px no-repeat"></span>'; } return '<span class="gl-sp" data-n="'+(p.fr||1)+'" data-fr="'+(anim?p.fr:0)+'" data-w="'+cw+'" style="display:inline-block;width:'+w+'px;height:'+h+'px;vertical-align:middle;background:var('+p.v+') 0 0/'+(p.fr*cw)+'px '+h+'px no-repeat"></span>'; };
 /* animación por cuadros con JS (un cuadro a la vez, sin deslizar la tira) */
 let glF=0; setInterval(()=>{ try{ const md=$("glassModal"); if(!md||!md.classList.contains("show")) return; glF++; document.querySelectorAll(".gl-sp[data-fr]").forEach(el=>{ const n=+el.dataset.fr; if(n>1) el.style.backgroundPositionX=(-(glF%n)*(+el.dataset.w))+"px"; }); }catch(e){} },100);
@@ -10047,13 +10049,13 @@ if(!$("invCss")){ const c=document.createElement("style"); c.id="invCss"; c.text
 .iv-help button{display:block;margin:6px auto 0;border:2px solid #0b2a5e;border-radius:6px;background:#fde047;color:#0b2a5e;font:900 13px system-ui;padding:5px 18px}
 `+IVC+IVC2; document.head.appendChild(c); }
 let invTab=null, invQ="", invSort=null, ivCat="gl", ivPage=0, ivSel=null, ivTry={}, ivBuy=null, ivGift=false, ivGiftTo="", ivArmK=null, ivArmT=0;
-const invCap=()=>{ try{ let b=0; try{ const A=(typeof eqAll==='function'?eqAll():[]); const ex=A.find(g=>slotOfG(g)==='ex'); if(ex&&ex.cap) b=Math.min(5,ex.cap); }catch(e){} if(!b){ try{ if(GL.some(g=>g.part==="ex"&&g.cap>0&&has(g.id))) b=5; }catch(e){} } return b>0?55:50; }catch(e){ return 50; } };
+const invCap=()=>{ try{ let b=0; try{ const A=(typeof eqAll==='function'?eqAll():[]); const ex=A.find(g=>slotOfG(g)==='ex'&&g.cap); if(ex&&ex.cap) b=Math.min(5,ex.cap); }catch(e){} if(!b){ try{ if(GL.some(g=>g.part==="ex"&&g.cap>0&&has(g.id))) b=5; }catch(e){} } return b>0?55:50; }catch(e){ return 50; } };
 const IV_TABS=[["head"],["body"],["gl"],["flag"],["pets"],["bg"],["fg"],["ex"]];
 const IV_SORT=["es","to","a","re","h","tb","pa","d"];
 const ivPad=n=>String(Math.max(0,Math.round(n)||0)).padStart(2,"0");
 const ivIco=(k,px)=>'<span class="sp sp-a_'+k+'" style="width:'+(px||14)+'px;height:'+(px||14)+'px"></span>';
 const ivCombos=()=>{ if(!Array.isArray(ST.combos)) ST.combos=[]; return ST.combos; };
-const ivEqSet=()=>SLS.map(sl=>{ const id=ivTry[sl]; if(id){ const g=GL.find(x=>x.id===id); if(g) return g; } return GL.find(x=>x.id===eqIdOf(sl)&&slotOfG(x)===sl&&has(x.id)); }).filter(Boolean);
+const ivEqSet=()=>{ const out=[]; SLS.forEach(sl=>{ if(sl==="ex"){ const E=exEqIds(), L=GL.filter(x=>slotOfG(x)==="ex"&&E[x.id]&&has(x.id)), id=ivTry.ex, g=id&&GL.find(x=>x.id===id); if(g&&!L.some(x=>x.id===g.id)) L.push(g); L.forEach(x=>out.push(x)); return; } const id=ivTry[sl]; let g=null; if(id) g=GL.find(x=>x.id===id); if(!g) g=GL.find(x=>x.id===eqIdOf(sl)&&slotOfG(x)===sl&&has(x.id)); if(g) out.push(g); }); return out; };
 const ivBase=()=>{ const b=ST.base||{}, c=(v,a,z)=>Math.max(a,Math.min(z,Math.round(+v)||0)); return {z:b.z==null?100:c(b.z,30,160), x:c(b.x,-60,60), y:c(b.y,-60,60)}; };
 const ivBaseT=()=>{ const b=ivBase(); return "translate(calc(-50% + "+b.x+"px),calc(-50% + "+b.y+"px)) scale("+(b.z/100)+")"; };
 /* ↔️ DIRECCIÓN DE LA BASE: todo lo que se sube o se crea se voltea solo para mirar igual que la base */
@@ -10169,20 +10171,24 @@ const ivDoll=(hd,bd)=>{ const K=1.7, H=ivHB(), BOX={head:[26*K,24*K],body:[26*K,
     return '<div style="position:absolute;left:50%;top:'+tp+'px;transform:translateX(-50%) translate('+x+'px,'+y+'px) scale('+z+');line-height:0">'+inner+'</div>'; };
   return (hd||bd)?'<div style="left:50%;top:50%;width:46px;height:73px;transform:'+ivBaseT()+'">'+one(bd,"body")+one(hd,"head")+'</div>':""; };
 function ivPolo(w){ return '<svg viewBox="0 0 24 24" width="'+w+'" height="'+w+'" aria-label="Conjunto"><path d="M8 3 2 6l2 5 3-1v11h10V10l3 1 2-5-6-3c-.5 1.8-2 2.7-4 2.7S8.5 4.8 8 3z" fill="#f472b6" stroke="#9d174d" stroke-width="1.3" stroke-linejoin="round"/><path d="M9.5 3.3c.6 1 1.5 1.5 2.5 1.5s1.9-.5 2.500-1.500" fill="none" stroke="#9d174d" stroke-width="1"/></svg>'; }
+const ivIsPot=g=>!!g&&!!(g.cap||/poci[oó]n/i.test(String(g.n||'')+' '+String(g.id||''))); /* 🧪 poción roja o azul: no se dibujan sobre el personaje, solo el frasco al costado de los atributos */
 function ivPreview(){ syncParts();
   const cap=invCap(), A=ivEqSet(), raw={}, by=sl=>A.find(g=>slotOfG(g)===sl), trying=Object.keys(ivTry).length;
   const SN=setsOn(A); P8.forEach(x=>{ raw[x[0]]=A.reduce((a,g)=>a+((g.st&&g.st[x[0]])||0),0)+setSt(A); });
   const pic=(g,mx)=>g?(g.sp?spr(g,Math.min(1.3,mx/g.sp.h),false):'<span style="font-size:'+Math.round(mx*.6)+'px">'+(g.ico||"")+'</span>'):"";
-  const hd=by("head"), bd=by("body"), gl=by("gl"), fl=by("flag"), ex=by("ex"), pt=by("pets"), bgd=by("bg"), fgd=by("fg");
+  const hd=by("head"), bd=by("body"), gl=by("gl"), fl=by("flag"), ex=A.find(g=>slotOfG(g)==="ex"&&puA(g))||by("ex"), pt=by("pets"), bgd=by("bg"), fgd=by("fg");
   const layG=(g,t,mx)=>{ if(!g) return ""; const b=ivBase(), H=ivHB(), PZ=ivPz(g), z=b.z/100, m=ivMeta(g), zz=(m?z*H.hz/100:z)*PZ.s, x=b.x+(m?H.hx:0)+PZ.x, y=b.y+(m?H.hy:0)+PZ.y;
     const inner=m?ivFitPlace(g,m,34,20):pic(g,mx);
     return '<div style="left:50%;top:'+(50+(t-50)*z)+'%;transform:translate(calc(-50% + '+x+'px),calc(-50% + '+y+'px)) scale('+zz+')">'+inner+'</div>'; };
   const lay=(g,l,t,mx)=>{ if(!g) return ""; const PZ=ivPz(g); return '<div style="left:'+l+'%;top:'+t+'%"><span style="display:inline-block;transform:translate('+PZ.x+'px,'+PZ.y+'px) scale('+PZ.s+')">'+pic(g,mx)+'</span></div>'; };
   const pw=ex&&puA(ex)?ex:null, sb=pw||bgd; const scene='<div class="iv-pvc">'+((sb&&(sb.bg||ivBgImg(sb)))?'<div class="'+(pw?puA(pw).trim():puA(sb).trim())+'" style="left:50%;top:38%;width:90%;height:62%;background:'+(pw?sb.bg:window.ivBgCss(sb))+';-webkit-clip-path:polygon(0 0,93% 0,100% 100%,7% 100%);clip-path:polygon(0 0,93% 0,100% 100%,7% 100%)"></div>':"")+(SN.length?'<span class="iv-polo" data-ivset="'+SN.map(x=>encodeURIComponent(x.n)).join(',')+'" style="cursor:pointer" title="Conjunto completo: '+SN.map(x=>String(x.n).replace(/[<>&"]/g,'')+' '+x.txt).join(' · ')+'">'+ivPolo(20)+'</span>':"")
-  +((!hd&&!bd)?'<span class="iv-base" style="left:50%;top:55%;transform:'+ivBaseT()+'">🐥</span>':"")+ivDoll(hd,bd)+layG(gl,hd&&hd.fijo?30:34,50)+lay(fl,82,52,56)+lay(ex&&!(ex.x>1)&&!ex.cap?ex:null,20,64,38)+lay(pt,80,78,44)+lay(fgd,20,26,38)+'</div>';
+  +((!hd&&!bd)?'<span class="iv-base" style="left:50%;top:55%;transform:'+ivBaseT()+'">🐥</span>':"")+ivDoll(hd,bd)+layG(gl,hd&&hd.fijo?30:34,50)+lay(fl,82,52,56)+lay(A.find(g=>slotOfG(g)==="ex"&&!(g.x>1)&&!ivIsPot(g))||null,20,64,38)+lay(pt,80,78,44)+lay(fgd,20,26,38)+'</div>';
   const rows=[["to","pa","a","h"],["re","tb","d","es"]];
-  const exP=A.find(g=>slotOfG(g)==="ex"&&g.cap), flask='<svg viewBox="0 0 16 20" width="22" height="28" aria-label="Poción"><path d="M6 1h4v2H9v4l5 7c1 3-1 5-3 5H5c-2 0-4-2-3-5l5-7V3H6z" fill="#e8eefc" stroke="#3b1d1d" stroke-width="1.2"/><path d="M4.6 11h6.800l1.600 2.500c.700 2.200-.600 3.900-2.200 3.900H5.200c-1.600 0-2.900-1.700-2.200-3.900z" fill="#d62828"/></svg>';
-  const att='<div style="display:flex;align-items:center;gap:3px"><div style="flex:0 0 30px;text-align:center;font:900 11px/1.05 system-ui;color:#be185d">MAX<br>'+cap+'</div><div class="iv-at" style="flex:1;min-width:0">'+rows.map(r=>r.map(k=>'<span>'+ivIco(k,13)+ivPad(Math.min(cap,raw[k]))+''+'</span>').join("")).join("")+'</div><div style="flex:0 0 24px;line-height:0" title="'+(exP?"Poción activa":"Sin poción")+'"><span style="display:inline-block;'+(exP?"":"filter:grayscale(1);opacity:.35")+'">'+flask+'</span></div></div>';
+  const potOn=bl=>!!A.find(g=>slotOfG(g)==="ex"&&ivIsPot(g)&&(!!(g.cap||/azul/i.test(String(g.n||"")+" "+String(g.id||"")))===bl)), flask=col=>'<svg viewBox="0 0 16 20" width="22" height="28" aria-label="Poción"><path d="M6 1h4v2H9v4l5 7c1 3-1 5-3 5H5c-2 0-4-2-3-5l5-7V3H6z" fill="#e8eefc" stroke="#3b1d1d" stroke-width="1.2"/><path d="M4.6 11h6.800l1.600 2.500c.700 2.200-.600 3.900-2.200 3.900H5.200c-1.600 0-2.900-1.700-2.200-3.900z" fill="'+col+'"/></svg>';
+  const PWR=A.filter(g=>slotOfG(g)==="ex"&&/power/i.test(String(g.n||"")+" "+String(g.id||""))), pwk='<span title="'+(PWR.length?PWR.map(g=>String(g.n).replace(/[<>&"]/g,"")).join(" + ")+" activo":"Power user (sin activar)")+'" style="display:inline-block;width:24px;height:28px;line-height:28px;text-align:center;font-size:20px;'+(PWR.length?'':'filter:grayscale(1);opacity:.35')+'">⚡</span>';
+  const exP=potOn(true)||potOn(false), flk=(on,col,t)=>'<span title="'+t+(on?" activa":" (sin activar)")+'" style="display:inline-block;'+(on?"":"filter:grayscale(1);opacity:.35")+'">'+flask(col)+'</span>';
+  /* dos frascos: rojo y azul; cada uno se enciende solo cuando esa poción está activa */
+  const att='<div style="display:flex;align-items:center;gap:3px"><div style="flex:0 0 30px;text-align:center;font:900 11px/1.05 system-ui;color:#be185d">MAX<br>'+cap+'</div><div class="iv-at" style="flex:1;min-width:0">'+rows.map(r=>r.map(k=>'<span>'+ivIco(k,13)+ivPad(Math.min(cap,raw[k]))+''+'</span>').join("")).join("")+'</div><div style="flex:0 0 76px;line-height:0;display:flex;gap:2px;justify-content:flex-end;align-items:center">'+pwk+flk(potOn(false),"#d62828","Poción roja")+flk(potOn(true),"#2563eb","Poción azul")+'</div></div>';
   const c=co();
   return '<div class="iv-cap">'+SN.map(x=>'<b style="background:#9d2b8a;color:#fde047;border-radius:4px;padding:0 4px">🎁 '+x.n+': '+x.txt+'</b> ').join("")+'Tope '+cap+(window.glPlGp&&window.glPlGp()?' · ✨ GP +'+window.glPlGp()+'%':'')+(trying?' · 👀 Probando':'')+'</div>'+scene+att+'<div class="iv-cg"><span class="c">'+N(gems())+' Cash</span><span class="g">'+N(goldBal())+' Gold</span><button type="button" class="iv-lock" data-iv="lock" title="Código de seguridad"><span class="sp sp-lock"></span></button></div>'; }
 function ivTabsHtml(){ const tb=t=>{ const on=invTab===t[0]; return '<button type="button" class="iv-tb'+(on?" on":"")+(t[1]?" off":"")+'" data-ivtab="'+t[0]+'">'+(t[1]?'<span class="sp sp-'+t[0]+'"></span>':SIH[t[0]])+'</button>'; }; return IV_TABS.slice(0,5).map(tb).join("")+'<div style="height:3px;background:#7c3aed;border-radius:2px;margin:5px 2px"></div>'+IV_TABS.slice(5).map(tb).join("")
@@ -10305,6 +10311,7 @@ if(!$("ivEdCss")){ const c=document.createElement("style"); c.id="ivEdCss"; c.te
 +'#ivEd .g3{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:2px 0 5px}#ivEd label{display:block;font:800 10px system-ui}'
 +'#ivEd .b{display:flex;gap:5px}#ivEd .b button{flex:1;height:26px;border:2px solid #0b2a5e;border-radius:5px;font:900 11px system-ui;background:#fde047;color:#0b2a5e;padding:0}'
 +'#ivEd .b button.s{background:#16a34a;color:#fff;border-color:#14532d}#ivEd textarea{width:100%;box-sizing:border-box;border:2px solid #0b2a5e;border-radius:4px;font:600 10px monospace;padding:3px;resize:vertical}#ivEd label select{display:block}'
++'#ivEd input,#ivEd select,#ivEd textarea,#ivEd option{color:#0b2a5e!important;-webkit-text-fill-color:#0b2a5e!important;text-shadow:none!important;-webkit-text-stroke:0!important;background-color:#fff!important;opacity:1!important}#ivEd select{height:26px!important;padding:0 4px!important;border:2px solid #0b2a5e;border-radius:4px;font-weight:800}'
 +'#ivEd.base{background:none;pointer-events:none;justify-content:flex-end;padding-right:6px}#ivEd.base .e{pointer-events:auto;width:min(58%,260px)}#ivEd input[type=range]{height:18px;padding:0;border:0}';
  document.head.appendChild(c); }
 let ivEdId=null;
@@ -10319,7 +10326,7 @@ function ivEdOpen(){ const g=ivSel&&GL.find(x=>x.id===ivSel&&x.tp);
    +'<div class="pv"'+((g.bg||(window.ivBgImg&&window.ivBgImg(g)))?' style="background:'+(window.ivBgCss?window.ivBgCss(g):g.bg)+'"':'')+'>'+pic+'</div>'
    +'<label>Nombre<input id="ivEdN" type="text" maxlength="24" value="'+String(g.n).replace(/"/g,"&quot;").replace(/[<>&]/g,"")+'"></label>'
    +'<div class="g3"><label>💎 '+(g.x>1?'1 Item':'1 Semana')+inp("ivEdPw",g.tp.w)+'</label><label>💎 '+(g.x>1?'8 Items':'1 Mes')+inp("ivEdPm",g.tp.m)+'</label><label>💎 '+(g.x>1?'25 Items':'Eterno')+inp("ivEdPp",g.tp.p)+'</label></div>'
-   +'<div class="g3">'+(g.x>1?[["w","1 Item"],["m","8 Items"],["p","25 Items"]]:[["w","1 Semana"],["m","1 Mes"],["p","Eterno"]]).map(x=>'<label>🪙 '+x[1]+'<input id="ivEdG'+(x[0]==="p"?"p_oro":x[0])+'" type="number" inputmode="numeric" min="0" max="99999999" value="'+((g.tg||{})[x[0]]||0)+'"></label>').join("")+'</div>'
+   +'<div class="g3">'+(g.x>1?[["w","1 Item"],["m","8 Items"],["p","25 Items"]]:[["w","1 Semana"],["m","1 Mes"],["p","Eterno"]]).map(x=>'<label><b style="color:#d4a017;font-size:13px">●</b> '+x[1]+'<input id="ivEdG'+(x[0]==="p"?"p_oro":x[0])+'" type="number" inputmode="numeric" min="0" max="99999999" value="'+((g.tg||{})[x[0]]||0)+'"></label>').join("")+'</div>'
    +'<label>👑 Premio VIP (en vez de precio)'+vipSel("ivEdVip",g.vip)+'</label>'+((g.part==="pets"||g.part==="fg")?'<label>✨ % de GP<input id="ivEdGp" type="number" inputmode="numeric" min="0" max="10000" value="'+(g.gp||0)+'"></label>':"")+setFields("ivEd",(ST.setOf||{})[g.id]||"")+ivAttrHtml(g)+(g.part==="bg"||g.part==="fg"||ivSlotSafe(g)==="bg"?"":ivPzHtml(g))+'<div class="b"><button type="button" data-iv="edimg">📤 Imagen</button>'+((ST.imgs&&ST.imgs[g.id])?'<button type="button" data-iv="edimgx" style="flex:0 0 34px">↺</button>':'')+(ivCanFlip(g)?'<button type="button" data-iv="edflip" style="flex:0 0 34px" title="Voltear para que mire como la base">↔️</button>':'')+'<button type="button" data-iv="edbase">🧍 Base</button><button type="button" class="s" data-iv="edsave">💾 Guardar</button></div>'+((window.BM_PSHOP&&window.BM_PSHOP().some(i=>i.id===g.id))?'<button type="button" data-iv="eddel" style="width:100%;height:26px;margin-top:5px;border:2px solid #7f1d1d;border-radius:5px;background:#dc2626;color:#fff;font:900 11px system-ui;padding:0">🗑️ Eliminar avatar</button>':'')+'</div>';
   root.appendChild(d); }
 function ivEdSave(){ const g=ivEdId&&GL.find(x=>x.id===ivEdId); if(!g) return; const v=id=>($(id)||{}).value;
@@ -10488,7 +10495,7 @@ window.bmAvChar=function(d,h,o){ o=o||{}; try{ try{ syncParts(); }catch(e){}
   const lay=(g,l,t,mx)=>{ if(!g) return ""; const PZ=ivPz(g); return '<div style="left:'+l+'%;top:'+t+'%"><span style="display:inline-block;transform:translate('+PZ.x+'px,'+PZ.y+'px) scale('+PZ.s+')">'+pic(g,mx)+'</span></div>'; };
   const hd=by("head"), bd=by("body"), W0=o.tight?64:130, H0=o.tight?84:90;
   let inner=ivDoll(hd,bd)+layG(by("gl"),hd&&hd.fijo?30:34,50);
-  if(!o.tight) inner+=lay(by("flag"),82,52,56)+lay((g=>g&&!(g.x>1)&&!g.cap?g:null)(by("ex")),20,64,38)+lay(by("pets"),80,78,44)+lay(by("fg"),20,26,38);
+  if(!o.tight) inner+=lay(by("flag"),82,52,56)+lay((A.find(g=>slotOfG(g)==="ex"&&!(g.x>1)&&!ivIsPot(g)))||null,20,64,38)+lay(by("pets"),80,78,44)+lay(by("fg"),20,26,38);
   const flip=(ivBDir()==="L")!==!!o.left, fit=!(h>0), s=fit?(window._bmAvS||.5):h/H0;
   return '<div class="bmAv"'+(fit?' data-fit="1"':'')+' data-w0="'+W0+'" data-h0="'+H0+'" style="--bs:'+s.toFixed(3)+';width:'+Math.round(W0*s)+'px;height:'+(fit?'100%':h+'px')+'">'
    +'<div style="position:absolute;left:0;top:0;width:'+W0+'px;height:'+H0+'px;transform-origin:0 0;transform:'+(flip?'translateX(calc('+W0+'px * var(--bs))) scaleX(-1) ':'')+'scale(var(--bs))">'
@@ -10581,7 +10588,7 @@ $("invBody")?.addEventListener("click",e=>{
   else if(k==="cart"){ const q=invQ.trim().toLowerCase(); const f=q&&GL.find(g=>g.tp&&String(g.n).toLowerCase().includes(q));
     if(f){ ivCat=slotOfG(f); const i=ivShopItems().indexOf(f); ivPage=Math.max(0,Math.floor(i/9)); ivSel=f.id; ivTry={}; ivTry[ivCat]=f.id; ivRepaint(); } else tst(q?"No hay avatares con ese nombre en la tienda":"Escribe un nombre y toca el carrito","warn"); }
   else if(k==="lock"){ tst("🔒 Código de seguridad: protege tu cash y oro (aún no está activo)","warn"); }
-  else if(k==="trash"){ ivTry={}; ivSel=null; if(!eqAll().some(g=>!g.def)){ tst("Solo llevas lo de fábrica","warn"); ivRepaint(); return; } SLS.forEach(sl=>{ const g=eqAll().find(x=>slotOfG(x)===sl); if(g) unEqG(g); }); tst("🗑️ Quitaste todo el avatar","ok"); persist(); ivRepaint(); try{ render(); }catch(x){} }
+  else if(k==="trash"){ ivTry={}; ivSel=null; if(!eqAll().some(g=>!g.def)){ tst("Solo llevas lo de fábrica","warn"); ivRepaint(); return; } SLS.forEach(sl=>{ const g=eqAll().find(x=>slotOfG(x)===sl); if(g) unEqG(g); }); ST.eqx={}; ST.eqp=ST.eqp||{}; ST.eqp.ex=null; tst("🗑️ Quitaste todo el avatar","ok"); persist(); ivRepaint(); try{ render(); }catch(x){} }
   else if(k==="help"){ const h=$("ivHelp"); if(h) h.innerHTML='<div class="iv-help">'+IV_HELP+'</div>'; }
   else if(k==="hclose"){ const h=$("ivHelp"); if(h) h.innerHTML=""; }
   else if(k==="csave"){ const nm=(($("ivCn")||{}).value||"").trim().slice(0,14); if(!nm){ tst("Escribe un nombre para la combinación","warn"); return; }
