@@ -8031,7 +8031,8 @@ function compResultHtml(t,r){ const M=gpLvMap(t), tie=r.w<0;
     const mv=(showMvp&&mvp)?'<div class="cbRsMvp"><img alt="MVP" src="'+CB_MVP+'"><i class="ic">'+icoOf(mvp)+'</i><em>'+srvEsc(mvp.nm)+'</em></div>':'';
     return '<div class="cbRsS"><div class="cbRsBan"><b class="tm '+(i?'r':'b')+'">'+(i?'RED':'BLUE')+'</b><b class="rs '+(tie?'d':(win?'w':'l'))+'">'+res+'</b>'+mv+'</div>'
      +'<div class="cbRsT"><div class="cbRsTot">TOTAL <em>'+N(sum(tm))+'</em></div><div class="cbRsH"><span class="n">Nick</span><span class="k">K</span><span class="d">D</span><span class="g"><i>GP</i><i>Bonus</i><i>Total</i></span><span class="o">GOLD</span><span class="ev">Event</span></div><div class="cbRsB">'+rows+'</div></div></div>'; };
-  return '<div class="cbRes"><div class="cbRsWin"><div class="cbRsHd"><span>RESULT</span><button type="button" class="cbRsX" data-comp="toroom" aria-label="Cerrar">✕</button></div>'
+  const pi=r.teams.findIndex(tm=>tm.some(compIsPl));
+  return '<div class="cbRes" data-res="'+(pi<0?'':(tie?'draw':(pi===top?'win':'lose')))+'"><div class="cbRsWin"><div class="cbRsHd"><span>RESULT</span><button type="button" class="cbRsX" data-comp="toroom" aria-label="Cerrar">✕</button></div>'
    +'<div class="cbRsBody">'+sec(top,true)+sec(1-top,false)+'</div></div>'
    +'<div class="cbResTop cbRsFt"><button data-comp="back">← Salas</button><button data-comp="toroom" class="g">▶ Volver a la sala</button><span>'+r.id+' · '+srvEsc(r.nm)+' · '+r.mode+'v'+r.mode+' · '+compFh(r.dur)+' · '+N(r.a)+' km vs '+N(r.b)+' km</span></div></div>'; }
 /* 🎮 INTERFAZ DE BATALLA (al comenzar la partida, estilo artillería por turnos): escenario con los móviles sobre el terreno, viento, reloj del turno, ángulo, lista de turnos, armas/ítems y barra de delay. Solo MUESTRA el estado de la sala: no cambia ninguna regla de combate. */
@@ -12091,37 +12092,54 @@ html.cbNoBg .cbCam svg polygon{display:none}
 <script id="bmMusicJs">
 /* 🎵 Música propia por pantalla: se sube desde el teléfono o PC, se guarda en este equipo y suena sola */
 (function(){
-  var SC=[['lobby','🏠 Lobby'],['tienda','🛒 Tienda'],['sala','🚪 Sala'],['batalla','⚔️ Batalla']];
+  var SC=[['lobby','🏠 Lobby'],['tienda','🛒 Tienda'],['sala','🚪 Sala'],['batalla','⚔️ Batalla'],['victoria','🏆 Ganar'],['derrota','💀 Perder']], pick=null, last=null;
   var songs={}, au=new Audio(), cur='', db=null; au.loop=true; au.preload='auto';
   function openDb(){ return new Promise(function(ok,no){ if(db) return ok(db); var r=indexedDB.open('bm_music',1); r.onupgradeneeded=function(){ r.result.createObjectStore('m'); }; r.onsuccess=function(){ db=r.result; ok(db); }; r.onerror=function(){ no(r.error); }; }); }
   function put(k,v){ return openDb().then(function(d){ return new Promise(function(ok,no){ var tx=d.transaction('m','readwrite'), st=tx.objectStore('m'); if(v) st.put(v,k); else st.delete(k); tx.oncomplete=ok; tx.onerror=tx.onabort=function(){ no(tx.error); }; }); }); }
-  function setSong(k,v){ if(songs[k]) URL.revokeObjectURL(songs[k].url); if(v) songs[k]={name:v.name,url:URL.createObjectURL(v.blob)}; else delete songs[k]; }
-  SC.forEach(function(c){ openDb().then(function(d){ var q=d.transaction('m').objectStore('m').get(c[0]); q.onsuccess=function(){ if(q.result&&!songs[c[0]]){ setSong(c[0],q.result); paint(); tick(); } }; }).catch(function(){}); });
+  /* songs[pantalla] = lista; solo Batalla guarda varias */
+  function setList(k,l){ (songs[k]||[]).forEach(function(x){ if(l.indexOf(x)<0) URL.revokeObjectURL(x.url); }); if(l.length) songs[k]=l; else delete songs[k]; if(k==='batalla'&&l.indexOf(pick)<0) pick=null; }
+  function item(v){ return {name:v.name,blob:v.blob,url:URL.createObjectURL(v.blob)}; }
+  function save(k){ var l=(songs[k]||[]).map(function(x){ return {name:x.name,blob:x.blob}; }); return put(k,l.length?l:null); }
+  SC.forEach(function(c){ openDb().then(function(d){ var q=d.transaction('m').objectStore('m').get(c[0]); q.onsuccess=function(){ if(q.result&&!songs[c[0]]){ setList(c[0],[].concat(q.result).map(item)); paint(); tick(); } }; }).catch(function(){}); });
   function vis(e){ return !!(e&&e.getClientRects().length); }
   function screenNow(){
     var iv=document.getElementById('invModal'); if(iv&&iv.classList.contains('show')&&vis(iv)) return 'tienda';
     var m=document.getElementById('srvModal'); if(!m||!m.classList.contains('show')||!vis(m)) return '';
+    var res=m.querySelector('.cbRes'); if(res){ var w=res.getAttribute('data-res'); return w==='win'?'victoria':w==='lose'?'derrota':'resultado'; }
     if(m.querySelector('.cbLand')) return 'batalla';
     if(m.querySelector('.dbRm2')) return 'sala';
     return 'lobby';
   }
   function play(){ var p=au.play(); if(p&&p.catch) p.catch(function(){}); }
+  function songFor(sc){
+    if(sc==='batalla'&&songs.batalla){
+      if(!pick){ var l=songs.batalla, o=l.length>1?l.filter(function(x){ return x.name!==last; }):l; pick=o[Math.floor(Math.random()*o.length)]||l[0]; last=pick.name; }
+      return pick;
+    }
+    if(sc!=='batalla') pick=null; /* la próxima partida sortea otra */
+    if(songs[sc]) return songs[sc][0];
+    if(!sc||sc==='victoria'||sc==='derrota'||sc==='resultado') return null;
+    return songs.lobby?songs.lobby[0]:null;
+  }
   function tick(){
-    var sc=screenNow(), k=sc&&(songs[sc]?sc:(songs.lobby?'lobby':'')), url=k?songs[k].url:'';
+    var sc=screenNow(), g=songFor(sc), url=g?g.url:''; au.loop=!(sc==='victoria'||sc==='derrota');
     var v=typeof window._cbMus==='number'?window._cbMus:1; au.volume=Math.max(0,Math.min(1,v)); au.muted=v===0;
-    if(url!==cur){ cur=url; au.pause(); if(url){ au.src=url; } else au.removeAttribute('src'); }
+    if(url!==cur){ cur=url; au.pause(); if(url){ au.src=url; } else au.removeAttribute('src'); au.load(); }
     if(!cur||document.hidden){ if(!au.paused) au.pause(); }
-    else if(au.paused) play();
+    else if(au.paused&&!au.ended) play();
   }
   setInterval(tick,500);
   /* los navegadores solo dejan sonar después del primer toque */
-  ['pointerdown','touchend','click','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ if(cur&&au.paused&&!document.hidden) play(); },true); });
+  ['pointerdown','touchend','click','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ if(cur&&au.paused&&!au.ended&&!document.hidden) play(); },true); });
   document.addEventListener('visibilitychange',tick);
   function esc(x){ return String(x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function paint(){
     var o=document.getElementById('bmMusOv'); if(!o) return; var now=screenNow();
-    o.firstChild.innerHTML='<h4>🎵 Música</h4>'+SC.map(function(c){ var g=songs[c[0]];
-      return '<div class="mr'+(now===c[0]?' on':'')+'"><b>'+c[1]+'</b><span>'+(g?esc(g.name):(c[0]!=='lobby'&&songs.lobby?'(usa la del Lobby)':'(sin canción)'))+'</span><label>📁 Subir<input type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav" data-k="'+c[0]+'"></label>'+(g?'<button type="button" data-bmmus="del" data-k="'+c[0]+'" aria-label="Quitar">✕</button>':'')+'</div>'; }).join('')
+    function del(k,n){ return '<button type="button" data-bmmus="del" data-k="'+k+'" data-i="'+n+'" aria-label="Quitar">✕</button>'; }
+    o.firstChild.innerHTML='<h4>🎵 Música</h4>'+SC.map(function(c){ var k=c[0], l=songs[k]||[], multi=k==='batalla';
+      var txt=l.length?(multi?l.length+(l.length>1?' canciones · al azar':' canción'):esc(l[0].name)):((k==='tienda'||k==='sala'||multi)&&songs.lobby?'(usa la del Lobby)':'(sin audio)');
+      return '<div class="mr'+(now===k?' on':'')+'"><b>'+c[1]+'</b><span>'+txt+'</span><label>📁 '+(multi?'Agregar':'Subir')+'<input type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav"'+(multi?' multiple':'')+' data-k="'+k+'"></label>'+(l.length&&!multi?del(k,0):'')+'</div>'
+        +(multi?l.map(function(x,n){ return '<div class="mr sub"><span>♪ '+esc(x.name)+'</span>'+del(k,n)+'</div>'; }).join(''):''); }).join('')
       +'<button type="button" class="ok" data-bmmus="close">OK</button>';
   }
   function open(){
@@ -12138,13 +12156,13 @@ html.cbNoBg .cbCam svg polygon{display:none}
     var a=t.getAttribute('data-bmmus'), k=t.getAttribute('data-k');
     if(a==='open'){ var cf=document.getElementById('cbCfgOv'); if(cf) cf.remove(); document.querySelectorAll('[data-rmov]').forEach(function(x){ x.remove(); }); open(); }
     else if(a==='close') close();
-    else if(a==='del'){ setSong(k,null); put(k,null).catch(function(){}); paint(); tick(); }
+    else if(a==='del'){ var n=+t.getAttribute('data-i'); setList(k,(songs[k]||[]).filter(function(x,q){ return q!==n; })); save(k).catch(function(){}); paint(); tick(); }
   },true);
   document.addEventListener('change',function(e){
     var i=e.target; if(!i||i.type!=='file'||!i.closest||!i.closest('#bmMusOv')) return;
-    var f=i.files&&i.files[0], k=i.getAttribute('data-k'); if(!f) return;
-    var v={name:f.name,blob:f}; setSong(k,v); paint(); tick();
-    put(k,v).catch(function(){ try{ showToast('No se pudo guardar: la canción sonará solo hasta cerrar','warn'); }catch(x){} });
+    var fs=[].slice.call(i.files||[]), k=i.getAttribute('data-k'); if(!fs.length) return;
+    var nu=fs.map(function(f){ return item({name:f.name,blob:f}); }); setList(k,k==='batalla'?(songs[k]||[]).concat(nu):nu.slice(0,1)); paint(); tick();
+    save(k).catch(function(){ try{ showToast('No se pudo guardar: la canción sonará solo hasta cerrar','warn'); }catch(x){} });
   },true);
   var st=document.createElement('style');
   st.textContent='#bmMusOv{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box}'
@@ -12152,6 +12170,7 @@ html.cbNoBg .cbCam svg polygon{display:none}
     +'#bmMusOv h4{margin:0 0 6px;font:900 14px system-ui;color:#fff}'
     +'#bmMusOv .mr{display:flex;align-items:center;gap:8px;padding:5px 6px;margin-bottom:4px;border-radius:5px;background:#0b3a4a}#bmMusOv .mr.on{box-shadow:inset 0 0 0 2px #facc15}'
     +'#bmMusOv .mr b{flex:0 0 74px;color:#f5a623}#bmMusOv .mr span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'
+    +'#bmMusOv .mr.sub{margin-left:20px;padding:2px 6px;font-weight:600}'
     +'#bmMusOv label{position:relative;overflow:hidden;cursor:pointer;margin:0;background:#2563eb;border-radius:4px;padding:6px 10px;color:#fff;white-space:nowrap}#bmMusOv input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}'
     +'#bmMusOv button{border:0;border-radius:4px;background:#dc2626;color:#fff;font:900 12px system-ui;padding:6px 10px;cursor:pointer}#bmMusOv button.ok{display:block;width:100%;background:#1d70c9;margin-top:4px}';
   document.head.appendChild(st);
