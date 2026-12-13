@@ -628,7 +628,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
 .cbTtl{font:900 10px system-ui;color:#fff;text-shadow:0 1px 2px #000}
 .cbWp{width:132px;flex:0 0 auto;display:flex;flex-direction:column;justify-content:space-between}
 .cbWr{display:flex;gap:3px;align-items:center}
-.cbDock{position:relative}.cbModes{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);display:flex;flex-direction:row;gap:6px;justify-content:center;pointer-events:auto;z-index:40;touch-action:manipulation}.cbModes button{border:2px solid #475569;border-radius:9px;padding:5px 11px;font:900 12px system-ui;background:rgba(15,23,42,.88);color:#fff;white-space:nowrap;pointer-events:auto;touch-action:manipulation}.cbModes button.on{border-color:#fde047;background:#7c3aed}.cbIt.no{cursor:default!important}
+#tsBox{position:fixed;inset:0;z-index:2147483600;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.6);font:14px/1.4 system-ui}#tsBox>div{max-width:320px;margin:16px;padding:14px 16px;border-radius:12px;background:#f1f5f9;color:#0f172a}#tsBox b{font-size:18px}#tsBox p{margin:8px 0}@media (orientation:portrait){#tsBox>div{transform:rotate(90deg)}}.cbDock{position:relative}.cbModes{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);display:flex;flex-direction:row;gap:6px;justify-content:center;pointer-events:auto;z-index:40;touch-action:manipulation}.cbModes button{border:2px solid #475569;border-radius:9px;padding:5px 11px;font:900 12px system-ui;background:rgba(15,23,42,.88);color:#fff;white-space:nowrap;pointer-events:auto;touch-action:manipulation}.cbModes button.on{border-color:#fde047;background:#7c3aed}.cbIt.no{cursor:default!important}
 #bmj .tab{display:none!important}#bmjT .its2{display:none!important}.cbWr .cbW1,.cbWr .cbW2,.cbWr .cbWS{max-width:40px}
 .cbKey{flex:1;border:1px solid #0b1220;border-radius:4px;background:#dc2626;color:#fff;font:900 10px/20px system-ui;text-align:center;padding:0}.cbKey.off{background:#1d4ed8;opacity:.55}
 .cbMid{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
@@ -637,7 +637,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
 .cbAng>div{text-align:center;color:#94a3b8;min-width:26px;line-height:1}.cbAng small{display:block;font:800 7px system-ui}.cbAng b{font:900 14px Impact,system-ui}.cbAng .cbCur b{font-size:22px;color:#fde047}
 .cbItems{flex:1;min-width:0;justify-content:center}.cbIt{flex:1;text-align:center;background:#fef3c7;color:#7c2d12;border-radius:4px;font:900 11px/30px system-ui;white-space:nowrap}.cbIt{display:flex;align-items:center;justify-content:center;gap:4px;height:36px}.cbIt img{height:32px;max-width:calc(100% - 22px);object-fit:contain}.cbIt.no{opacity:.4;filter:grayscale(1)}.cbIt.on{background:#fde047;box-shadow:0 0 8px #fde047}
 .cbClimas{flex:0 1 auto;gap:0;overflow:hidden}.cbClimas>span{line-height:0;border:2px solid transparent;border-radius:50%;opacity:.4;zoom:.75}.cbClimas>span.on{opacity:1;border-color:#fde047;zoom:.95}
-.cbPow{position:relative;height:24px;background:repeating-linear-gradient(90deg,rgba(226,232,240,.85) 0 1px,transparent 1px 5%) left bottom/100% 45% no-repeat,linear-gradient(180deg,#6d5fb8,#4a3f90);border:2px solid #dbe4f0;border-radius:4px;overflow:hidden}.cbPow i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,#d6402a 0,#ea5a2b 35%,#f2882f 70%,#f7b13a 100%);box-shadow:inset -1px 0 0 rgba(255,255,255,.8);animation:cbCarga .9s linear}@keyframes cbCarga{from{width:0}}.cbPow em{position:absolute;top:0;bottom:0;border-left:2px solid rgba(255,255,255,.9)}.cbPow u{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#fff;text-decoration:none}.cbPow u::after{content:"";position:absolute;left:-3px;bottom:0;border:4px solid transparent;border-top:0;border-bottom:6px solid #fb923c}.cbPow span{position:absolute;right:5px;top:3px;font:900 12px system-ui;color:#fff;text-shadow:0 1px 2px #000}
+.cbPow{touch-action:none;cursor:pointer;user-select:none;-webkit-user-select:none;position:relative;height:24px;background:repeating-linear-gradient(90deg,rgba(226,232,240,.85) 0 1px,transparent 1px 5%) left bottom/100% 45% no-repeat,linear-gradient(180deg,#6d5fb8,#4a3f90);border:2px solid #dbe4f0;border-radius:4px;overflow:hidden}.cbPow i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(180deg,#d6402a 0,#ea5a2b 35%,#f2882f 70%,#f7b13a 100%);box-shadow:inset -1px 0 0 rgba(255,255,255,.8);animation:cbCarga .9s linear}@keyframes cbCarga{from{width:0}}.cbPow em{position:absolute;top:0;bottom:0;border-left:2px solid rgba(255,255,255,.9)}.cbPow u{position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#fff;text-decoration:none}.cbPow u::after{content:"";position:absolute;left:-3px;bottom:0;border:4px solid transparent;border-top:0;border-bottom:6px solid #fb923c}.cbPow span{position:absolute;right:5px;top:3px;font:900 12px system-ui;color:#fff;text-shadow:0 1px 2px #000}
 .cbMove{height:8px;background:#0b1220;border:1px solid #e2e8f0;border-radius:3px;overflow:hidden;flex:0 0 auto}.cbMove i{display:block;height:100%;background:#38bdf8}
 .cbGold{width:104px;flex:0 0 auto;display:flex;flex-direction:column;justify-content:space-between;text-align:center;font:800 10px system-ui;color:#cbd5e1}.cbGold>div{background:#0b1220;border-radius:4px;padding:5px 3px;color:#fde047;font-size:12px}
 .cbWind{position:absolute;left:50%;top:5px;margin-left:-29px;width:58px;height:58px;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle at 50% 42%,#6b5a56 0,#463a39 48%,#2b2425 100%);border:6px solid #3d4150;z-index:11;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 1px #11141c,0 2px 6px rgba(0,0,0,.6),inset 0 0 7px rgba(0,0,0,.75)}.cbWind::before{content:"";position:absolute;inset:-6px;border-radius:50%;pointer-events:none;background:repeating-conic-gradient(from -5deg,#d3a77d 0 10deg,transparent 10deg 45deg);-webkit-mask:radial-gradient(circle closest-side,transparent 0 78%,#000 80% 95%,transparent 97%);mask:radial-gradient(circle closest-side,transparent 0 78%,#000 80% 95%,transparent 97%)}.cbWind b{position:relative;font:italic 900 20px Impact,system-ui;color:#fff;letter-spacing:-.5px;text-shadow:0 0 3px #ef4444,0 1px 0 #dc2626,0 2px 3px #000}.cbWArrow{position:absolute;inset:0;display:flex;align-items:center;justify-content:flex-end;color:#fb923c;font-size:13px;line-height:1;padding-right:1px;text-shadow:0 0 4px #f97316,0 0 2px #fde047;transition:transform .3s}
@@ -8093,7 +8093,7 @@ function compBattleHud(r,now,play){ if(!play||!r||!r.turn) return '';
   const units=all.map(m=>{ const p=Math.max(4,Math.min(96,Math.round(m.mb.pos!=null?m.mb.pos:50))), alive=(m.mb.turnDmg||0)<compLifeMax(m.mb), tb=r.teams[1].includes(m), fL=faceL(m), isNow=who&&m.nm===who.nm, hp=hpOf(m), col=tb?'#ea580c':'#2563eb';
     /* ⚰️ eliminado: móvil y nombre salen de la partida apenas termina la explosión que lo eliminó */
     let bye=''; { const D=(window._cbDead=window._cbDead||{}), k=r.id+'|'+r.realStartAt+'|'+m.nm; if(alive) delete D[k]; else { if(D[k]==null) D[k]=(lt&&lt.at)||0; if(!fx||D[k]!==((lt&&lt.at)||0)) return ''; bye='animation:cbByeK .3s linear '+(walkT+cbFl(lt)+1.2-el).toFixed(2)+'s forwards;'; } } let top=''; if(isNow&&alive) top+='<div class="cbBounce" style="font-size:13px;line-height:1;color:#fde047;text-shadow:0 1px 2px #000">▼</div>';
-    let g=''; if(isNow&&alive) g='<div style="position:absolute;left:50%;bottom:16px;transform:translate(-50%,50%);z-index:5;pointer-events:none">'+gauge((BMJ.live&&compIsPl(m))?BMJ.live.deg:null,!(BMJ.live&&compIsPl(m)),fL,mrg(m),(BMJ.live&&compIsPl(m))?'bmjNeedle':'')+'<div style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;font:900 9px system-ui;color:#fde047;text-shadow:0 1px 2px #000">apuntando… '+(mrg(m)?mrg(m)[0]+'°–'+mrg(m)[1]+'°':'')+'</div></div>';
+    let g=''; if(isNow&&alive) g='<div style="position:absolute;left:50%;bottom:16px;transform:translate(-50%,50%);z-index:5;pointer-events:none">'+gauge((BMJ.live&&compIsPl(m))?BMJ.live.deg:null,!compIsPl(m),(BMJ.live&&compIsPl(m))?BMJ.live.sg<0:fL,mrg(m),compIsPl(m)?'bmjNeedle':'')+'<div style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;font:900 9px system-ui;color:#fde047;text-shadow:0 1px 2px #000">apuntando… '+(mrg(m)?mrg(m)[0]+'°–'+mrg(m)[1]+'°':'')+'</div></div>';
     else if(lastFrom&&m.nm===lastFrom&&alive) g='<div style="position:absolute;left:50%;bottom:16px;transform:translate(-50%,50%);z-index:4;opacity:.9;pointer-events:none">'+gauge(lt.aim&&lt.aim.deg!=null?lt.aim.deg:(lt.deg!=null?lt.deg:(lt.ang?Math.round((lt.ang.lo+lt.ang.hi)/2):45)),false,fL,mrg(m))+'<div style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;font:900 9px system-ui;color:#fff;text-shadow:0 1px 2px #000">'+(lt.aim&&lt.aim.deg!=null?'∠'+lt.aim.deg+'°'+(lt.aim.force!=null?' · F'+lt.aim.force:''):(lt.deg!=null?'∠'+lt.deg+'°':'∠'+(lt.ang?lt.ang.n:'')))+(lt.miss?(lt.terr?' · 🏔️ chocó':' · ❌ falló'):'')+'</div></div>';
     let walk=''; if(fx&&mv&&m.nm===lastFrom&&el<walkT){ /* 🥾 camina pegado al terreno, paso a paso */
       const x0=Math.round(mv.from), x1=Math.round(mv.to), n=Math.max(1,Math.abs(x1-x0)), nom='cbW'+lt.at; let kf='';
@@ -8165,13 +8165,13 @@ function compBattleHud(r,now,play){ if(!play||!r||!r.turn) return '';
   const itm=(n,k)=>{ const q=sd?'∞':k+'/1', no=lock||(!sd&&k<=0), ik=n==='Dual+'?'dualPlus':'dual', on=(shooting&&lt.item&&String(lt.item.label||lt.item)===n)||(!shooting&&window._bmjItem===ik); const img=(window.cbITI||{})[n]; return '<div class="cbIt'+(no?' no':'')+(on?' on':'')+'" data-it="'+ik+'" role="button" style="cursor:pointer" title="'+n+'">'+(img?'<img alt="'+n+'" src="'+img+'">':n)+'<small>'+(lock?'🔒':q)+'</small></div>'; };
   const IC={tornado:0,lock:1,thor:2,force:3,moon:4,thunder:5,wind:6,mirror:7};
   const climas='<div class="cbClimas" title="Climas">'+Object.keys(IC).map(k=>'<span class="'+(r.clima===k?'on':'')+'" title="'+(COMP_CLIMAS[k]?COMP_CLIMAS[k].n:k)+'"><span class="cbIc" style="background-position:-14px -'+(IC[k]*28)+'px"></span></span>').join('')+'</div>';
-  const power='<div class="cbPow" title="Barra de fuerza">'+(force!=null?'<i style="width:'+force+'%'+(bmjLV?';animation:none':'')+'"></i>':'')+[25,50,75].map(v=>'<em style="left:'+v+'%"></em>').join('')+(prevF!=null?'<u style="left:'+prevF+'%" title="Fuerza anterior"></u>':'')+'<span>'+(force!=null?force:'')+'</span></div>';
+  const power='<div class="cbPow" title="TouchShot Exacto: toca o desliza en la barra y suelta para disparar">'+(force!=null?'<i style="width:'+force+'%'+(bmjLV?';animation:none':'')+'"></i>':'')+[25,50,75].map(v=>'<em style="left:'+v+'%"></em>').join('')+(prevF!=null?'<u style="left:'+prevF+'%" title="Fuerza anterior"></u>':'')+'<span>'+(force!=null?force:'')+'</span></div>';
   const usado=(shooting&&mv)?Math.min(100,Math.round(Math.abs(mv.to-mv.from)*5)):0;
   const move='<div class="cbMove" title="Barra de movimiento"><i style="width:'+(100-usado)+'%"></i></div>';
   const yo=all.find(compIsPl)||who; let gold=0; try{ if(yo&&!yo.gm||yo&&compIsPl(yo)){ const q=compReward(lvT,yo,r,true,lvM,r.teams[1].includes(yo)?1:0); gold=Math.round((q&&q.coin)||0); } }catch(e){}
   const gbox='<div class="cbPanel cbGold"><small>⏱️ '+reloj+'</small><small>'+(r.suddenDeath?'☠️ SÚBITA':'Turno '+Math.min(COMP_MAX_TURNS,(r.turnCount||0)+1)+'/'+COMP_MAX_TURNS)+'</small><div>🪙 <b>'+N(gold)+'</b> G</div></div>';
   return '<div class="cbHud"><div class="cbTopRow"><div class="cbCol">'+tlist+side+chat+'</div><div class="cbStage">'+scene+wind+'<div class="cbTime" id="cbSec">'+cbClock(left)+'</div>'+(cl?'<div class="cbClimaTx">'+cl.n+'</div>':'')+(sd?'<div style="position:absolute;left:50%;top:66px;transform:translateX(-50%);z-index:12;width:240px"><div class="cbDbl"></div></div>':'')+'</div>'
-   +'</div><div class="cbDock">'+weap+(function(){ const M=window._bmjMode||{mode:'joy',auto:false}; return '<div class="cbModes">'+[['joy','📱','Celular'],['pc','🖥️','PC'],['auto','🤖','Auto']].map(x=>'<button type="button" data-bmjm="'+x[0]+'" class="'+((x[0]==='auto'?M.auto:(!M.auto&&M.mode===x[0]))?'on':'')+'">'+x[1]+' '+x[2]+'</button>').join('')+'<button type="button" data-cbg="1" class="'+(window._cbGuide===false?'':'on')+'">〰️ Guía</button></div>'; })()+'<div class="cbMid"><div class="cbMr">'+ang+'<div class="cbItems">'+itm('Dual',inv.dual)+itm('Dual+',inv.dualPlus)+'</div>'+climas+'</div>'+power+move+'</div>'+gbox+'</div></div>';
+   +'</div><div class="cbDock">'+weap+(function(){ const M=window._bmjMode||{mode:'joy',auto:false}; return '<div class="cbModes">'+[['joy','📱','Celular'],['pc','🖥️','PC'],['auto','🤖','Auto']].map(x=>'<button type="button" data-bmjm="'+x[0]+'" class="'+((x[0]==='auto'?M.auto:(!M.auto&&M.mode===x[0]))?'on':'')+'">'+x[1]+' '+x[2]+'</button>').join('')+'<button type="button" data-tshelp="1">ⓘ TouchShot</button><button type="button" data-cbg="1" class="'+(window._cbGuide===false?'':'on')+'">〰️ Guía</button></div>'; })()+'<div class="cbMid"><div class="cbMr">'+ang+'<div class="cbItems">'+itm('Dual',inv.dual)+itm('Dual+',inv.dualPlus)+'</div>'+climas+'</div>'+power+move+'</div>'+gbox+'</div></div>';
  }catch(e){ console.warn('Interfaz de batalla:',e); return ''; }
 }
 function compRoomHtml(t,r){ if(r.st==="done") return compResultHtml(t,r); const now=gameMinutes, play=r.st==="play", ST=play?compStat(r,Math.min(now,r.tEnd)):[{dmg:0,al:r.teams[0].length},{dmg:0,al:r.teams[1].length}], pct=play?Math.max(0,Math.min(100,Math.round((now-r.t0)/Math.max(1,r.tEnd-r.t0)*100))):0;
@@ -11380,7 +11380,7 @@ root.innerHTML=
 + '<div class="tag">ÍTEM (tú eliges)</div><div class="its"><button data-it="dual" id="bmjItD">Dual</button><button data-it="dualPlus" id="bmjItP">Dual+</button></div>'
 + '<div class="hint" id="bmjHint"></div><div class="tg" id="bmjTg"></div></div>'
 +'<div class="act"><div class="pos" id="bmjPos"></div><div class="mv"><button id="bmjL" title="Mover a la izquierda (A)">◀</button><button id="bmjR" title="Mover a la derecha (D)">▶</button></div><button class="fire" id="bmjFire">🔥 FUEGO</button></div></div>'
-+'<div id="bmjHelp"><b>🖥️ Controles PC</b><br>⬅ ➡ mover · ⬆ ⬇ ángulo (Shift ×5)<br>Clic izquierdo mantenido (o Espacio) = cargar fuerza · soltar = 🔥 disparar<br>Clic derecho arrastrar = cámara · rueda = zoom · C = centrar<br>Tab o 1-9 = elegir rival · Enter = disparar · Q = Auto</div>';
++'<div id="bmjHelp"><b>🖥️ Controles PC</b><br>⬅ ➡ mover · ⬆ ⬇ ángulo (Shift ×5)<br>Clic izquierdo mantenido + arrastrar ➡ sube fuerza, ⬅ baja · soltar = 🔥 disparar (Espacio = carga automática)<br>TouchShot Exacto: toca o desliza en la barra de fuerza y suelta para disparar<br>Clic derecho arrastrar = cámara · rueda = zoom · C = centrar<br>Tab o 1-9 = elegir rival · Enter = disparar · Q = Auto</div>';
 var tc=document.createElement("div"); tc.id="bmjT";
 tc.innerHTML='<div class="shoot" id="bmjShoot"><div class="trk" id="bmjTrk"></div><div class="kn" id="bmjKn2">Arrastra<br>para disparar ➜</div></div>'
 +'<button class="tgb" id="bmjTg2">🎯 Rival</button>'
@@ -11499,7 +11499,7 @@ function draw(){
   hudSync();
 }
 function hudSync(){
-  var B=window.BMJ; if(B) B.live=st.mine?{deg:st.deg,force:st.force}:null;
+  var B=window.BMJ; if(B) B.live=st.mine?{deg:st.deg,force:st.force,sg:st.sg}:null;
   if(!st.mine) return;
   var c=document.querySelector(".cbCur b"); if(c&&c.textContent!==String(st.deg)) c.textContent=st.deg;
   var p=document.querySelector(".cbPow");
@@ -11553,9 +11553,38 @@ document.addEventListener("click",function(e){ var b=e.target&&e.target.id; if(b
 /* ---------- carga de fuerza (clic izquierdo mantenido / Espacio) ---------- */
 var CH_MS=5000, charging=false, ct0=0, raf=0, swallow=0;
 function chargeStep(){ if(!charging) return; st.force=clamp(Math.round(1+(performance.now()-ct0)/CH_MS*99),1,100); try{ window.cbSndCharge&&window.cbSndCharge(st.force); }catch(e){} draw(); raf=requestAnimationFrame(chargeStep); }
-function chargeStart(){ if(charging||!canAim()) return false; st.touched=true; charging=true; ct0=performance.now(); st.force=1; chargeStep(); return true; }
+function chargeStart(){ if(charging||md||!canAim()) return false; st.touched=true; charging=true; ct0=performance.now(); st.force=1; chargeStep(); return true; }
 function chargeEnd(go){ if(!charging) return; charging=false; try{ cancelAnimationFrame(raf); }catch(e){} if(go) fire(); }
-window.addEventListener("blur",function(){ chargeEnd(false); });
+window.addEventListener("blur",function(){ chargeEnd(false); md=null; });
+
+/* fuerza con mouse (estilo DragonBound): mantener clic y arrastrar; derecha sube, izquierda baja, quieto no se mueve */
+var md=null;
+function mdStart(e){ if(md||charging||!canAim()) return false; md={x:loc(e).x,dx:0,max:0}; st.touched=true; st.force=1; draw(); return true; }
+function mdMove(e){ if(!md) return; var x=loc(e).x, dx=x-md.x;
+  if(dx<0){ md.x=x; dx=0; } else if(dx>MAXD){ md.x=x-MAXD; dx=MAXD; }
+  if(dx===md.dx) return; md.dx=dx; md.max=Math.max(md.max,dx); st.force=clamp(Math.round(1+dx/MAXD*99),1,100);
+  try{ window.cbSndCharge&&window.cbSndCharge(st.force); }catch(x2){} draw(); }
+function mdEnd(go){ if(!md) return; var d=md; md=null; if(swallow) swallow=Date.now()+500; if(go&&d.max>=6) fire(); }
+
+/* TouchShot Exacto: tocar o deslizar sobre la barra de fuerza; al soltar dispara con esa fuerza */
+var ts=null;
+function tsPos(e){ var p=document.querySelector(".cbPow"); if(!p) return null; var b=p.getBoundingClientRect(), v=b.height>b.width; /* v = pantalla girada en el celular */
+  return { f:v?(e.clientY-b.top)/b.height:(e.clientX-b.left)/b.width, off:v?Math.max(b.left-e.clientX,e.clientX-b.right):Math.max(b.top-e.clientY,e.clientY-b.bottom) }; }
+function tsSet(e){ var q=tsPos(e); if(!q) return; ts.off=q.off; st.force=clamp(Math.round(q.f*100),1,100); st.touched=true;
+  try{ window.cbSndCharge&&window.cbSndCharge(st.force); }catch(x){} draw(); }
+function tsEnd(go){ if(!ts) return; var d=ts; ts=null; if(!go) return; if(d.off>90){ hint("↩ Disparo cancelado"); return; } fire(); }
+document.addEventListener("pointerdown",function(e){
+  if(e.button!==0||ts||md||charging||cfg.auto||!(e.target&&e.target.closest&&e.target.closest(".cbPow"))||!canAim()) return;
+  e.preventDefault(); e.stopPropagation(); ts={id:e.pointerId,off:0}; tsSet(e); },true);
+window.addEventListener("pointermove",function(e){ if(ts&&e.pointerId===ts.id) tsSet(e); },true);
+window.addEventListener("pointerup",function(e){ if(ts&&e.pointerId===ts.id){ tsSet(e); tsEnd(true); } },true);
+window.addEventListener("pointercancel",function(e){ if(ts&&e.pointerId===ts.id) tsEnd(false); },true);
+window.addEventListener("blur",function(){ tsEnd(false); });
+document.addEventListener("click",function(e){ var t=e.target&&e.target.closest?e.target.closest("[data-tshelp],#tsBox"):null; if(!t) return; e.stopPropagation(); e.preventDefault();
+  var o=$("tsBox"); if(o){ o.remove(); return; }
+  o=document.createElement("div"); o.id="tsBox";
+  o.innerHTML='<div><b>🎯 TouchShot Exacto</b><p>Toca directamente la barra de fuerza para poner la potencia que quieras.</p><p>Si mantienes el dedo (o el clic) y lo deslizas, eliges la potencia con más precisión.</p><p>Al soltar, se dispara la bala con la potencia elegida.</p><small>Para cancelar, aleja el dedo de la barra y suelta. Toca para cerrar.</small></div>';
+  document.body.appendChild(o); },true);
 
 /* ---------- cámara: clic derecho arrastrar = mover · rueda = zoom · C = centrar ---------- */
 var cam={z:1,x:0,y:0}, pan=null;
@@ -11577,10 +11606,11 @@ function inScene(e){ return !!(e.target&&e.target.closest&&e.target.closest(".cb
 document.addEventListener("pointerdown",function(e){
   if(!inScene(e)||!curRoom()) return;
   if(e.button===2){ pan={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y}; e.preventDefault(); return; }
-  if(e.button===0&&cfg.mode==="pc"&&!cfg.auto&&canAim()){ if(chargeStart()){ e.preventDefault(); e.stopPropagation(); swallow=Date.now()+1500; } }
+  if(e.button===0&&cfg.mode==="pc"&&!cfg.auto&&canAim()){ if(mdStart(e)){ e.preventDefault(); e.stopPropagation(); swallow=Date.now()+600000; } }
 },true);
-window.addEventListener("pointermove",function(e){ if(!pan) return; cam.x=pan.cx+(e.clientX-pan.x); cam.y=pan.cy+(e.clientY-pan.y); applyCam(); },true);
-window.addEventListener("pointerup",function(e){ if(e.button===2) pan=null; else if(e.button===0&&charging) chargeEnd(true); },true);
+window.addEventListener("pointermove",function(e){ if(md){ if(e.buttons&1) mdMove(e); else mdEnd(false); } if(!pan) return; cam.x=pan.cx+(e.clientX-pan.x); cam.y=pan.cy+(e.clientY-pan.y); applyCam(); },true);
+window.addEventListener("pointerup",function(e){ if(e.button===2) pan=null; else if(e.button===0&&md){ mdMove(e); mdEnd(true); } },true);
+window.addEventListener("pointercancel",function(){ mdEnd(false); },true);
 document.addEventListener("click",function(e){ if(swallow&&Date.now()<swallow&&inScene(e)){ swallow=0; e.stopPropagation(); e.preventDefault(); } },true);
 document.addEventListener("contextmenu",function(e){ if(inScene(e)&&curRoom()) e.preventDefault(); },true);
 document.addEventListener("wheel",function(e){
@@ -11662,8 +11692,8 @@ function bindTouch(){
 }
 function helpText(){
   return cfg.mode==="pc"
-   ? '<b>🖥️ Controles PC</b><br>⬅ ➡ mover · ⬆ ⬇ ángulo (Shift ×5)<br>Clic izquierdo mantenido (o Espacio) = cargar fuerza · soltar = 🔥 disparar<br>Clic derecho arrastrar = cámara · rueda = zoom · C = centrar<br>Tab o 1-9 = elegir rival · Enter = disparar · Q = Auto'
-   : '<b>📱 Controles celular</b><br>Botón naranja: arrástralo a la derecha para cargar la fuerza (se ve en la barra) y suelta para 🔥 disparar. Arrastra hacia arriba/abajo y suelta para cancelar.<br>▲ ▼ ángulo · ◀ ▶ mover el móvil · 🎯 cambiar de rival';
+   ? '<b>🖥️ Controles PC</b><br>⬅ ➡ mover · ⬆ ⬇ ángulo (Shift ×5)<br>Clic izquierdo mantenido + arrastrar ➡ sube fuerza, ⬅ baja · soltar = 🔥 disparar (Espacio = carga automática)<br>TouchShot Exacto: toca o desliza en la barra de fuerza y suelta para disparar<br>Clic derecho arrastrar = cámara · rueda = zoom · C = centrar<br>Tab o 1-9 = elegir rival · Enter = disparar · Q = Auto'
+   : '<b>📱 Controles celular</b><br>Botón naranja: arrástralo a la derecha para cargar la fuerza (se ve en la barra) y suelta para 🔥 disparar. Arrastra hacia arriba/abajo y suelta para cancelar.<br>TouchShot Exacto: toca o desliza en la barra de fuerza y suelta para disparar<br>▲ ▼ ángulo · ◀ ▶ mover el móvil · 🎯 cambiar de rival';
 }
 
 /* ---------- bucle principal ---------- */
@@ -11691,7 +11721,7 @@ function loop(){
       stx.textContent=(cfg.auto?"🤖 Auto jugando… ":(cfg.mode==="pc"?"🎯 Tu turno → "+(st.tgt||"…")+" · ":"🎯 Tu turno · "))+left+"s"+(st.gp?" 🎮":"");
       var disabled=cfg.auto; $("bmjFire").disabled=disabled;
       drawTargets(r); renderItems(r); draw(); if(Date.now()<hintT){ var ht=$("bmjHint").textContent; if(ht) stx.textContent=ht; }
-      if(!cfg.auto&&st.touched&&st.expKey!==key&&r.turn&&Date.now()>=((r.turn.end||r.turn.until)-350)){ st.expKey=key; chargeEnd(false); fire(); return; }
+      if(!cfg.auto&&st.touched&&st.expKey!==key&&r.turn&&Date.now()>=((r.turn.end||r.turn.until)-350)){ st.expKey=key; chargeEnd(false); mdEnd(false); tsEnd(false); fire(); return; }
       if(cfg.auto&&r.turn&&st.autoKey!==key){
         var t0=(st.u0||r.turn.until)-(r.turn.think||0)*1000+900; /* espera la animación del turno anterior */
         if(Date.now()>=t0){ st.autoKey=key; autoFire(r); }
