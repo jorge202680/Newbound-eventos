@@ -5451,6 +5451,7 @@ function serializeState(){
     wallet: company.wallet,
     coins: company.coins,
     gems: company.gems,
+    bossLv: company.bossLv|0, /* 👹 avance del modo BOSS */
     gameMinutes,
     speedExpires, parts:(window.partsSave?(function(o){ return (o&&o.p)?{p:o.p}:null; })(window.partsSave()):null), /* el catálogo (piezas e imágenes) vive solo en la tienda compartida __tienda: la partida guarda únicamente QUÉ tiene cada jugador */ fg:(window.fgSave?window.fgSave():null), gshop:(window.gshopSave?window.gshopSave():null), glass:(window.glassSave?(function(g){ if(!g) return null; const o=Object.assign({},g); ['edits','imgs','pz','sets','setOf','base','hb','bdir'].forEach(k=>{ delete o[k]; }); return o; })(window.glassSave()):null), vip:{lvl:vipSt.lvl,claimed:vipSt.claimed,earned:vipSt.earned,ontime:vipSt.ontime,partner:vipSt.partner},
     bankLoans,
@@ -5604,6 +5605,7 @@ function applyCloudSave(d){
   if(typeof d.wallet==="number") company.wallet=d.wallet;
   if(typeof d.coins==="number") company.coins=d.coins;
   if(typeof d.gems==="number") company.gems=d.gems;
+  company.bossLv=(typeof d.bossLv==="number")?d.bossLv:0;
   if(d.welcomeBonusV2) welcomeBonusV2Granted=true;
   speedExpires = (d.speedExpires && typeof d.speedExpires==="object") ? d.speedExpires : {};
   try{ if(window.gshopLoad) window.gshopLoad(d.gshop); }catch(e){} try{ if(window.glassLoad){ const SK=['edits','imgs','pz','sets','setOf','base','hb','bdir'], cur=(window.glassSave&&window.glassSave())||{}, o=Object.assign({},d.glass||{}), lg={}; let n=0; SK.forEach(k=>{ const v=(d.glass||{})[k]; if(v!==undefined){ lg[k]=v; if(v&&typeof v==="object") n+=Object.keys(v).length; } o[k]=cur[k]; }); window._legacyShop=n?lg:null; window.glassLoad(o); } }catch(e){} try{ if(window.partsLoad) window.partsLoad(d.parts); }catch(e){} try{ if(window.fgLoad) window.fgLoad(d.fg); }catch(e){}
@@ -7558,11 +7560,13 @@ function cbHitTerreno(r,att,tgt,deg){ const pa=Math.max(4,Math.min(96,att.mb.pos
   const ya=cbSurf(r,pa)-1.8+7, yb=cbSurf(r,pb)-1.8+7, n=40, Dm=cbDims(), cC=Math.max(8,Math.min(3.2*Dm.H,Math.abs(pb-pa)/100*Dm.W*K-(yb-ya)/100*Dm.H));
   for(let i=1;i<n;i++){ const k=i/n, x=pa+(pb-pa)*k; if(Math.abs(x-pa)<5||Math.abs(x-pb)<4) continue; const y=ya+(yb-ya)*k+cC*k*(1-k)/Dm.H*100, g=cbSurf(r,x)+1; if(y<g) return {x:Math.round(x*10)/10,y:Math.round(g*10)/10,k:k}; }
   return null; }
+/* 💨 desvío por viento: la bala NUNCA sale hacia atrás (contrario al rival); en viento a favor el desvío se limita */
+function cbWOff(WD,dx){ const m=-WD; return (m*dx>0)?m:Math.sign(m)*Math.min(Math.abs(m),Math.abs(dx)*0.25); }
 function cbPts(P,arco,cut){ const WD=Math.max(-16,Math.min(16,(window._cbWd||0)*0.6)); /* 💨 viento: la bala sale inclinada CONTRA el viento y el viento la va empujando de vuelta hasta el objetivo (así el desvío coincide con la flecha) */ const bez=(x,x1,x2,y1,y2)=>{ let a=0,b=1,u=.5; const f=(u,p,q)=>3*u*(1-u)*(1-u)*p+3*u*u*(1-u)*q+u*u*u; for(let i=0;i<20;i++){ u=(a+b)/2; if(f(u,x1,x2)<x) a=u; else b=u; } return f(u,y1,y2); };
   const out=[], segs=P.length-1, KA=(typeof arco==='number')?arco:(arco?1:0), n=KA?24:12, DM=cbDims();
-  for(let s=0;s<segs;s++){ const A=P[s], B=P[s+1]; for(let i=(s?1:0);i<=n;i++){ const k=i/n, up=!KA?0:Math.max(8,Math.min(3.2*DM.H,Math.abs(B[0]-A[0])/100*DM.W*KA-(B[1]-A[1])/100*DM.H))*k*(1-k); out.push({f:(s+k)/segs,x:A[0]+(B[0]-A[0])*k-WD*Math.sin(Math.PI*k),y:A[1]+(B[1]-A[1])*k,up:up}); } }
+  for(let s=0;s<segs;s++){ const A=P[s], B=P[s+1]; for(let i=(s?1:0);i<=n;i++){ const k=i/n, up=!KA?0:Math.max(8,Math.min(3.2*DM.H,Math.abs(B[0]-A[0])/100*DM.W*KA-(B[1]-A[1])/100*DM.H))*k*(1-k); out.push({f:(s+k)/segs,x:A[0]+(B[0]-A[0])*k+cbWOff(WD,B[0]-A[0])*Math.sin(Math.PI*k),y:A[1]+(B[1]-A[1])*k,up:up}); } }
   /* ✂️ si la bala choca a mitad de camino, sigue la MISMA curva con la que salió y se corta justo en el punto del choque (no se redibuja otro arco) */
-  if(cut!=null&&cut>0&&cut<1&&P.length===2){ const A=P[0], B=P[1], k=cut, up=!KA?0:Math.max(8,Math.min(3.2*DM.H,Math.abs(B[0]-A[0])/100*DM.W*KA-(B[1]-A[1])/100*DM.H))*k*(1-k); const q=out.filter(o=>o.f<cut-0.001).map(o=>({f:o.f/cut,x:o.x,y:o.y,up:o.up})); q.push({f:1,x:A[0]+(B[0]-A[0])*k-WD*Math.sin(Math.PI*k),y:A[1]+(B[1]-A[1])*k,up:up}); return q; }
+  if(cut!=null&&cut>0&&cut<1&&P.length===2){ const A=P[0], B=P[1], k=cut, up=!KA?0:Math.max(8,Math.min(3.2*DM.H,Math.abs(B[0]-A[0])/100*DM.W*KA-(B[1]-A[1])/100*DM.H))*k*(1-k); const q=out.filter(o=>o.f<cut-0.001).map(o=>({f:o.f/cut,x:o.x,y:o.y,up:o.up})); q.push({f:1,x:A[0]+(B[0]-A[0])*k+cbWOff(WD,B[0]-A[0])*Math.sin(Math.PI*k),y:A[1]+(B[1]-A[1])*k,up:up}); return q; }
   return out; }
 /* animación del vuelo generada con esos mismos puntos (se crea una sola vez por trayectoria) */
 const CB_KFS={}; let CB_KFN=0;
@@ -7811,7 +7815,7 @@ function compDoTurn(r,now){
   const d=att.dfShot||compShotDf(att,"B1");
   r.lastTurn={at:Date.now(),knock:knock,praise:((miss&&!(S2&&!miss2))||wall)?null:((dead||dmg>=400||crit1||crit2)?"f":(dmg>=200?"g":null)),wall:wall,bolt:(r.clima==="thor")?"thor":((r.clima==="thunder"&&r._bh)||(typeof rayo!=="undefined"&&rayo>0))?"thunder":null,thor:(r.clima==="thor"||(r._bh&&r.clima==="thunder")||(typeof rayo!=="undefined"&&rayo>0)),from:att.nm,to:tgt.nm,fly:(wall?CB_FLY:cbFlyOf(r,att,tgt,degT,terr?terr.k:1)),dmg:dmg,absorbed:absorbed,toLife:toLife,regen:regen,team:team,strat:strat,dead:dead,bunge:bunge,shot:d.shot,df:d.df,db:d.db,ts:d.ts,N:d.N,A:d.A,red:d.red,P:P,Rf:Math.round(Rf*10)/10,excav:excav,ang:ang,suelo:Math.round(tgtMb.suelo),miss:miss,land:land,crater:crater,aim:aim,deg:degT,terr:terr?{x:terr.x,y:terr.y,k:terr.k}:null,shieldLeft:Math.round(tgtMb.shield||0),rival:rival,delayWin:rival?Math.round((rival.df||0)-d.df):0,move:move,item:item?item.type:null,secondShot:item?item.second:null,secondDamage:dmg2,nb:balas,fxIce:0,fxLava:0};
   try{ if(dmg>0){ const F=((((pandBiz.trk||{}).mobFx||{})[atkMb.id])||{})[currentShot]||{}; r.lastTurn.fxIce=F.ice!=null?F.ice:5; r.lastTurn.fxLava=F.lava!=null?F.lava:10; } }catch(e){}
-  try{ const RB2={B1:26,B2:40,SS:48}, rd=k=>compHole(k,P)*(1+(BF&&BF.hole||0)), cut=terr?(rd(currentShot)+(S2?rd(item.second):0)):(((miss&&!crater)?0:rd(currentShot))+((S2&&!miss2)?rd(item.second):0)), hx=wall?wall.land:(terr?terr.x:(land!=null?land:(tgtMb.pos!=null?tgtMb.pos:50)));
+  try{ const RB2={B1:26,B2:40,SS:48}, rd=k=>compHole(k,P)*(1+(BF&&BF.hole||0)), cut=terr?(rd(currentShot)+(S2?rd(item.second):0)):(((miss&&!crater&&land==null)?0:rd(currentShot))+((S2&&(!miss2||land!=null))?rd(item.second):0)), hx=wall?wall.land:(terr?terr.x:(land!=null?land:(tgtMb.pos!=null?tgtMb.pos:50)));
     if(cut>0||wall) cbAddHole(r,hx,cut>0?cut:compHole("B1",P),r.lastTurn.at);
     if(!wall&&(r.clima==="thor"||(r.clima==="thunder"&&r._bh))) cbAddHole(r,hx,r.clima==="thor"?34:22,r.lastTurn.at); /* Thor y Lightning abren un hoyo en el terreno donde caen */
     if(cut>0||wall){ /* ⬇️ si ya no queda terreno bajo un móvil (el hueco llegó al fondo), se cae: BUNGE */
@@ -11439,12 +11443,12 @@ function drawPreview(r){
   if(!r||!sc||!st.mine||cfg.auto||window._cbGuide===false){ if(old) old.remove(); return; }
   var a=API(), me=a.me(r); if(!me){ if(old) old.remove(); return; }
   var pa=clamp(me.mb.pos!=null?me.mb.pos:50,4,96), pb=clamp(targetPos(r),4,96), air=r.air||0, w=r.wind||{v:0,d:1};
-  var need=air>0?a.need(r,pb,st.deg):st.force, ratio=air>0?clamp(st.force/Math.max(1,need),0.15,1.8):1;
+  var need=a.need(r,pb,st.deg), ratio=clamp(st.force/Math.max(1,need),0.15,1.8); /* también sin viento: la línea depende de la barra */
   var dir=pb>=pa?1:-1, xl=clamp(pa+dir*Math.abs(pb-pa)*ratio,3,97), good=true;
   var W=sc.clientWidth, H=sc.clientHeight, key=[st.deg,st.force,pa,pb,W,H,(r.holes||[]).length,w.v,w.d].join("|");
   if(old&&old._k===key) return; if(old) old.remove();
-  if(!window.cbSurf||!window.cbArcK) return; var K=window.cbArcK(st.deg), ya=window.cbSurf(r,pa)-1.8+7, yb=window.cbSurf(r,xl)-1.8+7, up0=Math.max(8,Math.min(3.2*H,Math.abs(xl-pa)/100*W*K-(yb-ya)/100*H)), WD=(air>0?(w.d||1)*(w.v||0):0)*0.18, col="#22c55e", h="";
-  var pts=[]; for(var i=0;i<=70;i++){ var k=i/70, x=pa+(xl-pa)*k+WD*Math.sin(Math.PI*k), y=ya+(yb-ya)*k, up=up0*k*(1-k);
+  if(!window.cbSurf||!window.cbArcK) return; var K=window.cbArcK(st.deg), ya=window.cbSurf(r,pa)-1.8+7, yb=window.cbSurf(r,xl)-1.8+7, up0=Math.max(8,Math.min(3.2*H,Math.abs(xl-pa)/100*W*K-(yb-ya)/100*H)), WD=Math.max(-16,Math.min(16,(air>0?(w.d||1)*(w.v||0):0)*0.6)), WO=cbWOff(WD,xl-pa), col="#22c55e", h="";
+  var pts=[]; for(var i=0;i<=70;i++){ var k=i/70, x=pa+(xl-pa)*k+WO*Math.sin(Math.PI*k), y=ya+(yb-ya)*k, up=up0*k*(1-k);
     pts.push((i?'L':'M')+(x/100*W).toFixed(1)+' '+(H-y/100*H-up).toFixed(1)); }
   h+='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible"><path d="'+pts.join('')+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   h+='<b style="position:absolute;left:calc('+xl.toFixed(2)+'% - 8px);bottom:calc('+yb.toFixed(2)+'% - 8px);font:900 16px/16px system-ui;color:'+col+';text-shadow:0 0 4px #000">✖</b>';
