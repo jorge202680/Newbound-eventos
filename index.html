@@ -801,6 +801,44 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
     <div class="splash-version" id="splashVersion">v1.0.0</div>
   </div>
 </div>
+<script>
+/* ⚡ BARRA DE CARGA INSTANTÁNEA (fix v1.24.3)
+   ANTES: la barra arrancaba recién DESPUÉS de bajar 3 scripts de Firebase + Leaflet
+   (scripts bloqueantes), así que en el celular se quedaba en 0% hasta que esos
+   archivos terminaban de descargar.
+   AHORA: arranca apenas se pinta esta pantalla. Sube rápido hasta ~90% y ahí espera a
+   que la app termine de cargar de verdad (evento "load") para llegar a 100% y abrir.
+   Las versiones se declaran aquí (antes estaban más abajo) para poder mostrarlas ya. */
+const APP_VERSION = "1.24.4";
+const GAME_VERSION = "0.1.39"; window.GAME_VERSION = GAME_VERSION;
+(function(){
+  var fill = document.getElementById("splashBarFill");
+  var pct = document.getElementById("splashPct");
+  var vEl = document.getElementById("splashVersion");
+  var splash = document.getElementById("splashScreen");
+  if(vEl) vEl.textContent = "v" + APP_VERSION + " · Juego v" + GAME_VERSION;
+  var p = 0, ready = false, done = false;
+  function set(v){ if(fill) fill.style.width = v + "%"; if(pct) pct.textContent = Math.round(v) + "%"; }
+  function finish(){
+    if(done) return; done = true; set(100);
+    setTimeout(function(){
+      if(splash){ splash.classList.add("fade-out"); setTimeout(function(){ splash.remove(); }, 450); }
+    }, 150);
+  }
+  function step(){
+    if(done) return;
+    if(ready){ finish(); return; }
+    if(p < 90) p = Math.min(90, p + Math.random()*10 + 6);   /* arranque rápido */
+    else p += (98 - p) * 0.03;                                 /* espera avanzando despacito */
+    set(p);
+    setTimeout(step, 60);
+  }
+  if(document.readyState === "complete") ready = true;
+  else window.addEventListener("load", function(){ ready = true; });
+  setTimeout(function(){ ready = true; }, 10000);  /* seguro: nunca se queda pegada */
+  step();
+})();
+</script>
 <div id="loginScreen" style="position:fixed;inset:0;z-index:5000;background:linear-gradient(150deg,#1c0f2e,#0d0e18 65%);display:flex;align-items:center;justify-content:center;padding:20px">
   <div style="width:100%;max-width:360px">
     <div style="text-align:center;margin-bottom:24px">
@@ -999,9 +1037,8 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    Subí este número cada vez que se haga un cambio o se suba un archivo nuevo.
    Formato sugerido: MAYOR.MENOR.PARCHE (ej: cambios grandes -> 2.0.0,
    funciones nuevas -> 1.1.0, ajustes/arreglos -> 1.0.1). */
-const APP_VERSION = "1.24.2";
+/* APP_VERSION y GAME_VERSION ahora se declaran arriba, en el script de la pantalla de carga. */
 /* 🎮 VERSIÓN DEL JUEGO (la que exige la pantalla de actualización). Súbela cada vez que publiques un archivo nuevo, formato MAYOR.MENOR.PARCHE (ej: 0.1.29). El GM puede forzarla a todos con /version 0.1.29 en el chat. */
-const GAME_VERSION = "0.1.39"; window.GAME_VERSION = GAME_VERSION;
 
 /* 🩹 DIAGNÓSTICO: antes, si cualquier botón disparaba un error de JavaScript
    (como el bug de DEBT_DAY_MIN que rompía el login), el error solo quedaba
@@ -1030,33 +1067,12 @@ window.addEventListener("error", function(ev){
   const pct = document.getElementById("splashPct");
   const versionEl = document.getElementById("splashVersion");
   const splash = document.getElementById("splashScreen");
-  if(versionEl) versionEl.textContent = "v" + APP_VERSION + " · Juego v" + GAME_VERSION;
   // 🩹 Mismo número en la pantalla de login y en la cabecera del juego — antes se habían
   // puesto a mano en esos dos lugares y quedaban desincronizados de este número real.
   const loginVersionTxt = document.getElementById("loginVersionTxt");
   if(loginVersionTxt) loginVersionTxt.textContent = "v" + APP_VERSION + " · Juego v" + GAME_VERSION + " · si esto no cambia, no tienes el archivo más nuevo";
   const headerVersionTxt = document.getElementById("headerVersionTxt");
   if(headerVersionTxt) headerVersionTxt.textContent = "v" + APP_VERSION;
-  let p = 0;
-  const step = ()=>{
-    p += Math.random()*18 + 6;
-    if(p >= 100){
-      p = 100;
-      if(fill) fill.style.width = "100%";
-      if(pct) pct.textContent = "100%";
-      setTimeout(()=>{
-        if(splash){
-          splash.classList.add("fade-out");
-          setTimeout(()=>splash.remove(), 450);
-        }
-      }, 220);
-      return;
-    }
-    if(fill) fill.style.width = p + "%";
-    if(pct) pct.textContent = Math.round(p) + "%";
-    setTimeout(step, 140);
-  };
-  step();
 })();
 
 /* ================= RUTAS ================= */
@@ -7651,7 +7667,7 @@ function cbWindFx(r){ try{ const w=r.wind||{v:0,d:1}; if(!(w.v>0)||!((r.air||0)>
 /* une varias animaciones del mismo elemento en una sola declaración (caída + caminata + empuje) */
 function cbAJ(st){ const a=[]; st=st.replace(/animation:([^;]+);/g,function(_,v){ a.push(v); return ''; }); return a.length?st+'animation:'+a.join(',')+';':st; }
 function cbKnockSt(m,lt,fx,walkT,el){ try{ if(!fx||!lt||!lt.knock||lt.knock.nm!==m.nm) return ''; const px=-lt.knock.d/100*cbDims().W; return '--kd:'+px.toFixed(1)+'px;animation:cbKnockK .5s ease-out '+(walkT+cbFl(lt)-el).toFixed(2)+'s both;'; }catch(e){ return ''; } }
-window.cbSurf=cbSurf; window.cbArcK=cbArcK;
+window.cbSurf=cbSurf; window.cbArcK=cbArcK; window.cbWOff=cbWOff; /* 🩹 v1.24.4: cbWOff también se exporta (la guía de apuntar la usaba y no la encontraba) */
 /* 🕳️ terreno destructible: cada impacto abre un cráter (elipse) en el dragón. Alturas en % del escenario. */
 function cbSurf(r,x,sin){ const p=Math.max(0,Math.min(100,x))/2, i=Math.min(49,Math.floor(p)); const MP=cbMap(r); let h=(MP.top[i]+(MP.top[i+1]-MP.top[i])*(p-i))/100*MP.h;
   (r.holes||[]).forEach(o=>{ if(o===sin||(sin&&o.at===sin)) return; const d=(x-o.x)/o.rx; if(Math.abs(d)<1){ const q=Math.sqrt(1-d*d)*o.ry; if(h>o.y-q&&h<=o.y+q+0.5) h=o.y-q; } });
@@ -11447,7 +11463,7 @@ function drawPreview(r){
   var dir=pb>=pa?1:-1, xl=clamp(pa+dir*Math.abs(pb-pa)*ratio,3,97), good=true;
   var W=sc.clientWidth, H=sc.clientHeight, key=[st.deg,st.force,pa,pb,W,H,(r.holes||[]).length,w.v,w.d].join("|");
   if(old&&old._k===key) return; if(old) old.remove();
-  if(!window.cbSurf||!window.cbArcK) return; var K=window.cbArcK(st.deg), ya=window.cbSurf(r,pa)-1.8+7, yb=window.cbSurf(r,xl)-1.8+7, up0=Math.max(8,Math.min(3.2*H,Math.abs(xl-pa)/100*W*K-(yb-ya)/100*H)), WD=Math.max(-16,Math.min(16,(air>0?(w.d||1)*(w.v||0):0)*0.6)), WO=cbWOff(WD,xl-pa), col="#22c55e", h="";
+  if(!window.cbSurf||!window.cbArcK||!window.cbWOff) return; var K=window.cbArcK(st.deg), ya=window.cbSurf(r,pa)-1.8+7, yb=window.cbSurf(r,xl)-1.8+7, up0=Math.max(8,Math.min(3.2*H,Math.abs(xl-pa)/100*W*K-(yb-ya)/100*H)), WD=Math.max(-16,Math.min(16,(air>0?(w.d||1)*(w.v||0):0)*0.6)), WO=window.cbWOff(WD,xl-pa), col="#22c55e", h="";
   var pts=[]; for(var i=0;i<=70;i++){ var k=i/70, x=pa+(xl-pa)*k+WO*Math.sin(Math.PI*k), y=ya+(yb-ya)*k, up=up0*k*(1-k);
     pts.push((i?'L':'M')+(x/100*W).toFixed(1)+' '+(H-y/100*H-up).toFixed(1)); }
   h+='<svg viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" style="position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible"><path d="'+pts.join('')+'" fill="none" stroke="'+col+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
@@ -11479,7 +11495,7 @@ function draw(){
   if(Date.now()>hintT) $("bmjHint").textContent=hintTxt;
   if(r){ var w=r.wind||{v:0,d:1}; $("bmjWd").textContent=air>0?("💨 "+(w.d>=0?"→":"←")+" "+w.v):"☀️ sin aire"; }
   var base=(st.base!=null?st.base:st.pos); $("bmjPos").textContent="📍 "+Math.round(base)+"%"+(st.moveTo!=null?" → "+st.moveTo+"%":"");
-  try{ drawPreview(r); }catch(e){}
+  try{ drawPreview(r); }catch(e){ if(!window._cbPrevErr){ window._cbPrevErr=1; console.warn("Guía de apuntar:",e); } }
   hudSync();
 }
 function hudSync(){
