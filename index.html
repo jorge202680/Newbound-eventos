@@ -8690,7 +8690,7 @@ window.dfcOpen=()=>{ try{
  const itemOk=(n,r)=>{ const k=IK[n]; if(!k) return ''; if(r&&!itOf(opt(r))[k]) return n+' está bloqueado en esta sala'; if(lk(k)) return 'Requiere nivel '+LOCK_LV[k]+' ('+LOCK_NM[k]+')'; return ''; };
  const gopt=()=>plSt().gopt||{};
  function gameOptDlg(){ const g=gopt();
-  ov('<h3>OPCIONES</h3><div class="rmBd"><div class="rmRow">Chat de la sala<span class="rmAr"><button type="button" data-rm="gtog" data-k="chat">'+(g.chat===false?'OFF':'ON')+'</button></span></div><div class="rmRow">Mostrar premio (GP)<span class="rmAr"><button type="button" data-rm="gtog" data-k="prize">'+(g.prize===false?'OFF':'ON')+'</button></span></div></div>'+foot('')); }
+  ov('<h3>OPCIONES</h3><div class="rmBd"><div class="rmRow">Chat de la sala<span class="rmAr"><button type="button" data-rm="gtog" data-k="chat">'+(g.chat===false?'OFF':'ON')+'</button></span></div><div class="rmRow">Mostrar premio (GP)<span class="rmAr"><button type="button" data-rm="gtog" data-k="prize">'+(g.prize===false?'OFF':'ON')+'</button></span></div><div class="rmRow">Música<span class="rmAr"><button type="button" data-bmmus="open">🎵 Subir</button></span></div></div>'+foot('')); }
  const label=(k,v)=>k==='gm'?String(v):k==='mode'?((draft&&draft.gm==='BOSS')?'1 vs BOT':v+' vs '+v):k==='turn'?v+' s':k==='air'?(v===null?'Azar':String(v).padStart(2,'0')):(v?'ON':'OFF');
  const MAPS=[{id:'random',n:'Random'}].concat(CB_MAPIDS.map(id=>({id:id,n:CB_MAPS[id].n,th:CB_MAPS[id].th,sky:CB_MAPS[id].sky}))); /* 🗺️ AGREGA AQUÍ MÁS MAPAS: {id:'desierto',n:'Desierto'} */
  const rmMapBox=id=>{ const m=MAPS.find(x=>x.id===(id||'random')); return (m&&m.th)?'<div class="rmBox rmMap" style="background:url('+m.th+') center/cover no-repeat,'+m.sky+'">('+srvEsc(m.n)+')</div>':'<div class="rmBox rmMap">(Random)</div>'; };
@@ -10390,7 +10390,7 @@ function ivFootHtml(){ const L=ivShopItems(), pages=Math.max(1,Math.ceil((L.leng
   return '<div class="cats" style="display:flex;flex-direction:column">'+cats+'</div><button type="button" class="iv-buy" data-iv="buy"'+(sel?"":" disabled")+'><span class="sp sp-buy"></span></button><div class="iv-pg"><button type="button" data-page="-1"><span class="sp sp-arL"></span></button>'+(ivPage+1)+'/'+pages+'<button type="button" data-page="1"><span class="sp sp-arR"></span></button></div>'+ivSetBackBtn(); }
 function ivSkel(){ return '<div class="iv"><div class="iv-l"><div class="iv-pv" id="ivPv"></div><div class="iv-tt">MY AVATAR</div><div class="iv-box"><div class="iv-tabs" id="ivTabs"></div><div id="ivList"></div>'
   +'<div class="iv-sr"><input id="ivQ" type="text" maxlength="24" placeholder="Buscar avatar…" value="'+invQ.replace(/"/g,"&quot;")+'"><button type="button" class="iv-ib" data-iv="cart" title="Buscar en la tienda"><span class="sp sp-shop"></span></button><button type="button" class="iv-ib" data-iv="trash" title="Quitar todo el avatar"><span class="sp sp-trash"></span></button></div><div class="iv-so" id="ivSo"></div></div></div>'
-  +'<div class="iv-r"><div class="iv-hd"><button type="button" class="iv-ex" data-iv="exit"><span class="sp sp-exit"></span></button><button type="button" class="iv-hp" data-iv="help"><span class="sp sp-help"></span></button><button type="button" class="iv-ed" data-iv="edit" title="Editar avatar, precio e imagen">✏️</button><div class="iv-st">AVATAR SHOP</div><button type="button" class="iv-ch" data-iv="charge"><span class="sp sp-charge"></span></button></div><div id="ivSetHd"></div><div class="iv-sh" id="ivShop"></div><div class="iv-ft" id="ivFt"></div></div><div id="ivHelp"></div><div id="ivBuyW"></div></div>'; }
+  +'<div class="iv-r"><div class="iv-hd"><button type="button" class="iv-ex" data-iv="exit"><span class="sp sp-exit"></span></button><button type="button" class="iv-hp" data-iv="help"><span class="sp sp-help"></span></button><button type="button" class="iv-ed" data-iv="edit" title="Editar avatar, precio e imagen">✏️</button><div class="iv-st">AVATAR SHOP</div><button type="button" data-bmmus="open" title="Música" aria-label="Música" style="flex:0 0 34px;width:34px;height:34px;margin-right:64px;border-radius:50%;border:2px solid #fff;background:#1d70c9;color:#fff;font-size:19px;padding:0;position:relative;z-index:5">🎵</button><button type="button" class="iv-ch" data-iv="charge"><span class="sp sp-charge"></span></button></div><div id="ivSetHd"></div><div class="iv-sh" id="ivShop"></div><div class="iv-ft" id="ivFt"></div></div><div id="ivHelp"></div><div id="ivBuyW"></div></div>'; }
 const IV_HELP='<p><b>Izquierda · My Avatar:</b> arriba ves tu personaje con los atributos que te dan las piezas (con su tope), tu Cash y tu Gold; 🔒 es el código de seguridad que protege tu cash y oro.</p><p><b>Filtro:</b> las pestañas filtran lo que tienes por tipo (cabeza, cuerpo, lentes, bandera, fondo, foreground, ex-item). Toca de nuevo para ver todo. <b>Lista:</b> toca una pieza para equiparla o quitarla. <b>Búsqueda:</b> escribe el nombre; el 🛒 te lleva a esa pieza en la tienda. 🗑️ quita todo el avatar. Los iconos de abajo ordenan por atributo.</p><p><b>☁️ Combinaciones:</b> guarda hasta 8 con nombre. Para borrar una, quita todo el avatar y guárdala de nuevo con el mismo nombre.</p><p><b>Derecha · Avatar Shop:</b> 9 avatares por página. Toca uno para <b>probártelo</b> en tu personaje (ves los atributos que te daría). Elige el tipo abajo (Head, Body, Glass, Flag…), cambia de página con ‹ ›, y toca <b>Buy</b> para comprarlo (1 semana, 1 mes o eterno) o regalarlo.</p><p><b>Exit</b> sale · <b>Charge</b> recarga cash 💎.</p><button type="button" data-iv="hclose">Cerrar</button>';
 let ivGiftMsg="", ivGiftOk=false;
 const ivEsc=t=>String(t||"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -12052,6 +12052,7 @@ html.cbNoBg .cbCam svg polygon{display:none}
     +'<div class="cfR"><span class="cfL">'+t('shot')+'</span><span class="cfRd'+(m==='joy'?' on':'')+'" data-cf="shot" data-v="joy"><i></i><span>'+t('drag')+'<small>'+t('dragS')+'</small></span></span><span class="cfRd'+(m==='pc'?' on':'')+'" data-cf="shot" data-v="pc"><i></i><span>'+t('slice')+'<small>'+t('sliceS')+'</small></span></span></div>'
     +'<div class="cfR"><span class="cfL">'+t('snd')+'</span><input type="range" min="0" max="100" value="'+C.snd+'" data-cf="snd"><span class="cfSp" data-cf="mute" data-k="snd">'+(C.snd>0?'🔊':'🔇')+'</span></div>'
     +'<div class="cfR"><span class="cfL">'+t('mus')+'</span><input type="range" min="0" max="100" value="'+C.mus+'" data-cf="mus"><span class="cfSp" data-cf="mute" data-k="mus">'+(C.mus>0?'🔊':'🔇')+'</span></div>'
+    +'<div class="cfR"><span class="cfL"></span><button type="button" class="cfCu" data-bmmus="open">📁 '+(C.lang==='en'?'Upload music':'Subir música')+'</button></div>'
     +'<div class="cfR"><span class="cfL">'+t('lang')+'</span><span class="cfRd'+(C.lang==='en'?' on':'')+'" data-cf="lang" data-v="en"><i></i>English</span><span class="cfRd'+(C.lang==='es'?' on':'')+'" data-cf="lang" data-v="es"><i></i>Español</span></div>'
     +'<div class="cfR"><span class="cfL">'+t('theme')+'</span><select data-cf="theme"><option value="auto"'+(th==='auto'?' selected':'')+'>'+t('auto')+'</option><option value="dark"'+(th==='dark'?' selected':'')+'>'+t('dark')+'</option><option value="green"'+(th==='green'?' selected':'')+'>'+t('green')+'</option><option value="red"'+(th==='red'?' selected':'')+'>'+t('red')+'</option><option value="custom"'+(th==='custom'?' selected':'')+'>'+t('cu')+'</option></select><button type="button" class="cfCu" data-cf="custom">'+t('custom')+'</button><input type="color" id="cbCfgCol" value="'+C.color+'" style="position:absolute;opacity:0;width:0;height:0;pointer-events:none"></div>'
     +'<div class="cfR"><span class="cfL">'+t('gfx')+'</span><label class="cfCk"><input type="checkbox" data-cf="bg"'+(C.bg?' checked':'')+'>'+t('bg')+'</label><label class="cfCk"><input type="checkbox" data-cf="fps"'+(C.fps?' checked':'')+'>'+t('fps')+'</label></div>'
@@ -12085,6 +12086,76 @@ html.cbNoBg .cbCam svg polygon{display:none}
     else if(k==='fps'){ C.fps=x.checked; save(); applyAll(); } });
   document.addEventListener('keydown',function(e){ if(e.key!=='Escape') return; if(document.getElementById('cbCfgOv')){ close(); return; } if(document.querySelector('.cbLand')){ var a=document.activeElement; if(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) return; open(); } });
   applyAll();
+})();
+</script>
+<script id="bmMusicJs">
+/* 🎵 Música propia por pantalla: se sube desde el teléfono o PC, se guarda en este equipo y suena sola */
+(function(){
+  var SC=[['lobby','🏠 Lobby'],['tienda','🛒 Tienda'],['sala','🚪 Sala'],['batalla','⚔️ Batalla']];
+  var songs={}, au=new Audio(), cur='', db=null; au.loop=true; au.preload='auto';
+  function openDb(){ return new Promise(function(ok,no){ if(db) return ok(db); var r=indexedDB.open('bm_music',1); r.onupgradeneeded=function(){ r.result.createObjectStore('m'); }; r.onsuccess=function(){ db=r.result; ok(db); }; r.onerror=function(){ no(r.error); }; }); }
+  function put(k,v){ return openDb().then(function(d){ return new Promise(function(ok,no){ var tx=d.transaction('m','readwrite'), st=tx.objectStore('m'); if(v) st.put(v,k); else st.delete(k); tx.oncomplete=ok; tx.onerror=tx.onabort=function(){ no(tx.error); }; }); }); }
+  function setSong(k,v){ if(songs[k]) URL.revokeObjectURL(songs[k].url); if(v) songs[k]={name:v.name,url:URL.createObjectURL(v.blob)}; else delete songs[k]; }
+  SC.forEach(function(c){ openDb().then(function(d){ var q=d.transaction('m').objectStore('m').get(c[0]); q.onsuccess=function(){ if(q.result&&!songs[c[0]]){ setSong(c[0],q.result); paint(); tick(); } }; }).catch(function(){}); });
+  function vis(e){ return !!(e&&e.getClientRects().length); }
+  function screenNow(){
+    var iv=document.getElementById('invModal'); if(iv&&iv.classList.contains('show')&&vis(iv)) return 'tienda';
+    var m=document.getElementById('srvModal'); if(!m||!m.classList.contains('show')||!vis(m)) return '';
+    if(m.querySelector('.cbLand')) return 'batalla';
+    if(m.querySelector('.dbRm2')) return 'sala';
+    return 'lobby';
+  }
+  function play(){ var p=au.play(); if(p&&p.catch) p.catch(function(){}); }
+  function tick(){
+    var sc=screenNow(), k=sc&&(songs[sc]?sc:(songs.lobby?'lobby':'')), url=k?songs[k].url:'';
+    var v=typeof window._cbMus==='number'?window._cbMus:1; au.volume=Math.max(0,Math.min(1,v)); au.muted=v===0;
+    if(url!==cur){ cur=url; au.pause(); if(url){ au.src=url; } else au.removeAttribute('src'); }
+    if(!cur||document.hidden){ if(!au.paused) au.pause(); }
+    else if(au.paused) play();
+  }
+  setInterval(tick,500);
+  /* los navegadores solo dejan sonar después del primer toque */
+  ['pointerdown','touchend','click','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ if(cur&&au.paused&&!document.hidden) play(); },true); });
+  document.addEventListener('visibilitychange',tick);
+  function esc(x){ return String(x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function paint(){
+    var o=document.getElementById('bmMusOv'); if(!o) return; var now=screenNow();
+    o.firstChild.innerHTML='<h4>🎵 Música</h4>'+SC.map(function(c){ var g=songs[c[0]];
+      return '<div class="mr'+(now===c[0]?' on':'')+'"><b>'+c[1]+'</b><span>'+(g?esc(g.name):(c[0]!=='lobby'&&songs.lobby?'(usa la del Lobby)':'(sin canción)'))+'</span><label>📁 Subir<input type="file" accept="audio/*,.mp3,.m4a,.ogg,.wav" data-k="'+c[0]+'"></label>'+(g?'<button type="button" data-bmmus="del" data-k="'+c[0]+'" aria-label="Quitar">✕</button>':'')+'</div>'; }).join('')
+      +'<button type="button" class="ok" data-bmmus="close">OK</button>';
+  }
+  function open(){
+    close(); var o=document.createElement('div'); o.id='bmMusOv'; o.appendChild(document.createElement('div'));
+    var iv=document.getElementById('invModal'), m=document.getElementById('srvModal');
+    var host=(screenNow()==='tienda')?iv:(m&&m.classList.contains('compFS')&&vis(m)?m:document.body);
+    host.appendChild(o); paint();
+  }
+  function close(){ var o=document.getElementById('bmMusOv'); if(o) o.remove(); }
+  window.addEventListener('click',function(e){
+    var t=e.target&&e.target.closest?e.target.closest('[data-bmmus]'):null;
+    if(!t){ if(e.target&&e.target.id==='bmMusOv') close(); return; }
+    e.preventDefault(); e.stopImmediatePropagation();
+    var a=t.getAttribute('data-bmmus'), k=t.getAttribute('data-k');
+    if(a==='open'){ var cf=document.getElementById('cbCfgOv'); if(cf) cf.remove(); document.querySelectorAll('[data-rmov]').forEach(function(x){ x.remove(); }); open(); }
+    else if(a==='close') close();
+    else if(a==='del'){ setSong(k,null); put(k,null).catch(function(){}); paint(); tick(); }
+  },true);
+  document.addEventListener('change',function(e){
+    var i=e.target; if(!i||i.type!=='file'||!i.closest||!i.closest('#bmMusOv')) return;
+    var f=i.files&&i.files[0], k=i.getAttribute('data-k'); if(!f) return;
+    var v={name:f.name,blob:f}; setSong(k,v); paint(); tick();
+    put(k,v).catch(function(){ try{ showToast('No se pudo guardar: la canción sonará solo hasta cerrar','warn'); }catch(x){} });
+  },true);
+  var st=document.createElement('style');
+  st.textContent='#bmMusOv{position:fixed;inset:0;z-index:100002;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:8px;box-sizing:border-box}'
+    +'#bmMusOv>div{width:min(100%,430px);max-height:100%;overflow:auto;background:#0e4a5e;border:2px solid #86b9c9;border-radius:6px;color:#fff;font:700 12px system-ui;padding:8px 10px;box-sizing:border-box}'
+    +'#bmMusOv h4{margin:0 0 6px;font:900 14px system-ui;color:#fff}'
+    +'#bmMusOv .mr{display:flex;align-items:center;gap:8px;padding:5px 6px;margin-bottom:4px;border-radius:5px;background:#0b3a4a}#bmMusOv .mr.on{box-shadow:inset 0 0 0 2px #facc15}'
+    +'#bmMusOv .mr b{flex:0 0 74px;color:#f5a623}#bmMusOv .mr span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}'
+    +'#bmMusOv label{position:relative;overflow:hidden;cursor:pointer;margin:0;background:#2563eb;border-radius:4px;padding:6px 10px;color:#fff;white-space:nowrap}#bmMusOv input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}'
+    +'#bmMusOv button{border:0;border-radius:4px;background:#dc2626;color:#fff;font:900 12px system-ui;padding:6px 10px;cursor:pointer}#bmMusOv button.ok{display:block;width:100%;background:#1d70c9;margin-top:4px}';
+  document.head.appendChild(st);
+  window.bmMusic={open:open,close:close,screen:screenNow,audio:au,tick:tick};
 })();
 </script>
 </body>
