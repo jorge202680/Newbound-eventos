@@ -12093,12 +12093,12 @@ html.cbNoBg .cbCam svg polygon{display:none}
 /* 🎵 Música propia por pantalla: se sube desde el teléfono o PC, se guarda en este equipo y suena sola */
 (function(){
   var SC=[['lobby','🏠 Lobby'],['tienda','🛒 Tienda'],['sala','🚪 Sala'],['batalla','⚔️ Batalla'],['victoria','🏆 Ganar'],['derrota','💀 Perder']], pick=null, last=null;
-  var songs={}, au=new Audio(), cur='', db=null; au.loop=true; au.preload='auto';
+  var songs={}, au=null, db=null; /* cada canción tiene su propio reproductor ya cargado */
   function openDb(){ return new Promise(function(ok,no){ if(db) return ok(db); var r=indexedDB.open('bm_music',1); r.onupgradeneeded=function(){ r.result.createObjectStore('m'); }; r.onsuccess=function(){ db=r.result; ok(db); }; r.onerror=function(){ no(r.error); }; }); }
   function put(k,v){ return openDb().then(function(d){ return new Promise(function(ok,no){ var tx=d.transaction('m','readwrite'), st=tx.objectStore('m'); if(v) st.put(v,k); else st.delete(k); tx.oncomplete=ok; tx.onerror=tx.onabort=function(){ no(tx.error); }; }); }); }
   /* songs[pantalla] = lista; solo Batalla guarda varias */
-  function setList(k,l){ (songs[k]||[]).forEach(function(x){ if(l.indexOf(x)<0) URL.revokeObjectURL(x.url); }); if(l.length) songs[k]=l; else delete songs[k]; if(k==='batalla'&&l.indexOf(pick)<0) pick=null; }
-  function item(v){ return {name:v.name,blob:v.blob,url:URL.createObjectURL(v.blob)}; }
+  function setList(k,l){ (songs[k]||[]).forEach(function(x){ if(l.indexOf(x)<0){ if(x.au===au) au=null; x.au.pause(); x.au.removeAttribute('src'); URL.revokeObjectURL(x.url); } }); if(l.length) songs[k]=l; else delete songs[k]; if(k==='batalla'&&l.indexOf(pick)<0) pick=null; }
+  function item(v){ var url=URL.createObjectURL(v.blob), el=new Audio(); el.preload='auto'; el.src=url; el.load(); return {name:v.name,blob:v.blob,url:url,au:el}; }
   function save(k){ var l=(songs[k]||[]).map(function(x){ return {name:x.name,blob:x.blob}; }); return put(k,l.length?l:null); }
   SC.forEach(function(c){ openDb().then(function(d){ var q=d.transaction('m').objectStore('m').get(c[0]); q.onsuccess=function(){ if(q.result&&!songs[c[0]]){ setList(c[0],[].concat(q.result).map(item)); paint(); tick(); } }; }).catch(function(){}); });
   function vis(e){ return !!(e&&e.getClientRects().length); }
@@ -12110,7 +12110,7 @@ html.cbNoBg .cbCam svg polygon{display:none}
     if(m.querySelector('.dbRm2')) return 'sala';
     return 'lobby';
   }
-  function play(){ var p=au.play(); if(p&&p.catch) p.catch(function(){}); }
+  function play(){ if(!au) return; var p=au.play(); if(p&&p.catch) p.catch(function(){}); }
   function songFor(sc){
     if(sc==='batalla'&&songs.batalla){
       if(!pick){ var l=songs.batalla, o=l.length>1?l.filter(function(x){ return x.name!==last; }):l; pick=o[Math.floor(Math.random()*o.length)]||l[0]; last=pick.name; }
@@ -12122,15 +12122,21 @@ html.cbNoBg .cbCam svg polygon{display:none}
     return songs.lobby?songs.lobby[0]:null;
   }
   function tick(){
-    var sc=screenNow(), g=songFor(sc), url=g?g.url:''; au.loop=!(sc==='victoria'||sc==='derrota');
-    var v=typeof window._cbMus==='number'?window._cbMus:1; au.volume=Math.max(0,Math.min(1,v)); au.muted=v===0;
-    if(url!==cur){ cur=url; au.pause(); if(url){ au.src=url; } else au.removeAttribute('src'); au.load(); }
-    if(!cur||document.hidden){ if(!au.paused) au.pause(); }
+    var sc=screenNow(), g=songFor(sc), next=g?g.au:null;
+    if(next!==au){ if(au) au.pause(); au=next; if(au){ au.muted=false; try{ au.currentTime=0; }catch(e){} } }
+    if(!au) return;
+    var v=typeof window._cbMus==='number'?window._cbMus:1; au.volume=Math.max(0,Math.min(1,v)); au.muted=v===0; au.loop=!(sc==='victoria'||sc==='derrota');
+    if(document.hidden){ if(!au.paused) au.pause(); }
     else if(au.paused&&!au.ended) play();
   }
+  /* reacciona apenas cambia la pantalla (y revisa cada 0,5 s por seguridad) */
+  var wait=false, mo=new MutationObserver(function(){ if(wait) return; wait=true; setTimeout(function(){ wait=false; tick(); },40); });
+  ['srvModal','invModal'].forEach(function(id){ var e=document.getElementById(id); if(e) mo.observe(e,{childList:true,subtree:true,attributes:true,attributeFilter:['class']}); });
+  /* iPhone: cada reproductor necesita un toque antes de poder sonar solo */
+  function prime(){ Object.keys(songs).forEach(function(k){ songs[k].forEach(function(x){ var el=x.au; if(x.ok||el===au) return; x.ok=true; el.muted=true; var p=el.play(); if(p&&p.then) p.then(function(){ if(el!==au){ el.pause(); el.currentTime=0; el.muted=false; } },function(){ x.ok=false; }); }); }); }
   setInterval(tick,500);
   /* los navegadores solo dejan sonar después del primer toque */
-  ['pointerdown','touchend','click','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ if(cur&&au.paused&&!au.ended&&!document.hidden) play(); },true); });
+  ['pointerdown','touchend','click','keydown'].forEach(function(ev){ document.addEventListener(ev,function(){ if(au&&au.paused&&!au.ended&&!document.hidden) play(); prime(); },true); });
   document.addEventListener('visibilitychange',tick);
   function esc(x){ return String(x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
   function paint(){
@@ -12174,7 +12180,7 @@ html.cbNoBg .cbCam svg polygon{display:none}
     +'#bmMusOv label{position:relative;overflow:hidden;cursor:pointer;margin:0;background:#2563eb;border-radius:4px;padding:6px 10px;color:#fff;white-space:nowrap}#bmMusOv input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}'
     +'#bmMusOv button{border:0;border-radius:4px;background:#dc2626;color:#fff;font:900 12px system-ui;padding:6px 10px;cursor:pointer}#bmMusOv button.ok{display:block;width:100%;background:#1d70c9;margin-top:4px}';
   document.head.appendChild(st);
-  window.bmMusic={open:open,close:close,screen:screenNow,audio:au,tick:tick};
+  window.bmMusic={open:open,close:close,screen:screenNow,get audio(){ return au; },tick:tick};
 })();
 </script>
 </body>
