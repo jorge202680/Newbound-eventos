@@ -10677,7 +10677,7 @@ function ivEdBase(){ const root=document.querySelector("#invBody .iv"); if(!root
 function invRender(){ const b=$("invBody"), md=$("invModal"); if(!b||!md||!md.classList.contains("show")) return;
   if(!b.querySelector(".iv")) b.innerHTML=ivSkel();
   const set=(id,h)=>{ const el=$(id); if(el&&el._h!==h){ const sc=el.scrollTop; el._h=h; el.innerHTML=h; el.scrollTop=sc; } };
-  set("ivPv",ivPreview()); set("ivTabs",ivTabsHtml()); set("ivSo",ivSortHtml()); set("ivSetHd",ivSetHdHtml()); set("ivShop",ivShopHtml()); set("ivFt",ivFootHtml()); if(!(document.activeElement&&document.activeElement.id==="ivGiftTo")) set("ivBuyW",ivBuyHtml());
+  set("ivPv",ivPreview()); set("ivTabs",ivTabsHtml()); set("ivSo",ivSortHtml()); set("ivSetHd",ivSetHdHtml()); set("ivShop",ivShopHtml()); set("ivFt",ivFootHtml()); if(!(document.activeElement&&(document.activeElement.id==="ivGiftTo"||document.activeElement.id==="ivGiftMsg"))) set("ivBuyW",ivBuyHtml());
   const l=$("ivList"); if(l&&!(l.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")) set("ivList",ivListHtml()); }
 window.invRender=invRender;
 /* Gold del jugador = monedas de la empresa (company.coins), las mismas que ves en el lobby */
@@ -10781,7 +10781,7 @@ function ivExit(){ ivTry={}; ivSel=null; ivBuy=null; window.srvVolverLobby(); }
 const ivRepaint=()=>{ ["ivPv","ivTabs","ivList","ivSo","ivSetHd","ivShop","ivFt","ivBuyW"].forEach(i=>{ const e=$(i); if(e) e._h=null; }); invRender(); };
 $("invBody")?.addEventListener("input",e=>{ const t=e.target; if(t&&t.dataset&&t.dataset.pz&&ivEdId){ const k=t.dataset.pz; if(t.value===""||t.value==="-") return; const v=Math.max(+t.min,Math.min(+t.max,+t.value)||0); ST.pz=ST.pz||{}; const o=ST.pz[ivEdId]=Object.assign({},ST.pz[ivEdId]||{}); o[k]=v; try{ const gg=GL.find(x=>x.id===ivEdId), pp=gg&&gg.part; if(pp==="head"||pp==="body"){ ST.pzLast=ST.pzLast||{}; ST.pzLast[pp]=Object.assign({},o); } }catch(e){} document.querySelectorAll('#ivEd [data-pz="'+k+'"]').forEach(el=>{ if(el!==t) el.value=v; }); clearTimeout(ivPzT); ivPzT=setTimeout(()=>{ try{ persist(); }catch(x){} },400); ivBaseRepaint(); return; }
   if(t&&t.dataset&&t.dataset.bs){ const m=t.dataset.bs; if(m==="z"||m==="x"||m==="y"){ ST.base=Object.assign({},ivBase(),ST.base||{}); ST.base[m]=+t.value; } else { ST.hb=Object.assign({},ivHB(),ST.hb||{}); ST.hb[m]=+t.value; } const o=$(t.id+"v"); if(o) o.textContent=t.value+(/z$/.test(m)?"%":"px"); ivBaseRepaint(); return; }
-   if(e.target&&e.target.id==="ivQ"){ invQ=e.target.value; const l=$("ivList"); if(l) l._h=null; invRender(); } });
+   if(e.target&&e.target.id==="ivQ"){ invQ=e.target.value; clearTimeout(window._ivQT); window._ivQT=setTimeout(()=>{ try{ const l=$("ivList"); if(!l) return; const h=ivListHtml(); if(l._h!==h){ l._h=h; l.innerHTML=h; } }catch(_){} },160); } });
 $("invBody")?.addEventListener("click",e=>{
   const bz=e.target.closest("[data-bz]"); if(bz){ ivBz(bz); return; }
   const t=e.target.closest("[data-ivtab]"); if(t){ const k=t.dataset.ivtab, def=IV_TABS.find(x=>x[0]===k);
@@ -10845,7 +10845,7 @@ $("invBody")?.addEventListener("click",e=>{
     tst(miss?"⚠️ «"+c.n+"» cargada, pero "+miss+" pieza(s) ya no están en tu poder":"✅ «"+c.n+"» equipada",miss?"warn":"ok"); persist(); ivRepaint(); try{ render(); }catch(x){} }
   else if(k==="cdel"){ const c=L[+a.dataset.i]; if(!c) return; L.splice(+a.dataset.i,1); tst("🗑️ «"+c.n+"» borrada","ok"); persist(); ivRepaint(); }
 });
-setInterval(()=>{ try{ invRender(); }catch(e){} },5000);
+setInterval(()=>{ try{ const a=document.activeElement, b=$("invBody"); if(a&&b&&b.contains(a)&&/^(INPUT|TEXTAREA)$/.test(a.tagName)) return; invRender(); }catch(e){} },5000);
 
 $("glassClose")?.addEventListener("click",()=>closeAll());
 }catch(e){ console.warn("Lentes:",e); } })();
