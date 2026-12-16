@@ -5069,7 +5069,7 @@ function rkRow(ico,pos,nm,v,col,me){ return '<div style="display:flex;align-item
 /* 🏆 RANKINGS (botón Niveles): botones Jugadores Top · Semanal · Mensual · Niveles; al tocar uno se muestra su contenido */
 function rkHtml(){ const t=T(), M=gpLvMap(t), tab=window._rkTab||"top", now=gameMinutes, p2=x=>String(x).padStart(2,"0");
   const tabs=[["top","Jugadores Top"],["sem","Semanal"],["mes","Mensual"],["niv","Niveles"],["prix","1v1 Prix"],["ami","Amigos"],["gui","Mi Guild"]];
-  const bar='<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">'+tabs.map(x=>'<button data-rktab="'+x[0]+'" style="border:2px solid '+(tab===x[0]?"#16a34a":"#6b7280")+';border-radius:8px;padding:7px 12px;font:800 14px system-ui;background:'+(tab===x[0]?"#22c55e":"#e5e7eb")+';color:'+(tab===x[0]?"#fff":"#111827")+'">'+x[1]+'</button>').join("")+'</div>';
+  const bar='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:6px">'+tabs.map(x=>'<button data-rktab="'+x[0]+'" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1.5px solid '+(tab===x[0]?"#16a34a":"#6b7280")+';border-radius:6px;padding:4px 2px;font:800 11px system-ui;background:'+(tab===x[0]?"#22c55e":"#e5e7eb")+';color:'+(tab===x[0]?"#fff":"#111827")+'">'+x[1]+'</button>').join("")+'</div>';
   if(tab==="niv") return bar+rkTableHtml();
   const vacio=x=>'<div style="font-size:13px;padding:10px;text-align:center">'+x+'</div>';
   if(tab==="prix"){ let rows=[]; try{ rows=prixRows(t,prixCfg(t)); }catch(e){} return bar+(rows.length?window.rkPg(rows.map((r,i)=>rkRow("🏁","#"+(i+1),srvEsc(r.nm),N(r.p)+" pts")),"rkprix",-1):vacio("Todavía no hay resultados del Prix.")); }
@@ -5470,7 +5470,7 @@ function srvTimers(t,s){ const cfg=srvCfg(t), id=s.id, o=[];
   if(cfg.random350&&cfg.random350.id===id&&cfg.random350.until>gameMinutes) o.push(["🎲","Evento sorpresa 350% termina en",cfg.random350.until-gameMinutes]);
   if(id>=7&&id<=9&&cfg.events[id]&&cfg.evEnd&&cfg.evEnd[id]>gameMinutes) o.push(["🔓","Evento termina en",cfg.evEnd[id]-gameMinutes]);
   if(id===10){ const ev=s10Cfg(t).event; if(ev){ if(ev.phase==="scheduled") o.push(["📅","Inscripción abre en",ev.signupOpen-gameMinutes]); else if(ev.phase==="signup") o.push(["📝","Torneo inicia en",ev.startAt-gameMinutes]); else if(ev.phase==="active") o.push(["🏁","Torneo termina en",ev.endAt-gameMinutes]); } }
-  if(id===7){ const ev=prixCfg(t); if(ev){ if(ev.phase==="scheduled") o.push(["📅","Prix inicia en",ev.startAt-gameMinutes]); else if(ev.phase==="active") o.push(["🏁","Prix termina en",ev.endAt-gameMinutes]); } }
+  if(id===7){ const ev=prixCfg(t); if(ev){ if(ev.phase==="scheduled") o.push(["📅","Prix inicia en",ev.startReal?(ev.startReal-Date.now())/60000:ev.startAt-gameMinutes]); else if(ev.phase==="active") o.push(["🏁","Prix termina en",ev.endReal?(ev.endReal-Date.now())/60000:ev.endAt-gameMinutes]); } }
   return o; }
 function srvTimerHtml(t,s,big){ return srvTimers(t,s).map(x=>'<div style="margin-top:4px;font-size:'+(big?12:10.5)+'px;font-weight:900;color:#991b1b;background:#fee2e2;border:1px solid #fca5a5;border-radius:7px;padding:3px 6px">⏳ '+x[0]+' '+x[1]+' <span style="white-space:nowrap">'+srvFmtLeft(x[2])+'</span></div>').join(""); }
 function srvCard(t,s,A){ const n=A.cnt[s.id]||0, full=n>=s.cap, pct=srvPct(t,s), name=srvName(t,s);
@@ -6510,7 +6510,7 @@ function srvChatHtml(t,id){ const cfg=srvCfg(t), s=SRV[id]||SRV[1], role=srvGmRo
  if(id!==7){ try{ const oc=window._compOpen&&compCfg(t).rooms.find(r=>r.id===window._compOpen&&r.sv===id); if(oc&&oc.st==="wait") return window.dbRoomPage(t,oc,id); if(oc&&oc.st==="play") return '<div id="srvChatTop">'+compHtml(t,id)+'</div><!--SRVFORM--><div id="srvChatForm"></div>'; }catch(e){} } /* 🎮 partida en juego: solo se ve la partida */
  const active=cfg.gmBoost[id]&&cfg.gmBoost[id].until>gameMinutes, left=active?Math.max(0,cfg.gmBoost[id].until-gameMinutes):0;
  if(id!==7){ let oc2=null; try{ oc2=window._compOpen&&compCfg(t).rooms.find(r=>r.id===window._compOpen); }catch(e){} if(!oc2) return srvLobbyHtml(t,id); }
- let h='<div id="srvChatTop"><button data-srv="backchat" style="border:0;border-radius:9px;padding:8px 11px;font-weight:900;background:#e5e7eb;margin-bottom:8px">← Volver a servidores</button>';
+ let h=(id===7?'<div class="s7fs" data-compfs="1" style="display:none"></div><style>#srvBody:has(>.s7fs)>#srvChatTop,#srvBody:has(>.s7fs)>#srvChatForm{box-sizing:border-box;width:100%;max-width:860px;margin-left:auto;margin-right:auto;padding:12px 14px}#srvBody:has(>.s7fs){min-height:100%;background:linear-gradient(180deg,#1e3a8a,#3b6fd8 60%,#5b9be8)}</style>':'')+'<div id="srvChatTop"><button data-srv="backchat" style="border:0;border-radius:9px;padding:8px 11px;font-weight:900;background:#e5e7eb;margin-bottom:8px">← Volver a servidores</button>';
  h+='<div style="border-radius:12px;padding:10px;color:#fff;background:linear-gradient(135deg,#111827,#334155);margin-bottom:8px"><b>'+(id===7?'🏁 ':'💬 Chat del ')+'Server '+id+' · '+srvEsc(srvName(t,s))+'</b><div style="font-size:11px;color:#cbd5e1">Mensajes y avisos visibles en este servidor</div><div style="margin-top:5px;font-size:12px;color:#fde68a">'+(active?'⚡ Evento GM +500% GP activo · termina en '+Math.ceil(left)+' min':'⚪ Sin evento GM de 500% activo')+'</div></div>';
  h+=srvTimerHtml(t,s,1);
  let showChat=true;
@@ -10124,7 +10124,7 @@ apply();
 </script>
 
 <style id="exSideCss">
-#exSide{position:absolute;right:6px;top:14%;z-index:5;display:flex;flex-direction:column;gap:14px;align-items:center;width:70px;pointer-events:auto;font-family:Arial,system-ui,sans-serif}
+#exSide{position:absolute;right:6px;top:14%;z-index:5;display:flex;flex-direction:column;gap:10px;align-items:center;width:78px;box-sizing:border-box;padding:6px 4px;max-height:82%;overflow-y:auto;overflow-x:hidden;scrollbar-width:none;pointer-events:auto;font-family:Arial,system-ui,sans-serif}#exSide::-webkit-scrollbar{display:none}
 #exSide .it{display:flex;flex-direction:column;align-items:center;gap:3px}
 #exSide .ci{position:relative;width:60px;height:60px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#fff,#dbeafe);border:4px solid #f59e0b;box-shadow:0 0 0 2px #fff,0 3px 8px rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;overflow:visible}
 #exSide .ci img{width:40px;height:40px;object-fit:contain}#exSide .ci .gl-sp{max-width:44px;max-height:44px}
@@ -10134,7 +10134,7 @@ apply();
 #exSide .tm{background:#fff;color:#111;border-radius:9px;padding:1px 6px;font:900 12px/16px 'Courier New',monospace;box-shadow:0 1px 3px rgba(0,0,0,.4)}
 #exSide .us{border:2px solid #92400e;border-radius:10px;background:linear-gradient(#fde047,#f59e0b);color:#3b1d00;font:900 12px Arial;padding:1px 10px;cursor:pointer}
 #exSide .us[disabled]{opacity:.55;cursor:default}
-#invModal.hasExSide .iv{margin-right:78px}
+#invModal.hasExSide .iv{margin-right:88px}
 #srvModal #exSide{top:16%;right:10px;z-index:90}
 #srvModal .svH{padding-left:calc(min(300px,26%) + 12px)!important;padding-right:92px!important}
 #srvModal #svRk{width:calc(min(300px,26%) - 30px)!important}
@@ -10153,14 +10153,15 @@ apply();
   const md=(iv&&iv.classList.contains("show"))?iv:(sv&&sv.classList.contains("show")&&!window._srvAdmin&&(window._srvChat||sv.querySelector(".svH")))?sv:null; /* también en sala y partida (misma división que Seleccionar servidor) */
   let box=document.getElementById("exSide");
   [iv,sv].forEach(m=>{ if(m&&m!==md) m.classList.remove("hasExSide"); });
-  const L=(md&&window.glPlXInfo)?window.glPlXInfo():[];
-  if(!L.length){ if(box) box.remove(); if(md) md.classList.remove("hasExSide"); last=""; return; }
+  const L=(md&&window.glPlXInfo)?window.glPlXInfo():[]; const PO=(md&&window.glPlPotInfo)?window.glPlPotInfo():[];
+  if(!L.length&&!PO.length){ if(box) box.remove(); if(md) md.classList.remove("hasExSide"); last=""; return; }
   if(box&&box.parentNode!==md){ box.remove(); box=null; last=""; }
   if(!box){ box=document.createElement("div"); box.id="exSide"; md.appendChild(box);
-    box.addEventListener("click",e=>{ const b=e.target.closest(".us"); if(!b||b.disabled) return; const ok=window.glPlXUse&&window.glPlXUse(b.getAttribute("data-id")); last=""; draw(); try{ if(ok) showToast("⚡ Activado: "+b.closest(".it").title,"ok"); }catch(x){} }); }
+    box.addEventListener("click",e=>{ const b=e.target.closest(".us"); if(!b||b.disabled) return; if(b.hasAttribute("data-pot")){ try{ window.glPlPotToggle&&window.glPlPotToggle(b.getAttribute("data-pot")); }catch(x){} last=""; draw(); return; } const ok=window.glPlXUse&&window.glPlXUse(b.getAttribute("data-id")); last=""; draw(); try{ if(ok) showToast("⚡ Activado: "+b.closest(".it").title,"ok"); }catch(x){} }); }
   md.classList.add("hasExSide");
   const h=L.map(x=>{ const tm=x.on?hms(x.left):(x.next>0?hms(x.next):"");
-    return '<div class="it" title="'+String(x.n).replace(/[<>&"]/g,"")+'"><div class="ci'+(x.on?'':' off')+'">'+x.ico+'<span class="xb">x'+x.x+'</span>'+(x.q!==null?'<span class="xq">'+x.q+'</span>':'')+'</div>'+(tm?'<span class="tm">'+tm+'</span>':'')+'<button type="button" class="us" data-id="'+x.id+'"'+((x.on||x.next>0||(x.q!==null&&x.q<=0))?' disabled':'')+'>Usar</button></div>'; }).join("");
+    return '<div class="it" title="'+(String(x.n)+" · GP ×"+x.x+(x.on?" · Quedan "+hms(x.left):(x.next>0?" · Se recarga en "+hms(x.next):" · Sin activar"))).replace(/[<>&"]/g,"")+'"><div class="ci'+(x.on?'':' off')+'">'+x.ico+'<span class="xb">x'+x.x+'</span>'+(x.q!==null?'<span class="xq">'+x.q+'</span>':'')+'</div>'+(tm?'<span class="tm">'+tm+'</span>':'')+'<button type="button" class="us" data-id="'+x.id+'"'+((x.on||x.next>0||(x.q!==null&&x.q<=0))?' disabled':'')+'>Usar</button></div>'; }).join("")+PO.map(x=>{ const tip=[x.n,x.cap?"Tope de atributos +"+x.cap:"",x.gp?"GP +"+x.gp+"%":"",x.gd?"Gold +"+x.gd+"%":"","Permanente"].filter(Boolean).join(" · ").replace(/[<>&"]/g,"");
+    return '<div class="it" title="'+tip+'"><div class="ci'+(x.on?'':' off')+'">'+x.ico+'</div><button type="button" class="us" data-pot="'+String(x.id).replace(/[<>&"]/g,"")+'">'+(x.on?'Quitar':'Activar')+'</button></div>'; }).join("");
   if(h!==last){ box.innerHTML=h; last=h; }
  }catch(e){} }
  setInterval(draw,1000);
@@ -10637,10 +10638,23 @@ html.cbNoBg .cbCam svg polygon{display:none}
  setInterval(fitDlg,3000);
 }catch(e){ console.warn("svDlgFit:",e); } })();
 </script>
+<style id="rkFixCss">
+/* 🏅 Rankings: usa el espacio sobrante a la izquierda de la ventana 4:3 (pantallas anchas) y pestañas compactas */
+@media (min-width:701px) and (min-height:521px) and (orientation:landscape){
+ #srvModal:has(.svRkTab.on){--rkex:min(190px,max(0px,calc(100vw - var(--svr,4px) - min(300px,26vw) - 4px - 100vh*4/3 - 8px)));--svl:calc(min(300px,26vw) + 4px + var(--rkex))}
+ #srvModal #svRk,#srvModal #svRkSide #svRk{width:calc(min(300px,26%) - 30px + var(--rkex,0px))!important}
+ #srvModal .svRkTab.on,#srvModal #svRkSide .svRkTab.on{left:calc(min(300px,26%) - 30px + var(--rkex,0px))!important}
+ #srvModal.svSplit .cbLand{left:calc(min(300px,26%) + 12px + var(--rkex,0px))!important}
+}
+#srvModal #svRk [data-rktab]{font-size:11px!important;padding:4px 2px!important;border-radius:6px!important;border-width:1.5px!important}
+</style>
+<style id="exMoveCss">/* un solo panel de ítems: el de Ex-Items (con mensaje flotante) pasa a la derecha; el viejo queda oculto solo para reservar el espacio */
+#exSide{visibility:hidden!important;pointer-events:none!important}
+</style>
 <script>
 /* ⏱️ Panel lateral de Ex-Items: Lucky egg / Nyxberry (con cronómetro, cantidad y «Activar») y pociones; al pasar el mouse sale el mensaje con el detalle */
 (function(){ try{
-  const css=document.createElement('style'); css.textContent='#exHud{position:fixed;left:6px;top:96px;z-index:99990;display:flex;flex-direction:column;gap:6px;pointer-events:none}.exRg{width:62px;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 1px 3px #0008);pointer-events:auto}.exRg .rg{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;cursor:help}.exRg .in{width:44px;height:44px;border-radius:50%;background:#fffffff2;display:flex;align-items:center;justify-content:center;overflow:hidden}.exRg .in>*{max-width:40px;max-height:40px;transform-origin:center}.exRg .x{position:absolute;right:-4px;bottom:-2px;background:#ef4444;color:#fff;font:900 10px/1 system-ui;border-radius:8px;padding:2px 4px;border:1px solid #fff}.exRg .t{margin-top:2px;font:800 11px/1 system-ui;color:#fff;background:#000a;border-radius:6px;padding:2px 5px}.exRg .bt{margin-top:2px;font:900 11px/1 system-ui;color:#1f2937;background:#fffffff0;border-radius:9px;padding:3px 7px;cursor:pointer;user-select:none}.exRg .bt.off{opacity:.55;cursor:default}#exTip{position:fixed;z-index:99995;display:none;pointer-events:none;min-width:190px;max-width:260px;background:#26272cf2;color:#fff;border:1px solid #d4a72c;border-radius:10px;padding:9px 12px;font:600 12px/1.45 system-ui;box-shadow:0 4px 14px #000a}#exTip .h{font:900 15px/1.2 system-ui;color:#fde047}#exTip .s{font:900 12px/1.4 system-ui;color:#86efac;margin-bottom:3px}#exTip hr{border:0;border-top:1px solid #ffffff44;margin:5px 0}';
+  const css=document.createElement('style'); css.textContent='#exHud{position:fixed;right:10px;top:16%;z-index:99990;display:flex;flex-direction:column;gap:6px;pointer-events:none}.exRg{width:62px;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 1px 3px #0008);pointer-events:auto}.exRg .rg{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;cursor:help}.exRg .in{width:44px;height:44px;border-radius:50%;background:#fffffff2;display:flex;align-items:center;justify-content:center;overflow:hidden}.exRg .in>*{max-width:40px;max-height:40px;transform-origin:center}.exRg .x{position:absolute;right:-4px;bottom:-2px;background:#ef4444;color:#fff;font:900 10px/1 system-ui;border-radius:8px;padding:2px 4px;border:1px solid #fff}.exRg .t{margin-top:2px;font:800 11px/1 system-ui;color:#fff;background:#000a;border-radius:6px;padding:2px 5px}.exRg .bt{margin-top:2px;font:900 11px/1 system-ui;color:#1f2937;background:#fffffff0;border-radius:9px;padding:3px 7px;cursor:pointer;user-select:none}.exRg .bt.off{opacity:.55;cursor:default}#exTip{position:fixed;z-index:99995;display:none;pointer-events:none;min-width:190px;max-width:260px;background:#26272cf2;color:#fff;border:1px solid #d4a72c;border-radius:10px;padding:9px 12px;font:600 12px/1.45 system-ui;box-shadow:0 4px 14px #000a}#exTip .h{font:900 15px/1.2 system-ui;color:#fde047}#exTip .s{font:900 12px/1.4 system-ui;color:#86efac;margin-bottom:3px}#exTip hr{border:0;border-top:1px solid #ffffff44;margin:5px 0}';
   document.head.appendChild(css);
   const box=document.createElement('div'); box.id='exHud'; document.body.appendChild(box);
   const tip=document.createElement('div'); tip.id='exTip'; document.body.appendChild(tip);
