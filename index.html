@@ -5643,7 +5643,7 @@ function gpReset95(t){ if(t.gpReset95||!(t.drivers||[]).length) return; t.gpRese
    🔵 AZUL = PARTE DE LA VIDA ORIGINAL (no extra): barra = vida del móvil; un % es azul y el resto verde. Primero baja lo azul, después lo verde. */
 const COMP_STRATS=["focus","alt","front"];
 /* 🔫 add = daño extra sobre tu ataque (B1 50 · B2 90 = +40 · SS 200 = +150 más que B1) · dl = delay que suma DESPUÉS de disparar (B1 +0 · B2 +100 · SS +500; ej. tiempo 150 con Bala 2 = 250). ✏️ Editable aquí. */
-const SHOTS={B1:{db:750,ts:20,add:50,dl:0,rb:27,label:"Bala 1"},B2:{db:900,ts:20,add:90,dl:100,rb:52,label:"Bala 2"},SS:{db:1300,ts:30,add:200,dl:500,rb:63,label:"Súper Disparo"}};
+const SHOTS={B1:{db:750,ts:20,add:50,dl:0,rb:27,label:"Bala 1"},B2:{db:900,ts:20,add:168,dl:180,rb:52,label:"Bala 2"},SS:{db:1300,ts:30,add:333,dl:550,rb:63,label:"Súper Disparo"}};
 /* 🔫 BALAS PROPIAS DE CADA MÓVIL · Bala 1 / Bala 2 / SS distintas, con dibujo y efecto. ✏️ EDITABLE: [nombre, forma, color1, color2, explosión, [efectos]]
    Efectos (valor según la bala: B1 pequeño · B2 medio · SS grande; el 2.º efecto vale 70%): dmg +% daño · pierce % que ignora el escudo azul · hole +% hueco en el suelo · leech % del daño que te curas ·
    shield +azul para ti · slow retrasa al rival (+delay) · haste te adelanta (−delay) · splash % de daño a los cercanos · knock empuja al rival · pull lo acerca a ti. Formas: orb flame drop shard bolt ring star gear */
@@ -6138,8 +6138,8 @@ function compDoTurn(r,now){
   if(r.turn&&r.turn.who===att.nm) r.wind=w0; else try{ compWindTick(r); }catch(e){} /* 💨 mismo jugador repite turno: su tiro medido sigue valiendo */
 }
 const COMP_ARM={mec:"Mecánico",bio:"Biónico",esc:"Escudo"}, COMP_TIPO={fis:"Físico",ele:"Eléctrico",las:"Láser",exp:"Explosión"};
-/* 🎯 Disparo Físico +4% vs Escudo / −4% vs Mecánico · Eléctrico +4% vs Mecánico / −4% vs Biónico · Láser +4% vs Biónico / −4% vs Escudo · Explosión neutral */
-function compTypeMult(a,d){ const tp=a&&a.tp, ac=d&&d.ac; if(!tp||!ac) return 1; const T={fis:{esc:1.04,mec:.96},ele:{mec:1.04,bio:.96},las:{bio:1.04,esc:.96},exp:{}}; return (T[tp]&&T[tp][ac])||1; }
+/* 🎯 Disparo Físico (Hit) +15% vs Escudo / −15% vs Mecánico · Eléctrico +15% vs Mecánico / −15% vs Biónico · Láser +15% vs Biónico / −15% vs Escudo · Explosión neutral */
+function compTypeMult(a,d){ const tp=a&&a.tp, ac=d&&d.ac; if(!tp||!ac) return 1; const T={fis:{esc:1.15,mec:.85},ele:{mec:1.15,bio:.85},las:{bio:1.15,esc:.85},exp:{}}; return (T[tp]&&T[tp][ac])||1; }
 /* 🕹️ API del panel de control (joystick / mouse / automático). Solo LEE el estado y dispara el turno del jugador por la misma vía que el botón JUGAR. */
 window.bmjAPI={
   redraw:function(){ window._srvV=(window._srvV||0)+1; try{ srvRender(true); }catch(e){ console.error("Redibujar:",e); } },
