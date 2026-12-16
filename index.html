@@ -6557,6 +6557,7 @@ const SVH_CSS='<style>@media (orientation:portrait){.modal.compFS:has(.svH){widt
 function srvLvRow(t,s){ const L=srvLv(t,s).slice().sort((a,b)=>a-b); if(!L.length) return '<span style="font-size:10px">Nadie entra todavía</span>'; const runs=[]; L.forEach(n=>{ const r=runs[runs.length-1]; if(r&&r[1]===n-1) r[1]=n; else runs.push([n,n]); });
   const ic=n=>'<span title="'+GPL[n].n+'" style="display:inline-flex;align-items:center">'+gpImg(n)+'</span>';
   return runs.map(r=>r[0]===r[1]?ic(r[0]):ic(r[0])+'<b>–</b>'+ic(r[1])).join('<b>·</b>'); }
+function srvEsc(v){ return String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
 function srvCard2(t,s,A){ const n=A.cnt[s.id]||0, pct=srvPct(t,s), cfg=srvCfg(t), name=srvEsc(srvName(t,s));
   const closed=s.id>=7&&s.id<=9&&!cfg.events[s.id], off=pct<=0, rnd=cfg.random350&&cfg.random350.id===s.id&&cfg.random350.until>gameMinutes;
   const pal=s.id===7?['#7f1d1d','#ef4444','#fecaca']:s.id>=6?['#6d28d9','#a855f7','#ede9fe']:['#0369a1','#38bdf8','#e2e8f0'];
