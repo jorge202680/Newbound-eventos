@@ -5072,7 +5072,7 @@ function rkHtml(){ const t=T(), M=gpLvMap(t), tab=window._rkTab||"top", now=game
   const bar='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:6px">'+tabs.map(x=>'<button data-rktab="'+x[0]+'" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1.5px solid '+(tab===x[0]?"#16a34a":"#6b7280")+';border-radius:6px;padding:4px 2px;font:800 11px system-ui;background:'+(tab===x[0]?"#22c55e":"#e5e7eb")+';color:'+(tab===x[0]?"#fff":"#111827")+'">'+x[1]+'</button>').join("")+'</div>';
   if(tab==="niv") return bar+rkTableHtml();
   const vacio=x=>'<div style="font-size:13px;padding:10px;text-align:center">'+x+'</div>';
-  if(tab==="prix"){ let rows=[]; try{ rows=prixRows(t,prixCfg(t)); }catch(e){} return bar+(rows.length?window.rkPg(rows.map((r,i)=>rkRow("🏁","#"+(i+1),srvEsc(r.nm),N(r.p)+" pts")),"rkprix",-1):vacio("Todavía no hay resultados del Prix.")); }
+  if(tab==="prix"){ let rows=[]; try{ rows=prixRows(t,prixCfg(t)); }catch(e){} return bar+(rows.length?window.rkPg(rows.map((r,i)=>rkRow((GPL[M[r.id]||1]||GPL[1]).i,"#"+(i+1),srvEsc(r.nm),N(r.p)+" pts","#f8fafc")),"rkprix",-1):vacio("Todavía no hay resultados del Prix.")); }
   if(tab==="gui"){ try{ gmSync(t); }catch(e){ console.warn(e); } const li=SRV_GM_ROLES.map((r,i)=>{ const yo=r.id==="admin"; let gp=1000; try{ gp+=gmSt(t,r).gp||0; }catch(e){} return {yo:yo,gp:gp,nm:r.name,lb:r.label}; });
     return bar+'<div style="font-weight:900;text-align:center;margin:6px 0">🛡️ Mi Guild · '+li.length+' miembros</div>'+li.map((m,i)=>rkRow(m.yo?plIco():gpModImg,"#"+(i+1),srvEsc(m.nm)+(m.yo?" (Tú)":"")+'<small style="display:block;font-weight:600;opacity:.75">'+m.lb+'</small>',N(m.gp),"#16a34a",m.yo)).join(""); }
   if(tab==="ami"){ let fr=[]; try{ fr=window.rkFriends(); }catch(e){} const li=t.drivers.slice().sort((a,b)=>(b.gp||1000)-(a.gp||1000)).filter(d=>fr.indexOf(d.nm)>=0); return bar+(li.length?window.rkPg(li.map((d,i)=>rkRow((GPL[M[d.id]||1]||GPL[1]).i,"#"+(i+1),srvEsc(d.nm),N(d.gp||1000))),"rkami",-1):vacio("Aún no tienes amigos agregados. Agrégalos desde una sala en Servidores.")); }
@@ -5429,7 +5429,7 @@ const SRV_PCT_MAX=10000;
 /* 🏆 Server 10 (torneo de clanes): 1000 cupos y 50 000 % de GP FIJO mientras el torneo está en curso (no lo cambian los eventos GM ni los botones +/-) */
 const S10_PCT=50000;
 function srvCfg(t){ if(!t.srv) t.srv={pct:{},nm:{},champ:null}; delete t.srv.clans; delete t.srv.clanTournament; if(t.srv.chat) delete t.srv.chat[10]; if(t.srv.comp){ if((t.srv.comp.rooms||[]).some(r=>r.sv===10)) t.srv.comp.rooms=t.srv.comp.rooms.filter(r=>r.sv!==10); if((t.srv.comp.hist||[]).some(r=>r.sv===10)) t.srv.comp.hist=t.srv.comp.hist.filter(r=>r.sv!==10); } if(!t.srv.pct) t.srv.pct={}; if(!t.srv.nm) t.srv.nm={}; if(!t.srv.events) t.srv.events={}; if(!t.srv.random350) t.srv.random350=null; if(!t.srv.gmBoost) t.srv.gmBoost={}; if(!t.srv.chat) t.srv.chat={}; return t.srv; }
-const srvPct=(t,s)=>{ const cfg=srvCfg(t), v=cfg.pct[s.id], gb=cfg.gmBoost[s.id]; if(s.id===10){ const e10=(cfg.clanTournament||{}).event; return (e10&&e10.phase==="active")?S10_PCT:0; } if(s.id===7&&cfg.prix&&cfg.prix.phase==="active") return PRIX_PCT; if(gb&&gb.until>gameMinutes) return 500; if(cfg.random350&&cfg.random350.id===s.id&&cfg.random350.until>gameMinutes) return 350; return typeof v==="number"?v:s.pct; };
+const srvPct=(t,s)=>{ const cfg=srvCfg(t), v=cfg.pct[s.id], gb=cfg.gmBoost[s.id]; if(s.id===10){ const e10=(cfg.clanTournament||{}).event; return (e10&&e10.phase==="active")?S10_PCT:0; } if(s.id===7) return PRIX_PCT; /* 🔒 Server 7: SIEMPRE 50,000% fijo (el GM no lo cambia ni activa eventos) */ if(gb&&gb.until>gameMinutes) return 500; if(cfg.random350&&cfg.random350.id===s.id&&cfg.random350.until>gameMinutes) return 350; return typeof v==="number"?v:s.pct; };
 /* 🎲 Evento raro para servidores de rango alto: 8% de probabilidad al comenzar cada día del juego.
    Solo uno entre S4-S6 recibe 350% durante 2 horas; fuera del evento conserva su 150% normal. */
 function srvRandomEventTick(t,cfg){ if(window._mundoFollow) return; /* con mundo compartido, el evento sorpresa lo decide el anfitrión */ const day=Math.floor(gameMinutes/1440); if(cfg.random350&&cfg.random350.until<=gameMinutes) cfg.random350=null; if(cfg.random350Day===day) return; cfg.random350Day=day; if(Math.random()<0.08){ const id=4+Math.floor(Math.random()*3); cfg.random350={id,until:gameMinutes+120}; try{ log(t,'🎲 Evento sorpresa: Server '+id+' activó 350% GP durante 2 horas.'); }catch(e){} } }
@@ -5444,7 +5444,7 @@ function srvLvIco(t,s){ if(s.adm||s.id===12) return s.sub; const L=srvLv(t,s).sl
   return '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:3px 2px">'+(L.length===GPL.length-1?'<span style="font-size:10.5px;margin-right:3px">Todos:</span>':'')+runs.map(r=>r[0]===r[1]?ic(r[0]):ic(r[0])+ar+ic(r[1])).join('<span style="margin:0 4px;color:#6b7280;font-weight:900">·</span>')+'</div>'; }
 function srvLvTxt(t,s){ if(s.adm||s.id===12) return s.sub; const L=srvLv(t,s).slice().sort((a,b)=>a-b); if(!L.length) return "Nadie entra todavía"; if(L.length===GPL.length-1) return "Todos los niveles"; const runs=[]; L.forEach(n=>{ const r=runs[runs.length-1]; if(r&&r[1]===n-1) r[1]=n; else runs.push([n,n]); }); return runs.map(r=>r[0]===r[1]?GPL[r[0]].n:GPL[r[0]].n+" → "+GPL[r[1]].n).join(" · "); }
 /* reparto automático (se recalcula cada 10 min de juego): los de más GP entran primero y si el server se llena (500) el resto queda sin server y usa la base general */
-function srvAssign(t){ const cfg=srvCfg(t); Object.keys(cfg.gmBoost||{}).forEach(id=>{if(cfg.gmBoost[id]&&cfg.gmBoost[id].until<=gameMinutes) delete cfg.gmBoost[id];}); Object.keys(cfg.evEnd||{}).forEach(id=>{ if(cfg.evEnd[id]<=gameMinutes){ delete cfg.evEnd[id]; if(cfg.events[id]){ cfg.events[id]=false; try{ log(t,'⏹️ Terminó el evento del Server '+id+'.'); }catch(e){} } } }); srvRandomEventTick(t,cfg); const ch=null;
+function srvAssign(t){ const cfg=srvCfg(t); if(cfg.gmBoost&&cfg.gmBoost[7]) delete cfg.gmBoost[7]; /* 🔒 Server 7 sin evento 500% */ Object.keys(cfg.gmBoost||{}).forEach(id=>{if(cfg.gmBoost[id]&&cfg.gmBoost[id].until<=gameMinutes) delete cfg.gmBoost[id];}); Object.keys(cfg.evEnd||{}).forEach(id=>{ if(cfg.evEnd[id]<=gameMinutes){ delete cfg.evEnd[id]; if(cfg.events[id]){ cfg.events[id]=false; try{ log(t,'⏹️ Terminó el evento del Server '+id+'.'); }catch(e){} } } }); srvRandomEventTick(t,cfg); const ch=null;
   const key=Math.floor(gameMinutes/10)+"|"+t.drivers.length+"|"+(ch?(ch.phase+":"+ch.ids.length+":"+(ch.alive||[]).length+":"+(ch.rd||0)+":"+Math.floor((ch.endAt||ch.signupEnd||0)/10)):0)+"|"+(cfg.random350?cfg.random350.id+":"+Math.floor(cfg.random350.until/10):0)+"|"+(((cfg.clanTournament||{}).event||{}).phase||0)+"|"+((cfg.prix&&cfg.prix.phase)||0)+"|"+(window._srvV||0);
   if(window._srvC&&window._srvC.key===key&&window._srvC.t===t) return window._srvC; 
   const map={}, cnt={}; for(let i=1;i<=11;i++) cnt[i]=0;
@@ -5591,6 +5591,7 @@ function compEnded(r,now){
   /* La duración normal nunca decide el ganador por puntos: si un equipo cae antes, termina; si llegan vivos a 2 min, sigue en muerte súbita. */
   const fin=!compTeamAlive(r.teams[0])||!compTeamAlive(r.teams[1]);
   /* ⏳ la victoria sale RECIÉN cuando termina la animación del último disparo (bala en vuelo + explosión + daño): antes se cortaba antes de ver morir al último */
+  if(fin&&!r.finAt) r.finAt=Date.now(); if(fin&&Date.now()-r.finAt>15000) return true; /* 🛟 seguro: si ya cayó un equipo, el resultado sale como máximo a los 15 s */
   if(fin&&r.lastTurn&&r.lastTurn.at){ let ms=0; try{ ms=(compWalkS(r.lastTurn.move)+cbFl(r.lastTurn)+2.2)*1000; }catch(e){ ms=6000; } if(Date.now()-r.lastTurn.at<ms) return false; }
   return fin;
 }
@@ -5618,7 +5619,7 @@ function gpReset95(t){ if(t.gpReset95||!(t.drivers||[]).length) return; t.gpRese
    - ❤️ Botiquín: cura 40 de vida. 🔵 Batería azul: recarga todo el escudo azul. ⛏️ Pala dorada: +30 de Pala en tu próximo tiro (más daño adicional).
    - Si al moverte caes a menos de 12% de un sitio, lo recoges y el sitio desaparece. El sitio se ve en el mapa como un puntito con su emoji.
    ⛏️ PALA EN PX (definición de las capturas): Excavación = Rb × (1 + P/100) × Ángulo. Rb: B1=27, B2=52, SS=63. Pala 50: B1 ~40 px solo raspa · B2 ~78 px (~150 Dual) · SS ~94 px en aire / ~47 px cerrado.
-   Ángulo: Alto ×1.0 (abre en aire) · Medio ×0.8 · Bajo ×0.5 (pega cerrado). Suelo 300 px. Suelo 0 → 🕳️ BUNGE. Cada móvil tiene su propio rango de ángulos. 🧱 La bala que choca con la Pared cae de este lado. 🏔️ Si el terreno tapa el tiro (según el ángulo), la bala choca ahí. BUNGE = el terreno se rompe del todo bajo el móvil (suelo 0): cae y ya no puede seguir jugando. Mientras tenga terreno bajo sus ruedas no es bunge, aunque haya hueco.
+   Ángulo: Alto ×1.0 (abre en aire) · Medio ×0.8 · Bajo ×0.5 (pega cerrado). Suelo 300 px. Suelo 0 → 🕳️ BUNGE. Cada móvil tiene su propio rango de ángulos. 🧱 La bala que choca con la Pared cae de este lado; con ángulo muy alto pasa por encima (la guía sube sola el ángulo y la barra pide más fuerza). 🏔️ Si el terreno tapa el tiro (según el ángulo), la bala choca ahí. BUNGE = el terreno se rompe del todo bajo el móvil (suelo 0): cae y ya no puede seguir jugando. Mientras tenga terreno bajo sus ruedas no es bunge, aunque haya hueco.
    ⏱️ DELAY DE TIRO = Df = (Db + Ts) - N×2.5 · N=naranja; B1=750 · B2=900 · SS=1300. Menor Df dispara primero (máximo 10s por turno). Azul=A reduce demora de objetos, no del disparo.
    🐢 RITMO VISIBLE: pausa 6-15s entre tiro y tiro. Solo 1 tiro por pasada. Daño chico: (4 + Ataque×0.35 + Mascota×0.15) × bala.
    🔵 AZUL = PARTE DE LA VIDA ORIGINAL (no extra): barra = vida del móvil; un % es azul y el resto verde. Primero baja lo azul, después lo verde. */
@@ -5766,7 +5767,7 @@ const COMP_CLIMAS={
   thunder:{ico:"⚡",n:"Lightning",d:"Rayo en el mapa: el tiro que pasa por él cae como relámpago, +15% que ignora el escudo azul"},
   tornado:{ico:"🌪️",n:"Tornado",d:"Vórtice en el mapa: el tiro que pasa por él cambia su distancia (+30% de fallo)"},
   wind:{ico:"☄️",n:"Meteor",d:"Al aparecer cambia el viento al azar; sin otro efecto"},
-  wall:{ico:"🧱",n:"Pared",d:"La bala que la toca choca y cae en cualquier lugar"}
+  wall:{ico:"🧱",n:"Pared",d:"La bala que la toca choca y cae de este lado · con ángulo muy alto pasa por encima"}
 };
 const COMP_CLIMA_IDS=["force","lock","mirror","moon","thor","thunder","tornado","wind","wall"];
 function compClimaRoll(r){ const old=r.clima; let id=COMP_CLIMA_IDS[Math.floor(Math.random()*COMP_CLIMA_IDS.length)], via=null;
@@ -5798,6 +5799,7 @@ const CB_FLY=2.4;
 function cbArcK(deg){ return Math.max(0.12,Math.min(5,Math.tan((deg==null?60:deg)*Math.PI/180))); } /* tan(angulo): la bala sale con la inclinacion real del canon y cae por gravedad (parabola) */
 /* ===== 🎯 SIMULACIÓN FÍSICA DE LA BALA: ángulo + fuerza + viento + gravedad. La misma cuenta sirve para la guía, el vuelo y el impacto. =====
    x en % del ancho, y en % del alto (suelo = cbSurf). En terreno parejo y sin aire las fuerzas son las de siempre. */
+const CB_WALL_H=100; /* ✏️ 🧱 altura de la Pared en % del alto de la escena (100 = llega al borde de arriba, como se dibuja). La bala que cruza POR ENCIMA (ángulo muy alto) la pasa. Pon 9999 para que vuelva a bloquear a cualquier altura. */
 const CB_ASPECT=2, CB_CUERPO=7, CB_SPLASH=3.5; /* ✏️ radio del móvil (alto %) y radio de la explosión en el suelo (ancho %) */
 function cbPx(m){ return m&&m.mb&&m.mb.pos!=null?m.mb.pos:50; }
 function cbFoes(r,att){ const t=r.teams[0].includes(att)?1:0; return r.teams[t].filter(m=>m&&m.mb&&(m.mb.turnDmg||0)<compLifeMax(m.mb)); }
@@ -5815,7 +5817,7 @@ function cbSim(r,att,dir,deg,force,o){
     tr.push([k,x,y]);
     for(const b of body){ const d=Math.hypot((x-b.x)*CB_ASPECT,y-b.y); if(o.tnm&&b.m.nm===o.tnm) near=Math.min(near,d); if(!hit&&d<=CB_CUERPO){ hit=b.m; type="player"; } }
     if(hit){ if(o.tnm&&hit.nm===o.tnm) near=Math.hypot((x-cbPx(hit))*CB_ASPECT,y-(cbSurf(r,cbPx(hit))+6)); break; }
-    if(o.wall!=null&&(px-o.wall)*(x-o.wall)<=0&&px!==x){ /* 🧱 choca con la pared y cae de este lado */
+    if(o.wall!=null&&(px-o.wall)*(x-o.wall)<=0&&px!==x&&y<CB_WALL_H){ /* 🧱 choca con la pared (si pasa por debajo del borde de arriba) y cae de este lado */
       const lx=Math.max(1,Math.min(99,o.wall-(x>px?1:-1)*3)), ly=cbSurf(r,lx); tr.push([k+0.1,lx,ly]); k+=0.1; x=lx; y=ly; type="wall"; hit=foes.filter(m=>Math.abs(cbPx(m)-lx)<=6).sort((a,b)=>Math.abs(cbPx(a)-lx)-Math.abs(cbPx(b)-lx))[0]||null; break; }
     if(x<-1||x>101||y<-3){ type="out"; break; }
     if((Math.abs(x-x0)>3||k>0.5)&&!(o.noTerr&&Math.abs(x-x0)<Math.abs((o.tx!=null?o.tx:x0)-x0)-4)){ const g=cbSurf(r,x); if(y<=g){ y=g; tr[tr.length-1][2]=g; type="terrain"; hit=porSuelo(x); break; } }
@@ -6131,7 +6133,15 @@ window.bmjAPI={
   side:function(r){ return r.teams[0].some(compIsPl)?0:1; },
   foes:function(r){ try{ const sd=r.teams[0].some(compIsPl)?0:1; return compAlive(r,1-sd,gameMinutes).map(function(m){ return {nm:m.nm,pos:m.mb.pos!=null?m.mb.pos:50,hp:Math.max(0,Math.round(100*(1-Math.min(compLifeMax(m.mb),(m.mb.turnDmg||0))/compLifeMax(m.mb))))}; }); }catch(e){ return []; } },
   range:function(r,sg){ try{ const m=this.me(r); const R0=m?compAng(r,m,sg||(this.side(r)===0?1:-1)):null; return R0?[R0[0],R0[1]]:[0,90]; }catch(e){ return [0,90]; } },
-  need:function(r,tgtPos,deg){ try{ const m=this.me(r), a=cbPx(m), dir=tgtPos>a?1:tgtPos<a?-1:(r.teams[0].includes(m)?1:-1), t=cbFoes(r,m).find(x=>cbPx(x)===tgtPos), sol=cbSolve(r,m,dir,deg,tgtPos,t?t.nm:null,cbOpts(r,m,t||{mb:{pos:tgtPos}})); this.ok=sol.ok; const w=r.wind||{v:0,d:1}; return sol.ok?sol.F:Math.max(5,Math.min(100,Math.round(compNeedW(Math.abs(a-tgtPos),deg,(w.v||0)*(w.d||1)*dir)))); }catch(e){ console.error("Fuerza ideal:",e); this.ok=true; return 50; } },
+  need:function(r,tgtPos,deg){ try{ const m=this.me(r), a=cbPx(m), dir=tgtPos>a?1:tgtPos<a?-1:(r.teams[0].includes(m)?1:-1), t=cbFoes(r,m).find(x=>cbPx(x)===tgtPos), sol=cbSolve(r,m,dir,deg,tgtPos,t?t.nm:null,cbOpts(r,m,t||{mb:{pos:tgtPos}})); this.ok=sol.ok; this.wall=(cbOpts(r,m,t||{mb:{pos:tgtPos}}).wall!=null); const w=r.wind||{v:0,d:1}; return sol.ok?sol.F:Math.max(5,Math.min(100,Math.round(compNeedW(Math.abs(a-tgtPos),deg,(w.v||0)*(w.d||1)*dir)))); }catch(e){ console.error("Fuerza ideal:",e); this.ok=true; return 50; } },
+  /* 🧱 con Pared entre tú y el blanco: busca el ángulo MÁS CERCANO al tuyo (primero hacia arriba) con el que la bala pasa por encima y da en el blanco */
+  ang:function(r,tgtPos,deg){ try{ const m=this.me(r), a=cbPx(m), dir=tgtPos>a?1:tgtPos<a?-1:(r.teams[0].includes(m)?1:-1), t=cbFoes(r,m).find(x=>cbPx(x)===tgtPos), o=cbOpts(r,m,t||{mb:{pos:tgtPos}}), tnm=t?t.nm:null, R0=this.range(r,dir), res={deg:deg,wall:o.wall!=null,ok:true,moved:false};
+      if(!res.wall) return res;
+      const good=function(d){ return cbSolve(r,m,dir,d,tgtPos,tnm,o).ok; };
+      if(good(deg)) return res;
+      res.ok=false;
+      for(let i=1;i<=90;i++){ const up=deg+i, dn=deg-i; if(up>R0[1]&&dn<R0[0]) break; if(up<=R0[1]&&good(up)){ res.deg=up; res.ok=true; res.moved=true; break; } if(dn>=R0[0]&&good(dn)){ res.deg=dn; res.ok=true; res.moved=true; break; } }
+      return res; }catch(e){ console.error("Ángulo con Pared:",e); return {deg:deg,wall:false,ok:true,moved:false}; } },
   path:function(r,tgtPos,deg,force){ const m=this.me(r), a=cbPx(m), dir=tgtPos>a?1:tgtPos<a?-1:(r.teams[0].includes(m)?1:-1), o=cbOpts(r,m,{mb:{pos:tgtPos}}); o.path=true; o.tx=tgtPos; return cbSim(r,m,dir,deg,force,o); },
   canMove:function(r,from,to){ try{ return !!compCamino(r,Math.round(from),Math.round(to)); }catch(e){ return false; } },
   fire:function(r,o){ if(!r||!compPlTurn(r)) return false; if(r.net&&r.net.host!==fbUid) return netGuestFire(r,o); const m=this.me(r); if(!m) return false;
@@ -6214,7 +6224,7 @@ function compTurnPanel(r,now,play){ if(!play) return '';
   if(r.turnLog&&r.turnLog.length) h+='<div style="color:#cbd5e1;font-size:10.5px">'+r.turnLog.map(x=>srvEsc(x)).join('<br>')+'</div>';
   return h+'</div>'; }
 function compTick(t){ gpReset95(t); const C=compCfg(t), now=gameMinutes, cfg=srvCfg(t); C.rooms.forEach(r=>{ if(r.id>300&&r.id!==window._compOpen){ r.id=0; r.id=compNewId(C); } }); /* salas viejas con número alto: se renumeran desde 1 */ C.rooms=C.rooms.filter(r=>r.sv!==12); cfg.champ=null; /* Server 12 eliminado */ let A=null; try{ A=srvAssign(t); }catch(e){}
-  const svs=[1,2,3,4,5,6].concat([7,8,9,10,11].filter(i=>(cfg.events&&cfg.events[i])||(A&&A.cnt&&A.cnt[i]>0)||(A&&A.map&&t.drivers.some(d=>A.map[d.id]===i))||(GM_DRIVES&&SRV_GM_ROLES.some(r=>r.id!=="admin"&&gmServerOf(r,t)===i))));
+  const svs=[1,2,3,4,5,6].concat([7,8,9,10,11].filter(i=>(i!==7||(cfg.prix&&cfg.prix.phase==="active"))&&((cfg.events&&cfg.events[i])||(A&&A.cnt&&A.cnt[i]>0)||(A&&A.map&&t.drivers.some(d=>A.map[d.id]===i))||(GM_DRIVES&&SRV_GM_ROLES.some(r=>r.id!=="admin"&&gmServerOf(r,t)===i)))));
   C.rooms=C.rooms.filter(r=>r.st==="play"||r.net||svs.indexOf(r.sv)>=0);
   /* 🚫 solo entran los niveles que el server acepta (el que sube jugando sale recién al terminar su sala) */
   const LM=gpLvMap(t), okLv=(k,sv)=>{ if(sv>9) return !!(A&&A.map&&A.map[String(k).slice(2)]===sv); const d=t.drivers.find(x=>"d:"+x.id===k); return !!d&&srvLv(t,SRV[sv]).includes(LM[d.id]||1); };
@@ -6258,9 +6268,9 @@ function compTick(t){ gpReset95(t); const C=compCfg(t), now=gameMinutes, cfg=srv
   C.rooms.forEach(r=>{ try{ if(r.st==="play"&&r.tl){ const a=r.teams[0].concat(r.teams[1]); if(a.some(m=>r.tl[m.k]!==undefined&&r.teams[r.tl[m.k]].indexOf(m)<0)) r.teams=[a.filter(m=>r.tl[m.k]===0),a.filter(m=>r.tl[m.k]===1)]; } }catch(e){} });
   C.rooms.forEach(r=>{ try{ compTurnsTick(r,now); }catch(e){} });
   C.rooms.forEach(r=>{ if(r.st==="play"&&!(r.net&&r.net.host!==fbUid)&&compEnded(r,now)){
-      r.w=compWinner(r); const a=Math.round(r.da||0), b=Math.round(r.db||0); r.a=a; r.b=b; r.tEnd=Math.min(r.tEnd,now); r.endNo=C.endNo=(C.endNo||0)+1; r.v2=1;
-      const M=gpLvMap(t), pay=[]; r.teams.forEach((tm,i)=>tm.forEach(m=>{ const q=compReward(t,m,r,r.w===i,M,i); m.rw=q; m.got=q?q.gp:0; m.coin=q&&(!m.gm||compIsPl(m))?q.coin:0; if(q&&m.bon){ m.got+=m.bon.gp||0; if(!m.gm||compIsPl(m)) m.coin+=m.bon.g||0; } /* 🎁 bonificaciones de sala */ if(q) pay.push(m); }));
-      r.st="done"; r.doneAt=Date.now(); window._srvV=(window._srvV||0)+1; pay.forEach(m=>{ compCredit(t,m,m.got,m.coin); try{ if(!m.gm&&m.rw&&m.rw.win&&m.mb&&m.mb.ok&&m.mb.dia>0){ const dd=t.drivers.find(x=>"d:"+x.id===m.k); if(dd){ dd.gems=(dd.gems||0)+m.mb.dia; m.rw.dia=m.mb.dia; } } }catch(e){} });  try{ s10RoomDone(t,r); }catch(e){} try{ prixRoomDone(t,r); }catch(e){}
+      try{ r.w=compWinner(r); }catch(e){ console.error("compWinner:",e); r.w=-1; } const a=Math.round(r.da||0), b=Math.round(r.db||0); r.a=a; r.b=b; r.tEnd=Math.min(r.tEnd,now); r.endNo=C.endNo=(C.endNo||0)+1; r.v2=1;
+      const M=gpLvMap(t), pay=[]; r.teams.forEach((tm,i)=>tm.forEach(m=>{ let q=null; try{ q=compReward(t,m,r,r.w===i,M,i); }catch(e){ console.error("compReward:",m&&m.nm,e); } m.rw=q; m.got=q?q.gp:0; m.coin=q&&(!m.gm||compIsPl(m))?q.coin:0; if(q&&m.bon){ m.got+=m.bon.gp||0; if(!m.gm||compIsPl(m)) m.coin+=m.bon.g||0; } /* 🎁 bonificaciones de sala */ if(q) pay.push(m); }));
+      r.st="done"; r.doneAt=Date.now(); window._srvV=(window._srvV||0)+1; pay.forEach(m=>{ try{ compCredit(t,m,m.got,m.coin); }catch(e){ console.error("compCredit:",e); } try{ if(!m.gm&&m.rw&&m.rw.win&&m.mb&&m.mb.ok&&m.mb.dia>0){ const dd=t.drivers.find(x=>"d:"+x.id===m.k); if(dd){ dd.gems=(dd.gems||0)+m.mb.dia; m.rw.dia=m.mb.dia; } } }catch(e){} });  try{ s10RoomDone(t,r); }catch(e){} try{ prixRoomDone(t,r); }catch(e){}
       const res={nm:r.nm,sv:r.sv,mode:r.mode,dur:r.dur,w:r.w,a:a,b:b};
       if(r.w>=0){ try{ log(t,"⚔️ Server "+r.sv+" · competencia «"+r.nm+"»: ganó el Equipo "+(r.w?"🔴":"🔵")+" ("+"daño "+N(r.w?r.b:r.a)+" vs "+N(r.w?r.a:r.b)+" · vivos "+(r.w?r.sb:r.sa)+" vs "+(r.w?r.sa:r.sb)+")"); }catch(e){} }
       C.hist.unshift(res); C.hist=C.hist.slice(0,40); } });
@@ -6493,10 +6503,21 @@ function srvMembersHtml(t,id){ let A; try{ A=srvAssign(t); }catch(e){ return '';
 /* 🏁 SERVER 7 organizado en pestañas: Prix · Salas · Posiciones · Premios · Choferes · Chat */
 window.prixStrip=function(t){ try{ const ev=prixCfg(t), ph=ev?ev.phase:'none'; let tx; if(ph==='active') tx='🏁 PRIX 1 vs 1 · termina '+fmtAmPm(ev.endAt)+' · +1 ganar / −1 perder'; else if(ph==='scheduled') tx='🏁 PRIX · inicia '+fmtAmPm(ev.startAt); else tx='🏁 PRIX · aún no empieza'; return '<span class="lbPct" style="background:#d97706;color:#fff;white-space:nowrap">'+tx+'</span>'; }catch(e){ return ''; } };
 window.s7Stage=function(t){ try{ const ev=prixCfg(t), ph=ev?ev.phase:'none', A=srvAssign(t), n=(A&&A.cnt&&A.cnt[7])||0;
-  const msg=ph==='active'?'👷 '+n+' choferes compitiendo en el Prix':(ph==='scheduled'?'⏳ El Prix inicia '+fmtAmPm(ev.startAt):'⏳ El Prix aún no empieza');
-  return '<div style="height:100%;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#7dd3fc 0,#2563eb 38%,#0b1d4d 75%)">'
-   +'<button type="button" data-comp="newfast" data-v="1" style="border:3px solid #fff8;border-radius:999px;padding:clamp(8px,2.4vh,16px) clamp(22px,6vw,60px);font:900 clamp(16px,4vh,28px) system-ui;color:#7c2d12;background:linear-gradient(180deg,#fef08a,#f59e0b);box-shadow:0 4px 14px #0008,0 0 24px #fde04788;cursor:pointer">⚔️ Iniciar Juego de 1v1</button>'
-   +'<div style="font:800 clamp(10px,2vh,13px) system-ui;color:#e0f2fe;text-shadow:0 1px 3px #000">'+msg+'</div></div>'; }catch(e){ return ''; } };
+  /* 🎁 Estilo DragonBound: Reglas, reloj del Prix y lista de Premios sobre el escenario. Tamaños FIJOS en px (igual en PC y celular). */
+  const TX='font:700 12px/1.35 Arial,system-ui,sans-serif;color:#fde047;text-shadow:0 1px 2px #000,0 0 3px #000;text-align:left';
+  const act=ph==='active'; let lab='', big='';
+  if(ph==='scheduled'){ lab='Prix inicia en'; big=ev.startReal?prixCdSpan(ev.startReal):fmtAmPm(ev.startAt); }
+  else if(ph==='active'){ lab='Prix termina en'; big=ev.endReal?prixCdSpan(ev.endReal):fmtAmPm(ev.endAt); }
+  else { lab='El Prix aún no empieza'; }
+  let list=[]; try{ list=(ev&&ev.prizes)||pzCfg(t,'prix')||[]; }catch(e){}
+  const pz=list.map((z,i)=>{ const from=i?list[i-1].to+1:1, to=z.to; return '<div>#'+(from===to?from:from+'-'+to)+': '+srvEsc((z.items&&z.items.length)?z.items.map(pzItemTxt).join(' / '):'—')+'</div>'; }).join('');
+  const rules=['1v1','Todos los niveles','Duración del prix: 1 día','GP: 50,000% fijo','+1 punto por ganar · −1 por perder','Puntos de Descalificación: '+PRIX_DQ,'Jugadores en el Prix: '+n];
+  return '<div style="height:100%;min-height:150px;box-sizing:border-box;overflow:auto;display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px;border-radius:12px;background:radial-gradient(ellipse at 50% 45%,#7dd3fc 0,#2563eb 38%,#0b1d4d 75%)">'
+   +'<div style="align-self:stretch;'+TX+'"><u>Reglas</u><br>'+rules.map(x=>srvEsc(x)).join('<br>')+'</div>'
+   +'<div style="text-align:center"><div style="font:900 18px Arial,system-ui,sans-serif;color:#fde047;text-shadow:0 2px 3px #000">'+lab+'</div>'+(big?'<div style="font:900 44px/1.05 Arial,system-ui,sans-serif;color:#fde047;text-shadow:0 3px 5px #000;font-variant-numeric:tabular-nums">'+big+'</div>':'')+'</div>'
+   +(act?'<button type="button" data-comp="newfast" data-v="1" style="border:3px solid #fff8;border-radius:999px;padding:10px 34px;font:900 18px system-ui;color:#7c2d12;background:linear-gradient(180deg,#fef08a,#f59e0b);box-shadow:0 4px 14px #0008,0 0 24px #fde04788;cursor:pointer">⚔️ Iniciar Juego de 1v1</button>':'<div style="text-align:center;font:900 17px/1.3 Arial,system-ui,sans-serif;color:#fde047;text-shadow:0 2px 3px #000">Gracias por participar.<br>El siguiente Prix empezará pronto.</div>')
+   +'<div style="align-self:stretch;'+TX+'"><u>🎁 Premios 🎁</u>'+(pz||'<div>—</div>')+'<div style="margin-top:3px">(Si ya tienes un premio, recibirás el siguiente que aún no tengas. Mínimo 1 punto necesario)</div></div>'
+   +'</div>'; }catch(e){ return ''; } };
 function s7TabsHtml(tab,t){ const C=compCfg(t), pl=C.rooms.filter(r=>r.sv===7&&r.st==="play").length, ev=prixCfg(t), n=(ev&&ev.part)?Object.keys(ev.part).length:0;
   const TB=[["inicio","🏁","Prix"],["salas","🥊","Salas"+(pl?" ("+pl+")":"")],["pos","📊","Posiciones"],["prem","🎁","Premios"],["chof","👷","Choferes"+(n?" ("+n+")":"")],["chat","💬","Chat"]];
   return '<div style="display:flex;gap:5px;overflow-x:auto;margin-bottom:8px;padding-bottom:3px">'+TB.map(x=>'<button data-srv="s7tab" data-v="'+x[0]+'" style="flex:0 0 auto;border:0;border-radius:10px;padding:9px 11px;font-weight:900;font-size:12.5px;white-space:nowrap;background:'+(tab===x[0]?'#d97706':'#e5e7eb')+';color:'+(tab===x[0]?'#fff':'#111')+'">'+x[1]+' '+x[2]+'</button>').join('')+'</div>'; }
@@ -7176,7 +7197,7 @@ $("srvBody")?.addEventListener("input",e=>{ if(e.target&&e.target.id==="srvChatI
 $("srvBody")?.addEventListener("change",e=>{ if(e.target&&e.target.id==="srvGmTarget") window._srvGmTarget=+e.target.value; if(e.target&&e.target.id==="srvChatDriver") window._srvChatDrv=e.target.value; });
 $("srvBody")?.addEventListener("click",e=>{ const q10=e.target.closest("[data-s10]"); if(q10){ const t=T(), act=q10.dataset.s10; if(act==="schedule"){ const inp=$("s10StartTime"), hm=s10Clock(inp&&inp.value); if(hm===null){ toast("Selecciona una hora válida","warn"); return; } const start=s10NextStart(hm); s10Cfg(t).event={id:"s10_"+Date.now(),phase:"scheduled",startAt:start,signupOpen:start-60,startLabel:inp.value,registrations:{},totals:{},createdAt:gameMinutes}; try{ saveToCloud(); }catch(_){} toast("Server 10 programado. Inscripción abre una hora antes.","ok"); } else if(act==="cancel"){ if(s10Cfg(t).event){ s10Cfg(t).event=null; try{ saveToCloud(); }catch(_){} toast("Torneo cancelado","warn"); } } window._srvV=(window._srvV||0)+1; srvRender(true); return; }
   const b=e.target.closest("[data-srv]"); if(!b) return; const t=T(), cfg=srvCfg(t), a=b.dataset.srv, v=b.dataset.v;
-  if(cfg.prix&&cfg.prix.phase==="active"){ const tg=(a==="pct"||a==="lvtog")?+String(v).split(":")[0]:(a==="gmboost"||a==="gmstop")?+($("srvGmTarget")&&$("srvGmTarget").value||window._srvGmTarget||1):(a==="lvall"||a==="lvnone"||a==="event")?+v:0; if(tg===7){ toast("🔒 Prix en curso: el Server 7 queda en "+N(PRIX_PCT)+"% y todos los niveles hasta que termine","warn"); return; } }
+  { const prixOn=!!(cfg.prix&&cfg.prix.phase==="active"); const tg=(a==="pct"||a==="lvtog")?+String(v).split(":")[0]:(a==="gmboost"||a==="gmstop")?+($("srvGmTarget")&&$("srvGmTarget").value||window._srvGmTarget||1):(a==="lvall"||a==="lvnone"||a==="event")?+v:0; if(tg===7&&(prixOn||a==="pct"||a==="gmboost"||a==="gmstop")){ toast("🔒 El Server 7 queda fijo en "+N(PRIX_PCT)+"% de GP: el GM no puede cambiar el % ni activar eventos ahí","warn"); return; } }
   if(a==="clan10"){ closeAll(); clanOpen(); return; }
   if(a==="chat"){ if(!plCanEnter(v)){ toast(plNoEnterMsg(v),"warn"); return; } window._srvChat=+v; window._srvAdmin=false; window._srvDraft=''; window._s7tab="inicio"; }
   else if(a==="s7tab"){ window._s7tab=v; window._srvLast=null; }
@@ -7215,7 +7236,7 @@ $("srvBody")?.addEventListener("click",e=>{ const b=e.target.closest("[data-comp
   if(k==="cbeye"||k==="cbmic"||k==="cbchat"){ const rr=C.rooms.find(x=>x.id===window._compOpen); if(rr){ if(k==="cbeye") rr.eye=rr.eye===false; else if(k==="cbmic") rr.mic=rr.mic===false; else { const tx=(prompt("Mensaje para la sala:")||"").trim().slice(0,140); if(tx){ const cf=srvCfg(t); cf.chat=cf.chat||{}; (cf.chat[rr.sv]=cf.chat[rr.sv]||[]).push({role:"SALA",name:PL_NM,color:"#fde047",text:tx,time:fmtDayShort(gameMinutes)+" "+fmtAmPm(gameMinutes)}); cf.chat[rr.sv]=cf.chat[rr.sv].slice(-100); } } window._srvV=(window._srvV||0)+1; try{ srvRender(true); }catch(err){} } return; }
   if(k==="leave"){ if(C.rooms.some(x=>x.st==="play"&&x.teams.some(tm=>tm.some(compIsPl)))){ let ok=true; try{ ok=confirm("¿Abandonar la partida en curso?"); }catch(e){} if(!ok) return; C.rooms.forEach(x=>{ if(x.st==="play"&&x.teams.some(tm=>tm.some(compIsPl))){ x.st="wait"; x.teams=[[],[]]; } }); } C.rooms.forEach(x=>{ delete x.pj; if(x.st==="wait") x.teams.forEach(tm=>{ const q=tm.findIndex(compIsPl); if(q>=0) tm.splice(q,1); }); }); window._srvV=(window._srvV||0)+1; try{ srvRender(true); }catch(err){} return; }
   if(k==="pg"){ window._compPage=Math.max(0,(window._compPage||0)+v); window._srvV=(window._srvV||0)+1; try{ srvRender(true); }catch(err){} return; }
-  if(k==="newfast"){ compInstant(t,window._srvChat,v); window._srvV=(window._srvV||0)+1; try{ srvRender(true); }catch(err){} return; }
+  if(k==="newfast"){ if(+window._srvChat===7&&!(srvCfg(t).prix&&srvCfg(t).prix.phase==="active")){ toast("🏁 El Server 7 es exclusivo del Prix: espera a que empiece","warn"); return; } compInstant(t,window._srvChat,v); window._srvV=(window._srvV||0)+1; try{ srvRender(true); }catch(err){} return; }
   if(k==="plgo"){ const rr=C.rooms.find(x=>x.id===+b.dataset.room); if(rr&&compPlTurn(rr)){ rr.forceTgt=b.dataset.nm||null; try{ compDoTurn(rr,gameMinutes); }catch(err){ console.error("Jugar:",err); } } window._srvV=(window._srvV||0)+1; try{ srvRender(true); }catch(err){} return; }
   if(k==="toroom"){ const rr=C.rooms.find(x=>x.id===window._compOpen); if(rr&&rr.st==="done"&&rr.sv!==7&&rr.teams.some(tm=>tm.some(compIsPl))) compBackToRoom(t,rr); else window._compOpen=null; window._srvV=(window._srvV||0)+1; try{ srvRender(true); }catch(err){} return; }
   if(k==="open"){ try{ const rr=C.rooms.find(x=>x.id===v); if(rr&&rr.st==="wait"&&!rr.teams.some(tm=>tm.some(compIsPl))&&plCanEnter(rr.sv)&&!C.rooms.some(x=>x.st==="play"&&x.teams.some(tm=>tm.some(compIsPl)))){ let sd=rr.teams[0].length<=rr.teams[1].length?0:1; if(rr.teams[sd].length>=rr.mode) sd=1-sd; if(rr.teams[sd].length<rr.mode){ C.rooms.forEach(x=>{ delete x.pj; if(x.st==="wait") x.teams.forEach(tm=>{ const q=tm.findIndex(compIsPl); if(q>=0) tm.splice(q,1); }); }); rr.pj=sd; rr.teams[sd].push({k:PL_K,nm:PL_NM,gm:true,sc:0}); try{ showToast("✅ Te uniste a la sala "+rr.id,"ok"); }catch(e){} try{ compTick(t); }catch(e){ console.error(e); } } } }catch(err){ console.error("Unirse a sala:",err); } }
@@ -9737,6 +9758,15 @@ function draw(){
   var kn=$("bmjKn"); if(!kn) return;
   try{ var _r=curRoom(), _me=_r&&API().me(_r); if(_r&&_me&&st.mine){ var _pa=_me.mb.pos!=null?_me.mb.pos:50, _pb=targetPos(_r); var _nt=clamp(_pb,4,96); if(window._bmjTgtPos!==_nt){ if(window._bmjTgtPos!=null) window._bmjMoveDir=0; window._bmjTgtPos=_nt; try{ window._srvV=(window._srvV||0)+1; srvRender(true); }catch(e){} } if(_pb!==_pa) st.sg=_pb>_pa?1:-1; } else { window._bmjTgtPos=null; window._bmjMoveDir=0; } }catch(e){}
   try{ var _rr=curRoom(); if(_rr&&st.mine){ st.range=API().range(_rr,st.sg); st.deg=clamp(st.deg,st.range[0],st.range[1]); } }catch(e){}
+  /* 🧱 Guía con Pared: cuando cambia la situación (turno, posición, blanco, viento) y la Pared tapa tu ángulo, la guía busca sola el ángulo más cercano que la pasa por encima (la barra de fuerza se ajusta con ese ángulo). Después tú puedes cambiarlo a mano. */
+  try{ var _wr=curRoom();
+    if(_wr&&st.mine&&cfg.assist&&!cfg.auto&&window._cbGuide!==false){
+      var _wm=API().me(_wr), _wpa=_wm&&_wm.mb&&_wm.mb.pos!=null?_wm.mb.pos:50, _wpb=targetPos(_wr), _wwd=_wr.wind||{v:0,d:1},
+          _wk=[_wr.id,(_wr.turn&&_wr.turn.until)||0,_wpa,_wpb,_wr.beam,_wr.clima,_wwd.v,_wwd.d,(_wr.holes||[]).length,st.range[0],st.range[1]].join("|");
+      if(st.wallKey!==_wk){ st.wallKey=_wk; st.sug=API().ang(_wr,_wpb,st.deg);
+        if(st.sug&&st.sug.wall&&st.sug.moved){ st.deg=st.sug.deg; hint("🧱 Pared: la guía subió el ángulo a "+st.sug.deg+"°"); } }
+    } else { st.wallKey=null; st.sug=null; }
+  }catch(e){}
   var q=st.deg*Math.PI/180, f=st.force/100*RP, kx=st.sg*Math.cos(q)*f, ky=-Math.sin(q)*f;
   kn.setAttribute("cx",kx); kn.setAttribute("cy",ky);
   var ln=$("bmjLn"); ln.setAttribute("x2",kx); ln.setAttribute("y2",ky);
@@ -9753,7 +9783,7 @@ function draw(){
     u.style.display="block"; u.style.left="calc("+need+"% - 1px)";
     id.setAttribute("r",(need/100*RP).toFixed(1));
     var err=(st.force-need)/need;
-    hintTxt=Math.abs(st.force-need)<=Math.max(2,Math.round(need*0.04))?"✅ ¡Buena fuerza!":(err>0?"⬇ Menos fuerza":"⬆ Más fuerza"); if(API().ok===false) hintTxt="⛰️ Con este ángulo no le das: cambia el ángulo o muévete";
+    hintTxt=Math.abs(st.force-need)<=Math.max(2,Math.round(need*0.04))?"✅ ¡Buena fuerza!":(err>0?"⬇ Menos fuerza":"⬆ Más fuerza"); if(API().wall&&API().ok!==false) hintTxt="🧱 Por encima de la Pared · "+hintTxt; if(API().ok===false) hintTxt=API().wall?((st.sug&&st.sug.ok&&st.sug.deg!==st.deg)?"🧱 La Pared tapa el tiro: sube a "+st.sug.deg+"°":"🧱 La Pared tapa el tiro: sube más el ángulo o muévete"):"⛰️ Con este ángulo no le das: cambia el ángulo o muévete";
   } else { u.style.display="none"; id.setAttribute("r",0); if(r) hintTxt="🎯 Ajusta ángulo y fuerza"; }
   if(charging) hintTxt="🔋 Suelta para disparar · "+hintTxt;
   if(Date.now()>hintT) $("bmjHint").textContent=hintTxt;
@@ -9770,10 +9800,10 @@ function hudSync(){
   if(p){ var i=p.querySelector("i"); if(!i){ i=document.createElement("i"); p.insertBefore(i,p.firstChild); } i.style.animation="none"; i.style.width=st.force+"%";
     var sp=p.querySelector("span"); if(sp&&sp.textContent!==String(st.force)) sp.textContent=st.force;
     var r=curRoom(), tk=p.querySelector(".bmjIdealTick");
-    if(r&&(r.air||0)>0&&cfg.assist&&st.tgt){ if(!tk){ tk=document.createElement("s"); tk.className="bmjIdealTick"; tk.style.cssText="position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#22c55e;box-shadow:0 0 6px #22c55e;text-decoration:none"; p.appendChild(tk); } tk.style.left=API().need(r,targetPos(r),st.deg)+"%"; }
+    if(r&&cfg.assist&&window._cbGuide!==false&&st.tgt){ /* 🎯 las marcas de la barra salen con la Guía activada, con o sin aire */ if(!tk){ tk=document.createElement("s"); tk.className="bmjIdealTick"; tk.style.cssText="position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#22c55e;box-shadow:0 0 6px #22c55e;text-decoration:none"; p.appendChild(tk); } tk.style.left=API().need(r,targetPos(r),st.deg)+"%"; }
     else if(tk) tk.remove();
     var bk=p.querySelector(".bmjBungeTick");
-    if(r&&(r.air||0)>0&&cfg.assist&&st.tgt){ if(!bk){ bk=document.createElement("s"); bk.className="bmjBungeTick"; bk.style.cssText="position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#ef4444;box-shadow:0 0 6px #ef4444;text-decoration:none"; p.appendChild(bk); }
+    if(r&&cfg.assist&&window._cbGuide!==false&&st.tgt){ /* 🎯 las marcas de la barra salen con la Guía activada, con o sin aire */ if(!bk){ bk=document.createElement("s"); bk.className="bmjBungeTick"; bk.style.cssText="position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#ef4444;box-shadow:0 0 6px #ef4444;text-decoration:none"; p.appendChild(bk); }
       var _me=API().me(r), _pa=_me&&_me.mb&&_me.mb.pos!=null?_me.mb.pos:50, _pb=targetPos(r); var _ws=window._cbWsel, _k=(_ws&&{B1:1,B2:1,SS:1}[_ws.w])?_ws.w:((r.turn&&r.turn.shot&&r.turn.shot.shot)||"B1"), _sc=document.querySelector(".cbScene"), _off=({B1:26,B2:40,SS:48}[_k]||26)/Math.max(300,(_sc&&_sc.clientWidth)||700)*100; bk.style.left=API().need(r,_pb+(_pb>=_pa?-_off:_off),st.deg)+"%"; }
     else if(bk) bk.remove(); }
   var nd=document.querySelector(".bmjNeedle"); if(nd){ var q=st.deg*Math.PI/180; nd.setAttribute("x2",(32+st.sg*28*Math.cos(q)).toFixed(1)); nd.setAttribute("y2",(32-28*Math.sin(q)).toFixed(1)); }
