@@ -5163,6 +5163,10 @@ function s10Cfg(t){ const c=srvCfg(t); if(!c.clanTournament) c.clanTournament={}
 /* 🇵🇪 Prix (Server 7) con la HORA REAL DE PERÚ (UTC-5, sin horario de verano), no con el reloj del juego */
 function prixPeruTs(hm){ const O=5*3600000, now=Date.now(), day=Math.floor((now-O)/86400000)*86400000, ts=day+hm*60000+O; return ts>=now-30000?ts:ts+86400000; }
 function prixPeruFmt(ts){ try{ return new Date(ts).toLocaleTimeString('es-PE',{timeZone:'America/Lima',hour:'numeric',minute:'2-digit',hour12:true}).replace(/\s+/g,' '); }catch(e){ return ''; } }
+/* ⏱️ Cuenta regresiva en vivo del Prix (Server 7): "15d 10:16:21", se actualiza cada segundo sin redibujar */
+function prixCdFmt(ms){ ms=Math.max(0,Math.floor(ms/1000)); const d=Math.floor(ms/86400), h=Math.floor(ms%86400/3600), m=Math.floor(ms%3600/60), sc=ms%60, p=n=>(n<10?"0":"")+n; return (d>0?d+"d ":"")+p(h)+":"+p(m)+":"+p(sc); }
+function prixCdSpan(ts){ return '<span class="prixCd" data-ts="'+ts+'">'+prixCdFmt(ts-Date.now())+'</span>'; }
+setInterval(()=>{ try{ document.querySelectorAll(".prixCd").forEach(el=>{ el.textContent=prixCdFmt(+el.dataset.ts-Date.now()); }); }catch(e){} },1000);
 function prixPeruDay(ts){ try{ const d=new Date(ts).toLocaleDateString('es-PE',{timeZone:'America/Lima',weekday:'long'}); return d.charAt(0).toUpperCase()+d.slice(1); }catch(e){ return ''; } }
 function s10Clock(v){ const a=String(v||'').split(':').map(Number); return (a.length===2&&a.every(Number.isFinite)&&a[0]>=0&&a[0]<24&&a[1]>=0&&a[1]<60)?a[0]*60+a[1]:null; }
 function s10NextStart(hm){ const now=gameMinutes, day=Math.floor(now/1440), target=day*1440+hm; return target>now?target:target+1440; }
@@ -5327,11 +5331,17 @@ function prixDq(t,id){ const ev=prixCfg(t), p=ev&&ev.phase==="active"&&ev.part&&
 function prixBig(t,compact){ const ev=prixCfg(t), ph=ev?ev.phase:"none";
   const st={none:"Sin Prix programado",scheduled:"Prix programado",active:"🔥 PRIX EN CURSO",finished:"🏁 Prix finalizado"}[ph]||ph;
   let big="--:--", lab="A QUÉ HORA INICIA", sub="", left="";
-  if(ph==="scheduled"){ if(ev.startReal){ big=prixPeruFmt(ev.startReal); sub="Inicia el "+prixPeruDay(ev.startReal)+" a las "+big+" (hora de Perú 🇵🇪)"; left="⏳ Falta "+srvFmtLeft((ev.startReal-Date.now())/60000); } else { big=fmtAmPm(ev.startAt); sub="Inicia el "+fmtDayShort(ev.startAt)+" a las "+fmtAmPm(ev.startAt); left="⏳ Falta "+srvFmtLeft(ev.startAt-gameMinutes); } }
-  else if(ph==="active"){ lab="TERMINA A LAS"; if(ev.endReal){ big=prixPeruFmt(ev.endReal); sub="Termina el "+prixPeruDay(ev.endReal)+" a las "+big+" (hora de Perú 🇵🇪)"; left="⏳ Quedan "+srvFmtLeft((ev.endReal-Date.now())/60000); } else { big=fmtAmPm(ev.endAt); sub="Termina el "+fmtDayShort(ev.endAt)+" a las "+fmtAmPm(ev.endAt); left="⏳ Quedan "+srvFmtLeft(ev.endAt-gameMinutes); } }
+  if(ph==="scheduled"){ if(ev.startReal){ lab="PRIX COMENZARÁ EN"; big=prixCdSpan(ev.startReal); left="Inicia a las "+prixPeruFmt(ev.startReal); sub="Inicia el "+prixPeruDay(ev.startReal)+" a las "+prixPeruFmt(ev.startReal)+" (hora de Perú 🇵🇪)"; } else { big=fmtAmPm(ev.startAt); sub="Inicia el "+fmtDayShort(ev.startAt)+" a las "+fmtAmPm(ev.startAt); left="⏳ Falta "+srvFmtLeft(ev.startAt-gameMinutes); } }
+  else if(ph==="active"){ lab="PRIX TERMINA EN"; if(ev.endReal){ big=prixCdSpan(ev.endReal); sub="Termina el "+prixPeruDay(ev.endReal)+" a las "+prixPeruFmt(ev.endReal)+" (hora de Perú 🇵🇪)"; left="Termina a las "+prixPeruFmt(ev.endReal); } else { big=fmtAmPm(ev.endAt); sub="Termina el "+fmtDayShort(ev.endAt)+" a las "+fmtAmPm(ev.endAt); left="⏳ Quedan "+srvFmtLeft(ev.endAt-gameMinutes); } }
   else if(ph==="finished"){ lab="PRIX FINALIZADO"; }
   return '<div style="border-radius:14px;padding:12px;margin:8px 0;text-align:center;color:#fff;background:linear-gradient(135deg,#7c2d12,#d97706 55%,#facc15);box-shadow:0 2px 8px #0003"><div style="font-size:12px;font-weight:900;letter-spacing:.5px">🏁 PRIX · SERVER 7 · 1 vs 1</div><div style="font-size:11px;opacity:.95;margin:2px 0">'+st+'</div><div style="font-size:10.5px;font-weight:900;letter-spacing:1px;opacity:.9">'+lab+'</div><div style="font-size:'+(compact?32:46)+'px;font-weight:900;line-height:1.05;text-shadow:0 2px 6px #0006;font-variant-numeric:tabular-nums">'+big+'</div>'+((ph==="scheduled"||ph==="active")?'<div style="font-size:11.5px;font-weight:800">'+sub+'</div><div style="display:inline-block;margin-top:5px;font-size:12px;font-weight:900;background:#0007;border-radius:8px;padding:3px 9px">'+left+'</div>':'')+'<div style="font-size:10.5px;margin-top:6px;opacity:.95">Todos los niveles (de Pollito al más alto) · 1 vs 1 · dura 1 día<br>💥 GP al 50,000% fijo mientras dure (ningún GM lo cambia) · nadie queda fuera: entran todos<br>+1 punto por partida ganada · −1 por partida perdida (seguidas o no, es igual) <br>⏱️ Cada partida dura 30 min: gana quien recorra más distancia · no hay empates · solo el ganador recibe GP, según el nivel del rival<br>Al llegar a −10 quedas descalificado: sales del Prix, ya no puedes volver a entrar y no recibes premio<br>Para premio: mínimo 1 punto y estar dentro de las posiciones</div></div>'; }
-function prixServerHtml(t){ const ev=prixCfg(t); let h=prixBig(t,false);
+function prixWaitHtml(t){ const ev=prixCfg(t), ph=ev?ev.phase:'none';
+  const chip=x=>'<span style="display:inline-block;margin:2px;padding:3px 8px;border-radius:8px;background:#0b1d4dcc;border:1px solid #38bdf8;color:#fde047;font:800 11px system-ui">'+x+'</span>';
+  const cuando=ph==='scheduled'?'<div style="margin-top:6px;font-size:11px;font-weight:900;color:#fff;letter-spacing:.5px">PRIX COMENZARÁ EN</div>'+(ev.startReal?'<div style="font:900 30px system-ui;color:#fde047;text-shadow:0 2px 4px #000;font-variant-numeric:tabular-nums">'+prixCdSpan(ev.startReal)+'</div>':'')+'<div style="font-size:12px;color:#fff">Inicia a las '+(ev.startReal?prixPeruFmt(ev.startReal):fmtAmPm(ev.startAt))+'</div>':'';
+  return '<div style="grid-column:1/-1;border-radius:14px;padding:10px;margin:8px 0;background:#1e3a8a;text-align:center">'+chip('⚔️ 1v1')+chip('⏱️ Dura 1 día')+chip('💰 50,000% GP')+chip('👷 Todos los niveles')+chip('💀 Descalifica: -10')
+    +'<div style="margin:14px 6px;font:900 17px system-ui;color:#fde047;text-shadow:0 2px 3px #000">Gracias por participar.<br>El siguiente prix empezará pronto.'+cuando+'</div>'
+    +'<div style="text-align:left;color:#0f172a">'+pzListHtml((ev&&ev.prizes)||pzCfg(t,'prix'),'🎁 Premios')+'</div></div>'; }
+function prixServerHtml(t){ const ev=prixCfg(t), h=prixBig(t,false);
   h+=pzListHtml((ev&&ev.prizes)||pzCfg(t,"prix"),"🎁 Premios");
   if(ev&&(ev.phase==="active"||ev.phase==="finished")){ const act=ev.phase==="active", rows=prixRows(t,ev), n=act?Object.keys(ev.part||{}).length:(ev.final||[]).length; let M={}; try{ M=gpLvMap(t); }catch(e){}
     const med=i=>i===0?"🥇":i===1?"🥈":i===2?"🥉":String(i+1), lvi=r=>{ const L=GPL[M[r.id]||0]; return L?L.i:""; }, td='padding:4px 3px;border-top:1px solid #dbeafe;';
@@ -5341,8 +5351,8 @@ function prixServerHtml(t){ const ev=prixCfg(t); let h=prixBig(t,false);
      +'</tbody></table></div></div>'; }
   return h; }
 function prixCardHtml(t,s,A){ const ev=prixCfg(t), ph=ev?ev.phase:"none", n=A.cnt[7]||0;
-  const clock=ph==="scheduled"?fmtAmPm(ev.startAt):ph==="active"?fmtAmPm(ev.endAt):"--:--", lab=ph==="scheduled"?"INICIA A LAS":ph==="active"?"🔥 EN CURSO · TERMINA A LAS":ph==="finished"?"PRIX FINALIZADO":"SIN PRIX PROGRAMADO";
-  return '<div data-srv="chat" data-v="7" style="cursor:pointer;grid-column:1/-1;border-radius:12px;overflow:hidden;border:2px solid #d97706;background:linear-gradient(135deg,#7c2d12,#d97706 60%,#facc15);color:#fff;padding:10px;text-align:center;box-shadow:0 2px 6px #0002"><div style="font-size:13px;font-weight:900">🏁 Server 7 · '+srvEsc(srvName(t,s))+'</div><div style="font-size:10.5px;font-weight:900;letter-spacing:.5px;margin-top:3px;opacity:.95">'+lab+'</div><div style="font-size:34px;font-weight:900;line-height:1.05;text-shadow:0 2px 6px #0006">'+clock+'</div><div style="font-size:11px;margin:3px 0">1 vs 1 · todos los niveles · 1 día · 👷 '+n+' / '+s.cap+'</div>'+srvTimerHtml(t,s,1)+'<div style="font-size:10.5px;margin-top:4px;opacity:.9">Toca para ver premios y clasificación</div></div>'; }
+  const clock=(ph==="scheduled"&&ev.startReal)?prixCdSpan(ev.startReal):(ph==="active"&&ev.endReal)?prixCdSpan(ev.endReal):ph==="scheduled"?fmtAmPm(ev.startAt):ph==="active"?fmtAmPm(ev.endAt):"--:--", lab=ph==="scheduled"?"PRIX COMENZARÁ EN":ph==="active"?"🔥 EN CURSO · TERMINA EN":ph==="finished"?"PRIX FINALIZADO":"SIN PRIX PROGRAMADO";
+  return '<div data-srv="chat" data-v="7" style="cursor:pointer;grid-column:1/-1;border-radius:12px;overflow:hidden;border:2px solid #d97706;background:linear-gradient(135deg,#7c2d12,#d97706 60%,#facc15);color:#fff;padding:10px;text-align:center;box-shadow:0 2px 6px #0002"><div style="font-size:13px;font-weight:900">🏁 Server 7 · '+srvEsc(srvName(t,s))+'</div><div style="font-size:10.5px;font-weight:900;letter-spacing:.5px;margin-top:3px;opacity:.95">'+lab+'</div><div style="font-size:30px;font-weight:900;line-height:1.05;text-shadow:0 2px 6px #0006;font-variant-numeric:tabular-nums">'+clock+'</div><div style="font-size:11px;margin:3px 0">1 vs 1 · todos los niveles · 1 día · 👷 '+n+' / '+s.cap+'</div>'+srvTimerHtml(t,s,1)+'<div style="font-size:10.5px;margin-top:4px;opacity:.9">Toca para ver premios y clasificación</div></div>'; }
 function prixPanelHtml(t){ const ev=prixCfg(t), ph=ev?ev.phase:"none", live=ph==="scheduled"||ph==="active", bgs=prixBgList();
   const tm=window._prixTime||(ev&&ev.startLabel)||"20:00", bg=window._prixBg||(ev&&ev.bg)||(bgs[0]||{}).id||"";
   const B='border:0;border-radius:8px;padding:9px 12px;font-weight:900;color:#fff;';
@@ -6491,7 +6501,7 @@ function s7BodyHtml(t,tab){ const ev=prixCfg(t), C=compCfg(t);
   /* inicio: reloj, resumen y top 3 */
   const part=(ev&&ev.part)?Object.values(ev.part):[], dq=part.filter(p=>p.dq).length, pl=C.rooms.filter(r=>r.sv===7&&r.st==="play").length, wt=C.rooms.filter(r=>r.sv===7&&r.st==="wait").length;
   const box=(ic,n,tx)=>'<div style="flex:1;min-width:70px;text-align:center;background:#fff;border:1px solid #fde68a;border-radius:10px;padding:6px 2px"><div style="font-size:16px">'+ic+'</div><b style="font-size:15px">'+N(n)+'</b><div style="font-size:10px;color:#92400e">'+tx+'</div></div>';
-  let h=prixBig(t,false);
+  let h=(ev&&ev.phase==="active")?prixBig(t,false):prixWaitHtml(t);
   if(ev&&(ev.phase==="active"||ev.phase==="finished")){ const act=ev.phase==="active", rows=prixRows(t,ev).filter(r=>!r.dq).slice(0,3);
     h+='<div style="display:flex;gap:6px;margin-bottom:8px">'+box("👷",act?part.length-dq:(ev.final||[]).length,act?"en el Prix":"en la lista")+(act?box("🥊",pl,"jugando")+box("⏳",wt,"esperando")+box("🚫",dq,"descalificados"):'')+'</div>';
     h+='<div style="border:2px solid #d97706;border-radius:12px;padding:8px;background:#fffbeb;margin-bottom:8px"><b>🏆 Top 3</b>'+(rows.length?rows.map((r,i)=>'<div style="display:flex;gap:6px;font-size:13px;padding:4px 0;border-top:1px solid #fde68a"><b style="min-width:24px">'+["🥇","🥈","🥉"][i]+'</b><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+srvEsc(r.nm)+'</span><b>'+r.p+' pts</b></div>').join(''):'<div style="font-size:12px;color:#64748b;padding:6px 0">Aún no hay puntos.</div>')+'<div style="font-size:11px;color:#92400e;margin-top:4px">Mira la pestaña 📊 Posiciones para ver la tabla completa.</div></div>'; }
@@ -8070,6 +8080,9 @@ window.glPlXUse=id=>{ try{ const g=GL.find(x=>x.id===id&&x.x>1&&has(x.id)); if(!
   const q=(ST.xq&&typeof ST.xq[id]==="number")?ST.xq[id]:null; if(q!==null&&q<=0) return false; /* sin items no se puede usar (si no hay cantidad registrada es un ítem anterior: sigue como antes) */
   if(q!==null) ST.xq[id]=q-1;
   ST.xs[k]={s:now,u:now+Math.max(1,+g.xh||1)*3600000}; persist(); try{ ivRepaint(); }catch(e){} return true; }catch(e){ return false; } };
+/* 🧪 Pociones (Ex-Item permanente): salen en el panel lateral con su mensaje al pasar el mouse; «Activar» las equipa y «Quitar» las desequipa */
+window.glPlPotInfo=()=>{ try{ return GL.filter(g=>slotOfG(g)==="ex"&&!(g.x>1)&&/poci[oó]n/i.test(String(g.n||"")+" "+String(g.id||""))&&has(g.id)).map(g=>({id:g.id,n:g.n,ico:g.sp?spr(g,Math.min(1.2,38/(g.sp.h||38)),false):'<span style="font-size:28px">'+(g.ico||"🧪")+'</span>',on:!!isEqG(g),gp:g.gp||0,gd:g.gd||0,cap:g.cap||0})); }catch(e){ return []; } };
+window.glPlPotToggle=id=>{ try{ const g=GL.find(x=>x.id===id); if(!g||!has(id)) return false; if(isEqG(g)) unEqG(g); else setEqG(g); persist(); try{ ivRepaint(); }catch(e){} return true; }catch(e){ return false; } };
 window.glPlXLeft=()=>{ try{ return window.glPlXInfo().filter(x=>x.on).map(x=>({n:x.n,x:x.x,min:Math.ceil(x.left/60000)})); }catch(e){ return []; } };
 const icoOf=g=>g.sp?' '+spr(g,(g.part||g.custom)?.35:.4,false):' <span class="gl-nm'+(g.rb?" gl-rb":"")+'"'+(g.fx?' style="filter:'+g.fx+'"':"")+'>'+g.ico+'</span>';
 window.glDrvStats=d=>{ const A=dAll(d); if(!A.length) return null; const o={}, CP=70+Math.min(5,A.reduce((a,g)=>a+(g.cap||0),0)); A.forEach(g=>P8.forEach(x=>{ o[x[0]]=Math.min(CP,(o[x[0]]||0)+((g.st&&g.st[x[0]])||0)); })); return o; }; /* 🔒 tope 70 por atributo */
@@ -10625,19 +10638,36 @@ html.cbNoBg .cbCam svg polygon{display:none}
 }catch(e){ console.warn("svDlgFit:",e); } })();
 </script>
 <script>
-/* ⏱️ Anillo de tiempo de Lucky egg / Nyxberry: se vacía con el tiempo y muestra lo que falta (h:mm:ss) */
+/* ⏱️ Panel lateral de Ex-Items: Lucky egg / Nyxberry (con cronómetro, cantidad y «Activar») y pociones; al pasar el mouse sale el mensaje con el detalle */
 (function(){ try{
-  const css=document.createElement('style'); css.textContent='#exHud{position:fixed;left:6px;top:96px;z-index:99990;display:flex;flex-direction:column;gap:6px;pointer-events:none}.exRg{width:62px;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 1px 3px #0008)}.exRg .rg{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative}.exRg .in{width:44px;height:44px;border-radius:50%;background:#fffffff2;display:flex;align-items:center;justify-content:center;overflow:hidden}.exRg .in>*{max-width:40px;max-height:40px;transform-origin:center}.exRg .x{position:absolute;right:-4px;bottom:-2px;background:#ef4444;color:#fff;font:900 10px/1 system-ui;border-radius:8px;padding:2px 4px;border:1px solid #fff}.exRg .t{margin-top:2px;font:800 11px/1 system-ui;color:#fff;background:#000a;border-radius:6px;padding:2px 5px}';
+  const css=document.createElement('style'); css.textContent='#exHud{position:fixed;left:6px;top:96px;z-index:99990;display:flex;flex-direction:column;gap:6px;pointer-events:none}.exRg{width:62px;display:flex;flex-direction:column;align-items:center;filter:drop-shadow(0 1px 3px #0008);pointer-events:auto}.exRg .rg{width:54px;height:54px;border-radius:50%;display:flex;align-items:center;justify-content:center;position:relative;cursor:help}.exRg .in{width:44px;height:44px;border-radius:50%;background:#fffffff2;display:flex;align-items:center;justify-content:center;overflow:hidden}.exRg .in>*{max-width:40px;max-height:40px;transform-origin:center}.exRg .x{position:absolute;right:-4px;bottom:-2px;background:#ef4444;color:#fff;font:900 10px/1 system-ui;border-radius:8px;padding:2px 4px;border:1px solid #fff}.exRg .t{margin-top:2px;font:800 11px/1 system-ui;color:#fff;background:#000a;border-radius:6px;padding:2px 5px}.exRg .bt{margin-top:2px;font:900 11px/1 system-ui;color:#1f2937;background:#fffffff0;border-radius:9px;padding:3px 7px;cursor:pointer;user-select:none}.exRg .bt.off{opacity:.55;cursor:default}#exTip{position:fixed;z-index:99995;display:none;pointer-events:none;min-width:190px;max-width:260px;background:#26272cf2;color:#fff;border:1px solid #d4a72c;border-radius:10px;padding:9px 12px;font:600 12px/1.45 system-ui;box-shadow:0 4px 14px #000a}#exTip .h{font:900 15px/1.2 system-ui;color:#fde047}#exTip .s{font:900 12px/1.4 system-ui;color:#86efac;margin-bottom:3px}#exTip hr{border:0;border-top:1px solid #ffffff44;margin:5px 0}';
   document.head.appendChild(css);
   const box=document.createElement('div'); box.id='exHud'; document.body.appendChild(box);
+  const tip=document.createElement('div'); tip.id='exTip'; document.body.appendChild(tip);
   const fmt=ms=>{ const t=Math.max(0,Math.ceil(ms/1000)), h=(t/3600)|0, m=((t%3600)/60)|0, s=t%60; return h?h+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0'):m+':'+String(s).padStart(2,'0'); };
-  let sig='';
+  const esc=v=>String(v==null?'':v).replace(/[<>&"]/g,'');
+  /* lista unificada: consumibles ×2/×3 + pociones */
+  const items=()=>{ const o=[]; (window.glPlXInfo?window.glPlXInfo():[]).forEach(x=>o.push({k:'x',id:x.id,n:x.n,ico:x.ico,on:x.on,left:x.left,tot:x.tot,next:x.next,q:x.q,x:x.x})); (window.glPlPotInfo?window.glPlPotInfo():[]).forEach(x=>o.push({k:'p',id:x.id,n:x.n,ico:x.ico,on:x.on,gp:x.gp,gd:x.gd,cap:x.cap})); return o; };
+  const tipHtml=it=>{ let l='';
+    if(it.k==='p'){ if(it.cap) l+='<div>Tope de atributos: +'+it.cap+'</div>'; if(it.gp) l+='<div>GP adicional: +'+it.gp+'%</div>'; if(it.gd) l+='<div>Gold adicional: +'+it.gd+'%</div>'; l+='<hr><div>Tiempo: Permanente</div><div>Disponibles: 1</div>'; }
+    else { l+='<div>GP: ×'+it.x+' mientras dure</div><hr><div>Tiempo: '+(it.on?'Quedan '+fmt(it.left):(it.next>0?'Se recarga en '+fmt(it.next):'Sin activar'))+'</div>'+(typeof it.q==='number'?'<div>Disponibles: '+it.q+'</div>':''); }
+    return '<div class="h">'+esc(it.n)+'</div><div class="s">'+(it.on?'ACTIVO':'INACTIVO')+'</div><hr>'+l; };
+  let sig='', cur=[], hov=null;
+  const showTip=(el,it)=>{ tip.innerHTML=tipHtml(it); tip.style.display='block'; const r=el.getBoundingClientRect(), w=tip.offsetWidth, h=tip.offsetHeight; let x=r.right+8, y=r.top; if(x+w>innerWidth-4) x=Math.max(4,r.left-w-8); if(y+h>innerHeight-4) y=Math.max(4,innerHeight-h-4); tip.style.left=x+'px'; tip.style.top=y+'px'; };
+  const hideTip=()=>{ hov=null; tip.style.display='none'; };
+  box.addEventListener('mouseover',e=>{ const rg=e.target.closest&&e.target.closest('.rg'); if(!rg) return; const el=rg.parentNode, it=cur.find(z=>z.id===el.dataset.id); if(it){ hov=it.id; showTip(rg,it); } });
+  box.addEventListener('mouseout',e=>{ const rg=e.target.closest&&e.target.closest('.rg'); if(rg&&!(e.relatedTarget&&rg.contains(e.relatedTarget))) hideTip(); });
+  box.addEventListener('click',e=>{ const bt=e.target.closest&&e.target.closest('.bt'), rg=e.target.closest&&e.target.closest('.rg');
+    if(bt){ if(bt.classList.contains('off')) return; const id=bt.parentNode.dataset.id, it=cur.find(z=>z.id===id); if(!it) return; try{ if(it.k==='x') window.glPlXUse&&window.glPlXUse(id); else window.glPlPotToggle&&window.glPlPotToggle(id); }catch(x){} sig=''; return; }
+    if(rg){ const el=rg.parentNode, it=cur.find(z=>z.id===el.dataset.id); if(!it) return; if(hov===it.id) hideTip(); else { hov=it.id; showTip(rg,it); } } }); /* en el celular: tocar el ícono muestra/oculta el mensaje */
   setInterval(()=>{ try{
-    const A=(window.glPlXInfo?window.glPlXInfo():[]).filter(x=>x.on);
-    const k=A.map(x=>x.id).join('|');
-    if(k!==sig){ sig=k; box.innerHTML=A.map(x=>'<div class="exRg" data-id="'+x.id+'"><div class="rg"><div class="in">'+x.ico+'</div><span class="x">×'+x.x+'</span></div><div class="t"></div></div>').join(''); }
-    A.forEach(x=>{ const el=box.querySelector('[data-id="'+x.id+'"]'); if(!el) return; const p=Math.max(0,Math.min(100,x.left/x.tot*100)), c=x.x>=3?'#a855f7':'#facc15';
-      el.querySelector('.rg').style.background='conic-gradient('+c+' '+p+'%,#9ca3af66 0)'; el.querySelector('.t').textContent=fmt(x.left); });
+    cur=items();
+    const k=cur.map(x=>x.id+':'+(x.on?1:0)+':'+(x.q==null?'-':x.q)+':'+(x.k==='x'&&!x.on&&x.next>0?1:0)).join('|');
+    if(k!==sig){ sig=k; box.innerHTML=cur.map(x=>{ const bad=x.k==='x'?(typeof x.q==='number'?'×'+x.q:'×'+x.x):''; const cd=x.k==='x'&&!x.on&&x.next>0, can=x.k==='x'?(!x.on&&!cd&&(x.q==null||x.q>0)):true;
+        const foot=(x.k==='x'&&x.on)?'<div class="t"></div>':'<div class="bt'+(can?'':' off')+'">'+(x.k==='p'?(x.on?'Quitar':'Activar'):(cd?'⏳ '+fmt(x.next):'Activar'))+'</div>';
+        return '<div class="exRg" data-id="'+esc(x.id)+'"><div class="rg"><div class="in">'+x.ico+'</div>'+(bad?'<span class="x">'+bad+'</span>':'')+'</div>'+foot+'</div>'; }).join(''); if(hov&&!cur.some(z=>z.id===hov)) hideTip(); }
+    cur.forEach(x=>{ const el=box.querySelector('[data-id="'+x.id+'"]'); if(!el) return; const rg=el.querySelector('.rg'); if(x.k==='x'){ const p=x.on?Math.max(0,Math.min(100,x.left/x.tot*100)):0, c=x.x>=3?'#a855f7':'#facc15'; rg.style.background=x.on?'conic-gradient('+c+' '+p+'%,#9ca3af66 0)':'#9ca3af88'; const t=el.querySelector('.t'); if(t) t.textContent=fmt(x.left); } else { rg.style.background=x.on?'#facc15':'#9ca3af88'; } });
+    if(hov){ const it=cur.find(z=>z.id===hov), el=box.querySelector('[data-id="'+hov+'"] .rg'); if(it&&el) tip.innerHTML=tipHtml(it); }
   }catch(e){} },500);
 }catch(e){} })();
 </script>
