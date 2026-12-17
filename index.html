@@ -8998,11 +8998,35 @@ function ivDlg(title,body,onOk,cancel){ const o=document.createElement("div"); o
   document.body.appendChild(o); }
 function ivSent(g){ const pic=g.sp?spr(g,Math.min(1.8,64/g.sp.h),false):'<span style="font-size:38px">'+(g.ico||"🎁")+'</span>';
   ivDlg("Regalo Enviado",'<div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div>Regalo enviado<br><b style="color:#b45309">'+ivEsc(g.n)+' ['+(SN[SLOT(g)]||"item")+']</b></div>'+pic+'</div>'); }
+let ivNameOk=false;
+/* 🎁 Ventana «Enviar Regalo»: escribes el nombre (Username) y un mensaje; si el nombre no existe avisa «Ese jugador no existe» */
+function ivAskGift(b){ const bz=b.dataset.bz, t=b.dataset.t;
+  document.querySelectorAll(".ivAskOv").forEach(x=>x.remove());
+  const o=document.createElement("div"); o.className="glPopOv ivAskOv"; o.style.cssText="position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:10px";
+  const bt="border:2px solid #222;border-radius:6px;padding:8px 26px;font:900 16px system-ui;color:#fff;cursor:pointer;", tx="text-shadow:-1px 0 #000,1px 0 #000,0 -1px #000,0 1px #000;color:#fff;margin-bottom:3px;",
+    ip="width:100%;box-sizing:border-box;height:34px;border:2px solid #1b1340;border-radius:3px;background:#5b3fa0;color:#fff;-webkit-text-fill-color:#fff;font:800 15px system-ui;padding:0 8px;outline:none;";
+  o.innerHTML='<div style="width:min(380px,96vw);border:3px solid #1b2a63;border-radius:6px;background:#aebfd6;box-shadow:0 6px 24px #000a;font:800 14px system-ui,sans-serif;overflow:hidden"><div style="padding:9px 14px;background:linear-gradient(90deg,#c9c21a,#3b6b4a 70%,#1e3a5f);font:900 21px system-ui;color:#fff;text-shadow:-1px -1px 0 #000,1px 1px 0 #000">Enviar Regalo</div>'
+   +'<div style="padding:12px 16px 4px"><div style="'+tx+'">Username:</div><input id="ivAskNm" type="text" maxlength="30" autocomplete="off" autocapitalize="off" spellcheck="false" style="'+ip+'"><div id="ivAskEr" style="min-height:18px;margin:3px 0 6px;color:#b91c1c;font:900 13px system-ui"></div>'
+   +'<div style="'+tx+'">Mensaje:</div><input id="ivAskMs" type="text" maxlength="60" autocomplete="off" style="'+ip+'"></div>'
+   +'<div style="display:flex;justify-content:space-between;padding:10px 14px 14px"><button type="button" data-n style="'+bt+'background:#e8431f">CANCEL</button><button type="button" data-y style="'+bt+'background:#3fae1c">OK</button></div></div>';
+  const nm=o.querySelector("#ivAskNm"), ms=o.querySelector("#ivAskMs"), er=o.querySelector("#ivAskEr");
+  const go=()=>{ const raw=nm.value.trim();
+    if(!raw){ er.textContent="Escribe el nombre del jugador"; nm.focus(); return; }
+    const q=raw.toLowerCase(); let me=""; try{ me=String(PL_NM||"").trim().toLowerCase(); }catch(e){}
+    const f=drvList().find(x=>String(x.nm||"").trim().toLowerCase()===q);
+    if(!f){ er.textContent="Ese jugador no existe"; try{ tst("❌ Ese jugador no existe","warn"); }catch(e){} nm.focus(); nm.select(); return; }
+    if(me&&q===me){ er.textContent="No puedes regalarte a ti mismo"; nm.focus(); nm.select(); return; }
+    o.remove(); ivGiftTo=f.id; ivGiftMsg=ms.value.trim(); ivNameOk=true; try{ ivBz({dataset:{bz:bz,t:t}}); }finally{ ivNameOk=false; } };
+  o.addEventListener("click",e=>{ e.stopPropagation(); if(e.target.closest("[data-n]")) o.remove(); else if(e.target.closest("[data-y]")) go(); });
+  nm.addEventListener("input",()=>{ er.textContent=""; });
+  nm.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); ms.focus(); } });
+  ms.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); go(); } });
+  document.body.appendChild(o); setTimeout(()=>{ try{ nm.focus(); }catch(e){} },50); }
 function ivBuyHtml(){ const g=ivBuy&&GL.find(x=>x.id===ivBuy); if(!g) return "";
   const pm=perm(g.id), own=has(g.id), drs=drvList(), arm=(ivArmK&&Date.now()-ivArmT<3500)?ivArmK:null, tg=g.tp&&g.tg||{};
   const nm=String(g.n).replace(/[<>&]/g,"");
   const gift='<button type="button" class="iv-gf'+(ivGift?" on":"")+'" data-bz="gift"><span>Enviar Regalo</span><i class="sp sp-gift"></i></button>'
-    +(ivGift?(drs.length?'<select id="ivGiftTo"><option value="">— elige un chófer —</option>'+drs.map(d=>'<option value="'+d.id+'"'+(String(d.id)===String(ivGiftTo)?" selected":"")+'>'+String(d.nm).replace(/[<>&"]/g,"")+'</option>').join("")+'</select><input id="ivGiftMsg" type="text" maxlength="60" placeholder="Mensaje (opcional)" value="'+ivEsc(ivGiftMsg)+'">':'<small>No tienes choferes</small>'):"");
+    +(ivGift?'<small>Toca el plazo y escribe el nombre del jugador</small>':"");
   const pic=g.sp?spr(g,Math.min(1.8,64/g.sp.h),false):'<span style="font-size:38px">'+(g.ico||"")+'</span>';
   const chips=P8.filter(x=>g.st&&g.st[x[0]]).map(x=>'<span>'+ivIco(x[0],11)+ivPad(g.st[x[0]])+'</span>').join("")+(g.gp?'<span>'+(g.part==="ex"?'+'+g.gp+'% GP':'GP+'+g.gp)+'</span>':'');
   const cols=["w","m","p"];
@@ -9012,7 +9036,7 @@ function ivBuyHtml(){ const g=ivBuy&&GL.find(x=>x.id===ivBuy); if(!g) return "";
   const rg='<div class="k kg"><i class="sp sp-coinG"></i>Gold</div>'+cols.map(t=>{ const a=arm===g.id+":"+t+":G"+(ivGift?":g":""), pg=(g.tg||{})[t]; return '<div class="c"><button type="button" class="iv-pc g'+(a?" arm":"")+'"'+(pg?'':' disabled')+' data-bz="gold" data-t="'+t+'">'+(a?"¿Confirmar?":(pg?N(pg):"—"))+'</button></div>'; }).join("");
   const xq=(ST.xq&&typeof ST.xq[g.id]==="number")?ST.xq[g.id]:0;
   const toD=ivGift?drs.find(d=>String(d.id)===String(ivGiftTo)):null;
-  const info=ivGift?(toD?'Click para ENVIAR · Regalando a <b style="color:#15803d">'+ivEsc(toD.nm)+'</b>':"🎁 Elige a quién regalar"):(xI?"🥚 Tienes "+N(xq)+" item(s) · 💎 "+N(gems())+" Cash":own?(pm?"♾️ Ya es eterno":"⏳ Te quedan "+leftTxt(ST.own[g.id]-Date.now())):"💎 Tienes "+N(gems())+" Cash \u00b7 "+N(goldBal())+" Gold");
+  const info=ivGift?(toD?'Click para ENVIAR · Regalando a <b style="color:#15803d">'+ivEsc(toD.nm)+'</b>':"🎁 Toca el plazo y escribe el nombre del jugador"):(xI?"🥚 Tienes "+N(xq)+" item(s) · 💎 "+N(gems())+" Cash":own?(pm?"♾️ Ya es eterno":"⏳ Te quedan "+leftTxt(ST.own[g.id]-Date.now())):"💎 Tienes "+N(gems())+" Cash \u00b7 "+N(goldBal())+" Gold");
   return '<div class="iv-bw"><div class="iv-bwd"><div class="iv-bh">BUY AVATAR</div><div class="iv-bb"><div class="iv-bl">'+gift+'<div class="iv-nc">¿Necesitas más cash?<br><button type="button" data-bz="charge"><i class="sp sp-charge"></i></button></div></div>'
    +'<div class="iv-br"><div class="iv-bn">'+SIC(slotOfG(g))+nm+'</div><div class="iv-bpv'+puA(g)+'"'+((g.bg||(window.ivBgImg&&window.ivBgImg(g)))?' style="background:'+(window.ivBgCss?window.ivBgCss(g):g.bg)+'"':'')+'>'+pic+'<div class="iv-ca">'+chips+'</div></div></div></div>'
    +'<div class="iv-tbl">'+hdr+rc+rg+'</div><div class="iv-bf"><span class="iv-bi">'+info+'</span><button type="button" data-bz="cancel"><i class="sp sp-cancel"></i></button></div></div></div>'; }
@@ -9021,7 +9045,7 @@ function ivBz(b){ const k=b.dataset.bz, g=ivBuy&&GL.find(x=>x.id===ivBuy); if(!g
   if(k==="gift"){ ivGift=!ivGift; ivGiftTo=""; ivGiftMsg=""; ivArmK=null; ivRepaint(); return; }
   if(k==="charge"){ try{ window.rcOpen(); }catch(x){} return; }
   const isG=(k==="gold"); if(k!=="pay"&&!isG) return; if(g.vip){ vipMsg(g); return; } const t=b.dataset.t; if(!PRICE_OK(t)) return; const price=isG?(g.tg||{})[t]:g.tp[t]; let d=null; if(!price){ tst("Ese plazo no está a la venta","warn"); return; }
-  if(ivGift){ d=drvList().find(x=>String(x.id)===String(ivGiftTo)); if(!d){ tst("🎁 Elige primero a quién se lo regalas","warn"); return; } }
+  if(ivGift){ if(!ivGiftOk&&!ivNameOk){ ivAskGift(b); return; } d=drvList().find(x=>String(x.id)===String(ivGiftTo)); if(!d){ tst("❌ Ese jugador no existe","warn"); return; } }
   else if(!(g.x>1)&&perm(g.id)){ tst("♾️ "+g.n+" ya es eterno","warn"); return; }
   const key=g.id+":"+t+(isG?":G":"")+(ivGift?":g":"");
   const msg=ivGiftMsg.trim();
