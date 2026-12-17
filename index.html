@@ -3748,6 +3748,7 @@ function mhSaveQueued(){ // nunca dos escrituras a la vez; si piden otra mientra
   return _mhSaving;
 }
 async function saveToCloud(){
+  const w=(window._cbFlyUntil||0)-Date.now(); if(w>0&&!document.hidden) await new Promise(ok=>setTimeout(ok,Math.min(w,6000))); /* 💾 guarda después del disparo para no trabar la bala */
   const res = await mhSaveQueued();
   try{ window._mhLastSave = { ok:!!(res&&res.ok), reason:(res&&res.reason)||"", t:Date.now() }; }catch(e){}
   updateSaveChip(res);
@@ -5908,7 +5909,7 @@ function cbFireSnd(big){ cbNoiseSnd(0.18+big*0.06,0.35,2600,500); cbTone('triang
 function cbWhistle(fl,big){ cbTone('sine',1500-big*250,420,Math.max(0.5,fl*0.9),0.06,0.05); }
 function cbBoomSnd(big,pw){ const d=0.45+big*0.3+pw*0.15; cbNoiseSnd(d,0.55,3200-big*600,120); cbTone('sine',130-big*25,28,d,0.7); if(big>=1) cbTone('square',90,30,d*0.6,0.12,0.03); }
 window.cbSndCharge=function(f){ try{ if(!cbSndOk()) return; const n=performance.now(); if(n-cbChT<90) return; cbChT=n; cbTone('sawtooth',160+f*7,180+f*8,0.1,0.05); }catch(e){} };
-function cbSfx(lt,walkT,el,shots,big,pw){ try{ if(cbSfxAt===lt.at||!cbSndOk()) return; cbSfxAt=lt.at; const fl=cbFl(lt);
+function cbSfx(lt,walkT,el,shots,big,pw){ if(lt&&lt.at) window._cbFlyUntil=lt.at+(walkT+cbFl(lt)+1.1)*1000; try{ if(cbSfxAt===lt.at||!cbSndOk()) return; cbSfxAt=lt.at; const fl=cbFl(lt);
   shots.forEach(function(d){ const t0=(walkT+d-el)*1000, t1=(walkT+d+fl-el)*1000;
     if(t0>-200) setTimeout(function(){ cbFireSnd(big); cbWhistle(fl,big); },Math.max(0,t0));
     if(t1>-200) setTimeout(function(){ cbBoomSnd(big,pw); },Math.max(0,t1)); }); }catch(e){} }
@@ -6772,7 +6773,7 @@ function srvTopOf(h){ const a=h.indexOf('<div id="srvChatTop">'), b=h.indexOf('<
 /* 🧱 "Molde" de la pantalla (todo menos el contenido que cambia). Si cambia (resultado → sala, sala → partida), se redibuja completa y se activa la pantalla completa; antes se metía la sala dentro del resultado y se veía rota unos segundos */
 function srvShellOf(h){ const a=h.indexOf('<div id="srvChatTop">'), b=h.indexOf('</div><!--SRVFORM-->'); if(!(a>=0&&b>a)) return ''; const f=h.slice(b).match(/<div id="srvChatForm"[^>]*>/); return h.slice(0,a)+'|'+(f?f[0]:''); }
 window.srvRender=srvRender;
-function srvRender0(force){ const md=$("srvModal"), bd=$("srvBody"); if(!md||!bd||!md.classList.contains("show")) return; const h=srvHtml();
+function srvRender0(force){ const md=$("srvModal"), bd=$("srvBody"); if(!md||!bd||!md.classList.contains("show")) return; if(!force&&Date.now()<(window._cbFlyUntil||0)&&bd.querySelector(".cbScene")) return; /* 🚀 no redibujar mientras vuela la bala */ const h=srvHtml();
   /* 💬 Con el chat abierto solo se actualizan los mensajes: el selector de chofer y la caja de texto no se tocan (antes se reiniciaban y no se podía elegir ni escribir) */
   const shell=srvShellOf(h);
   if(!force&&window._srvChat&&$("srvChatForm")&&$("srvChatTop")&&window._srvLay===(h.indexOf('data-lb="1"')>=0)&&window._srvShell===shell){ const top=srvTopOf(h); if(top!==null){ if(window._srvTopLast!==top){ const lg=$("srvChatLog"), keep=lg?lg.scrollTop:0, atEnd=lg?(lg.scrollHeight-lg.scrollTop-lg.clientHeight<40):true; window._srvTopLast=top; $("srvChatTop").innerHTML=top; const lg2=$("srvChatLog"); if(lg2) lg2.scrollTop=atEnd?lg2.scrollHeight:keep; } window._srvLast=h; return; } }
@@ -10019,7 +10020,7 @@ function tsBar(){ var p=document.querySelector(".cbPow"); if(!p) return; var i=p
 function tsSet(e){ var q=tsPos(e); if(!q) return; ts.off=q.off; st.force=clamp(Math.round(q.f*100),1,100); st.touched=true;
   tsBar(); /* ⚡ la barra se mueve al instante con el dedo; lo pesado (guía, trayectoria) se dibuja después, 1 vez por cuadro */
   try{ window.cbSndCharge&&window.cbSndCharge(st.force); }catch(x){} if(!tsRaf) tsRaf=requestAnimationFrame(function(){ tsRaf=0; draw(); }); }
-function tsEnd(go){ if(!ts) return; var d=ts; ts=null; if(!go) return; if(d.off>90){ hint("↩ Disparo cancelado"); return; } tsPend=true; if(tsRaf){ cancelAnimationFrame(tsRaf); tsRaf=0; } tsBar(); draw(); setTimeout(function(){ tsPend=false; fire(); },180); /* 🎯 la barra queda marcada un instante y luego dispara */ }
+function tsEnd(go){ if(!ts) return; var d=ts; ts=null; if(!go) return; if(d.off>90){ hint("↩ Disparo cancelado"); return; } tsPend=true; if(tsRaf){ cancelAnimationFrame(tsRaf); tsRaf=0; } tsBar(); try{ fire(); }finally{ tsPend=false; } /* ⚡ dispara al soltar, sin espera */ /* 🎯 la barra queda marcada un instante y luego dispara */ }
 document.addEventListener("pointerdown",function(e){
   if(e.button!==0||ts||tsPend||md||charging||cfg.auto||!(e.target&&e.target.closest&&e.target.closest(".cbPow"))||!canAim()) return;
   e.preventDefault(); e.stopPropagation(); ts={id:e.pointerId,off:0}; tsSet(e); },true);
