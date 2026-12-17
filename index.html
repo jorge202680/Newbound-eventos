@@ -875,6 +875,7 @@ const GAME_VERSION = "0.1.39"; window.GAME_VERSION = GAME_VERSION;
     <div class="stat"><b id="money">S/ 300</b><span>CAJA</span></div>
     <div class="stat priority-low"><b id="coinCount">0</b><span>🪙 MONEDAS</span></div>
     <div class="stat priority-low"><b id="gemCount">0</b><span>💎 DIAMANTES</span></div>
+    <button class="stat" id="mobBtn" style="cursor:pointer;background:#2a1a0c;border-color:#7c3a0e" title="Ver y editar los móviles"><b style="font-size:13px">🚜</b><span>MÓVILES</span></button>
     <button class="stat" id="logoutBtn" style="cursor:pointer;background:#2a1418;border-color:#4a2226"><b style="font-size:13px">⏏️</b><span>SALIR</span></button>
   </div>
 </header>
@@ -917,6 +918,11 @@ const GAME_VERSION = "0.1.39"; window.GAME_VERSION = GAME_VERSION;
   <section class="modal" id="invModal">
     <div class="modal-head" style="background:linear-gradient(135deg,#0f172a,#1e3a8a 60%,#38bdf8);color:#fff"><div><b>🎒 Inventario · My Avatar</b><br><small style="color:#dbeafe">Lo que compras se guarda aquí. Toca una pieza para equiparla: los atributos cambian al instante.</small></div><button class="close" id="invClose">✕</button></div>
     <div class="modal-body" id="invBody"></div>
+  </section>
+
+  <section class="modal" id="mobModal" style="width:min(520px,calc(100vw - 24px))">
+    <div class="modal-head" style="background:linear-gradient(135deg,#0f172a,#ea580c);color:#fff"><div><b>🚜 Móviles · Editar</b><br><small style="color:#ffedd5">Elige un móvil y edítalo: nombre, vida, categoría, tipo de arma y 📖 guía.</small></div><button class="close" id="mobClose">✕</button></div>
+    <div class="modal-body" id="mobBody"></div>
   </section>
   
   
@@ -7087,7 +7093,7 @@ window.dfcOpen=()=>{ try{
  function back(){ const C=compCfg(T()), r=cur(); if(r&&r.st==='wait'){ if(r.own) C.rooms.splice(C.rooms.indexOf(r),1); else { delete r.pj; r.teams.forEach(tm=>{ const q=tm.findIndex(compIsPl); if(q>=0) tm.splice(q,1); }); } } window._compOpen=null; close(); redraw(); }
  function swap(){ const r=cur(); if(!r||r.st!=='wait'||(r.opt&&r.opt.boss)) return; const i=r.teams[0].some(compIsPl)?0:r.teams[1].some(compIsPl)?1:-1; if(i<0) return; if(r.teams[1-i].length>=r.mode){ say('El otro equipo está lleno','warn'); return; } r.teams[1-i].push(r.teams[i].splice(r.teams[i].findIndex(compIsPl),1)[0]); if(!r.own) r.pj=1-i; redraw(); }
  function mobDlg(){ const st=plSt(), L=(window.MOBS||[]).filter(x=>x.st);
-  ov('<h3>MÓVIL · 💎 '+num(company.gems)+'</h3><div class="rmBd"><div class="rmMobs">'+L.map(x=>{ const p=window.mobPrice(x), own=!!st.mobOwn[x.id]||(!(p.d>0)&&!(p.g>0)); return '<button type="button" class="rmMob'+(st.mob===x.id?' on':'')+'" data-rm="mobpick" data-id="'+x.id+'">'+window.mobSvg(x.id,42)+'<span>'+srvEsc(x.n)+'</span>'+(own?'':'<small>'+(p.d>0?'💎 '+num(p.d):'Solo oro')+'</small>')+'</button>'; }).join('')+'</div></div>'+foot(''),true); }
+  ov('<h3>MÓVIL · 💎 '+num(company.gems)+'</h3><div class="rmBd"><div class="rmMobs">'+L.map(x=>{ const p=window.mobPrice(x), own=!!st.mobOwn[x.id]||(!(p.d>0)&&!(p.g>0)); return '<button type="button" class="rmMob'+(st.mob===x.id?' on':'')+'" data-rm="mobpick" data-id="'+x.id+'">'+window.mobSvg(x.id,42)+'<span>'+srvEsc(x.n)+'</span>'+(own?'':'<small>'+(p.d>0?'💎 '+num(p.d):'Solo oro')+'</small>')+'</button>'; }).join('')+'</div><button type="button" data-rm="mobedit" style="width:100%;margin-top:8px;border:0;border-radius:9px;padding:10px;background:#ea580c;color:#fff;font-weight:900;font-size:13px">✏️ Editar móviles (guía, nombre, tipo)</button></div>'+foot(''),true); }
  function mobPick(id){ const st=plSt(), x=(window.MOBS||[]).find(q=>q.id===id); if(!x) return; const p=window.mobPrice(x), own=!!st.mobOwn[id]||(!(p.d>0)&&!(p.g>0));
   if(!own){ if(!(p.d>0)){ say('Ese móvil solo se consigue con oro','warn'); return; } if((company.gems||0)<p.d){ say('💎 Te faltan '+num(p.d-(company.gems||0))+' diamantes','warn'); return; } if(!confirm('¿Comprar '+x.n+' por '+num(p.d)+' 💎?')) return; company.gems-=p.d; st.mobOwn[id]=1; try{ document.getElementById('gemCount').textContent=num(company.gems); }catch(e){} }
   st.mob=id; save(); close(); say('🚜 Equipado: '+x.n); redraw(); }
@@ -7247,7 +7253,7 @@ window.dbRoomView=function(t,r){ try{ bossSeat(r); if(!document.getElementById("
    else if(a==='clrit'){ window._rmSel=[]; redraw(); }
    else if(a==='star'){ if(window.dfcOpen) window.dfcOpen(); }
    else if(a==='rtab'){ window._rmTab=el.dataset.t; redraw(); }
-   else if(a==='unitem'){ (window._rmSel=window._rmSel||[]).splice(+el.dataset.i,1); redraw(); } else if(a==='item'){ const L=window._rmSel=window._rmSel||[]; if(L.length>=3){ say('Máximo 3 items','warn'); return; } const bad=itemOk(el.dataset.n,cur()); if(bad){ say('🔒 '+bad,'warn'); return; } L.push(el.dataset.n); redraw(); } else if(a==='mob') mobDlg(); else if(a==='mobpick') mobPick(el.dataset.id); else if(a==='info') infoDlg(); else if(a==='pinfo') pinfoDlg(el.dataset.k,el.dataset.n); else if(a==='shop') window.invOpen();
+   else if(a==='unitem'){ (window._rmSel=window._rmSel||[]).splice(+el.dataset.i,1); redraw(); } else if(a==='item'){ const L=window._rmSel=window._rmSel||[]; if(L.length>=3){ say('Máximo 3 items','warn'); return; } const bad=itemOk(el.dataset.n,cur()); if(bad){ say('🔒 '+bad,'warn'); return; } L.push(el.dataset.n); redraw(); } else if(a==='mob') mobDlg(); else if(a==='mobpick') mobPick(el.dataset.id); else if(a==='mobedit'){ try{ window.mobOpen(); }catch(e){} } else if(a==='info') infoDlg(); else if(a==='pinfo') pinfoDlg(el.dataset.k,el.dataset.n); else if(a==='shop') window.invOpen();
    else if(a==='quick'){ document.querySelectorAll('[data-dbov]').forEach(x=>x.remove()); compInstant(T(),window._srvChat,+el.dataset.dbq); redraw(); }
    else if(a==='roomno'){ window.roomNoDlg(); }
   }catch(err){ console.error('Sala:',err); say('⚠️ '+err.message,'warn'); } },true);
@@ -7790,7 +7796,7 @@ function sync(){ seed(); seed2(); const l=mine(); l.forEach(m=>{ if(m&&(m.r==="h
   for(let i=MOBS.length-1;i>=0;i--) if(MOBS[i].own) MOBS.splice(i,1);
   const at=MOBS.findIndex(x=>x.id==="azar"); MOBS.splice(at,0,...l.filter(m=>m&&/^data:image\/(png|webp|jpeg);base64,[A-Za-z0-9+\/=]+$/.test(m.img)).map(m=>Object.assign({},m,{own:1}))); applyEd(); }
 const edAll=()=>{ const t=pandBiz&&pandBiz.trk; return (t&&t.mobEd)||{}; };
-function applyEd(){ const E=edAll(); MOBS.forEach(o=>{ if(!o.st) return; if(!o._o) Object.defineProperty(o,"_o",{value:{n:o.n,r:o.r,vida:o.vida,img:o.img}}); const e=Object.assign({},E[o.id]); if(MOB_IMG[o.id]&&e.img&&e.iv!==2) delete e.img; /* 🖼️ la foto vieja guardada ya no tapa el dibujo nuevo; solo vale una foto elegida después */ Object.assign(o,o._o,e); }); }
+function applyEd(){ try{ const T0=pandBiz&&pandBiz.trk; if(T0&&T0.mobEd&&!T0.mobNm2){ MOBS.forEach(o=>{ if(o.st&&!o.own&&T0.mobEd[o.id]) delete T0.mobEd[o.id].n; }); T0.mobNm2=1; try{ saveToCloud(); }catch(_){} } }catch(_){} /* 🏷️ una vez: los nombres viejos guardados en la partida ya no tapan los nombres nuevos de los móviles base */ const E=edAll(); MOBS.forEach(o=>{ if(!o.st) return; if(!o._o) Object.defineProperty(o,"_o",{value:{n:o.n,r:o.r,vida:o.vida,img:o.img}}); const e=Object.assign({},E[o.id]); if(MOB_IMG[o.id]&&e.img&&e.iv!==2) delete e.img; /* 🖼️ la foto vieja guardada ya no tapa el dibujo nuevo; solo vale una foto elegida después */ Object.assign(o,o._o,e); }); }
 let edPic="", edFor="";
 function edHtml(m){ if(!m.st) return ""; const inp='width:100%;box-sizing:border-box;padding:9px;border:1px solid #cbd5e1;border-radius:8px;font-size:14px', f=(l,h)=>'<label style="display:block;margin-top:6px;font-size:11.5px;font-weight:800;color:#1e293b">'+l+h+'</label>', img=(edFor===m.id&&edPic)||"";
   return '<div style="margin-top:8px;border:2px solid #2563eb;border-radius:12px;padding:9px;background:#eff6ff"><div style="font-weight:900;font-size:13px;color:#1e3a8a">✏️ Editar '+m.n+'</div>'
