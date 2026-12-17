@@ -5086,8 +5086,12 @@ function rkHtml(){ const t=T(), M=gpLvMap(t), tab=window._rkTab||"top", now=game
   const P=tab==="top"?null:TOPP[tab], key=P?P.k:"gp"; let gms=[]; try{ gms=gmRankList(t); }catch(e){}
   const all=t.drivers.map(d=>({d:d,v:d[key]||(key==="gp"?1000:0)})).concat(gms.map(g=>({g:g,v:g[key]||0}))).sort((a,b)=>b.v-a.v);
   const bx=(bg,tx)=>'<div style="background:'+bg+';color:#fff;text-align:center;font-weight:900;font-size:13px;padding:5px 4px;text-shadow:0 1px 2px #000a">'+tx+'</div>';
-  let bars='<div style="border-radius:8px;overflow:hidden;margin-bottom:6px">'+bx("#16a34a","Actualizado: día "+(Math.floor(now/1440)+1)+" "+p2(Math.floor(now%1440/60))+":"+p2(Math.floor(now%60))+" (hora de juego)");
-  if(P){ const ps=perT(t)[tab].s; bars+=bx("#b91c1c","Restablecer Rankings: "+rkClk((ps+P.days)*1440-now)); } bars+='</div>';
+  /* 🕒 Ranking del sistema: se actualiza solo cada 30 min (a las :00 y :30, hora de Perú). Verde = fecha de Perú · Rojo = última actualización · Amarillo = cronómetro de la próxima */
+  const EPK=30*60000, lastE=Math.floor(Date.now()/EPK)*EPK, nextE=lastE+EPK;
+  let bars='<div style="border-radius:8px;overflow:hidden;margin-bottom:6px">'+bx("#16a34a",'🇵🇪 <span class="rkPe">'+window.rkPeFmt(Date.now())+'</span>')
+   +bx("#b91c1c",'🔄 Última actualización: '+window.rkPeFmt(lastE,1))
+   +'<div style="background:#facc15;color:#1f1300;text-align:center;font-weight:900;font-size:13px;padding:5px 4px">⏱️ Próxima actualización en <span class="rkCd" data-ts="'+nextE+'">'+window.rkCdTxt(nextE-Date.now())+'</span></div>';
+  if(P){ const ps=perT(t)[tab].s; bars+=bx("#6d28d9","Restablecer Rankings: "+rkClk((ps+P.days)*1440-now)); } bars+='</div>';
   if(P){ const md=["🥇","🥈","🥉"], ln=(a,b)=>'<div style="display:flex;justify-content:space-between;gap:8px;font-size:12.5px;padding:2px 0"><span>'+a+'</span><b style="color:#fde047">'+b+'</b></div>';
     bars+='<div style="border:2px solid '+P.c+';border-radius:10px;padding:7px 9px;margin-bottom:7px;background:#0f172a;color:#fff"><div style="font-weight:900;font-size:13.5px;margin-bottom:3px">🎁 Premios '+P.n+'</div>'+[0,1,2].map(i=>ln(md[i]+' Top '+(i+1),topPzTxt(P.pz[i]))).join("")+ln('🏅 Top '+P.restTxt,topPzTxt(P.rest))+'<div style="font-size:10.5px;opacity:.75;margin-top:3px">Se pagan solos al restablecer el ranking. Los GM MOD no cobran premio.</div></div>'; }
   const me=all.findIndex(x=>x.g&&x.g.pl);
@@ -5115,18 +5119,29 @@ window.rkInfo=function(key){ try{ const t=T(), M=gpLvMap(t); let nm="", ico="", 
  }catch(e){ console.warn("rkInfo:",e); } };
 /* 🏆 Ranking compartido: se calcula una vez y se renueva cada 30 minutos.
    El panel sigue disponible en lobby y batalla; solo se limita el recálculo pesado. */
+/* formato de fecha/hora de Perú y cronómetro mm:ss (el cronómetro y la hora se mueven solos cada segundo) */
+window.rkPeFmt=function(ms,short){ try{ return new Date(ms).toLocaleString("es-PE",short?{timeZone:"America/Lima",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",hour12:true}:{timeZone:"America/Lima",weekday:"short",day:"numeric",month:"short",hour:"numeric",minute:"2-digit",second:"2-digit",hour12:true}); }catch(e){ return ""; } };
+window.rkCdTxt=function(ms){ ms=Math.max(0,ms); const m=Math.floor(ms/60000), sc=Math.floor(ms%60000/1000); return String(m).padStart(2,"0")+":"+String(sc).padStart(2,"0"); };
 const RK_REFRESH_MS = 30 * 60 * 1000;
 const rkBuildOriginal30 = rkHtml;
-let rkCacheHtml30 = "", rkCacheAt30 = 0;
+let rkCache30 = {};
+/* La caché de 30 min es POR VISTA (pestaña + página + mensaje): si no, al tocar Semanal/Mensual/Niveles/Prix/Amigos/Guild se seguía viendo «Jugadores Top». */
+/* 👥 pestaña Amigos: usa la lista de amigos del jugador (la misma de la sala) */
+window.rkFriends = window.rkFriends || function(){ try { return (plSt().friends || []).slice(); } catch (e) { return []; } };
+const rkKey30 = () => { let pg = "", ms = ""; try { pg = JSON.stringify(window._rkPg || {}); ms = JSON.stringify(window._rkMsg || {}); } catch (e) {} return (window._rkTab || "top") + "|" + pg + "|" + ms + ((window._rkTab === "ami") ? "|" + window.rkFriends().join(",") : ""); };
 rkHtml = function(){
-  const now = Date.now();
-  if (!rkCacheHtml30 || (now - rkCacheAt30) >= RK_REFRESH_MS) {
-    rkCacheHtml30 = rkBuildOriginal30();
-    rkCacheAt30 = now;
-  }
-  return rkCacheHtml30;
+  let k = rkKey30(); const now = Date.now(), ep = Math.floor(now / RK_REFRESH_MS), c = rkCache30[k];
+  if (c && c.ep === ep) return c.h;
+  const h = rkBuildOriginal30();
+  rkKey30() === k || (k = rkKey30());
+  rkCache30 = Object.assign({}, rkCache30); rkCache30[k] = { h: h, at: now, ep: ep };
+  const ks = Object.keys(rkCache30); if (ks.length > 60) ks.slice(0, ks.length - 60).forEach(x => { delete rkCache30[x]; });
+  return h;
 };
-window.rkRefreshNow = function(){ rkCacheAt30 = 0; rkCacheHtml30 = ""; };
+window.rkRefreshNow = function(){ rkCache30 = {}; };
+setInterval(function(){ try{ const n=Date.now(); document.querySelectorAll(".rkPe").forEach(e=>{ e.textContent=window.rkPeFmt(n); });
+  let due=false; document.querySelectorAll(".rkCd").forEach(e=>{ const l=(+e.dataset.ts)-n; if(l<=0) due=true; else e.textContent=window.rkCdTxt(l); });
+  if(due){ rkCache30={}; if(document.getElementById("svRk")&&typeof window.srvRender==="function") window.srvRender(true); try{ rkRender(true); }catch(e){} } }catch(e){} },1000);
 function rkRender(force){ const md=$("rkModal"), bd=$("rkBody"); if(!md||!bd||!md.classList.contains("show")) return; const ae=document.activeElement; if(!force&&ae&&bd.contains(ae)&&ae.tagName==="INPUT") return; const h=rkHtml(); if(force||h!==window._rkLast){ window._rkLast=h; bd.innerHTML=h; } }
 function rkOpen(){ const md=$("rkModal"); if(!md) return; md.classList.add("show"); $("overlay")&&$("overlay").classList.add("show"); rkRender(true); }
 $("rkBody")?.addEventListener("click",e=>{ const ri=e.target.closest("[data-rkinfo]"); if(ri){ window.rkInfo(ri.dataset.rkinfo); return; } const tb=e.target.closest("[data-rktab]"); if(tb){ window._rkTab=tb.dataset.rktab; rkRender(true); return; } const pb=e.target.closest("[data-trk='rkpg']"); if(pb){ if(!pb.disabled){ window.rkPgAct(pb.dataset.k,pb.dataset.a); rkRender(true); } return; } if(e.target.closest("[data-rkpg-in]")) return; const tr=e.target.closest("tr[data-rklv]"); if(!tr||!tr.dataset.rklv) return; window._rkOpen=window._rkOpen||{}; const l=tr.dataset.rklv; window._rkOpen[l]=!window._rkOpen[l]; rkRender(true); });
@@ -6435,7 +6450,7 @@ function compBattleHud(r,now,play){ if(!play||!r||!r.turn) return '';
   const faceL=m=>{ const tm=r.teams[1].includes(m); try{ const pa=cp(m); let tp=null; if(mv&&fx&&lt&&lt.from===m.nm&&el<walkT&&mv.to!==mv.from) return mv.to<mv.from; if(who&&m.nm===who.nm&&compIsPl(m)&&window._bmjMoveDir) return window._bmjMoveDir<0; if(lt&&fx&&lt.from===m.nm){ const t=all.find(o=>o.nm===lt.to); if(t) tp=cp(t); } else if(who&&m.nm===who.nm&&compIsPl(m)&&window._bmjTgtPos!=null) tp=window._bmjTgtPos;
     if(tp==null){ let bd=1e9; all.forEach(o=>{ if(o===m||r.teams[tm?1:0].includes(o)||(o.mb.turnDmg||0)>=compLifeMax(o.mb)) return; const d=Math.abs(cp(o)-pa); if(d<bd){ bd=d; tp=cp(o); } }); }
     return (tp==null||tp===pa)?tm:tp<pa; }catch(e){ return tm; } };
-  const sprite=m=>{ const s=(window.mobSvg&&m.mb.id!=null)?window.mobSvg(m.mb.id,32):'🚜'; let av=''; try{ const pl=compIsPl(m), dd=pl?null:(m.bot?((r.opt&&r.opt.av===false)||!m.ropa?null:{id:m.k,gl:m.ropa}):m.gm?null:T().drivers.find(x=>'d:'+x.id===m.k)); if(window.bmAvChar&&(pl||dd)) av=window.bmAvChar(dd,40,{tight:1}); }catch(e){} return '<div style="position:relative;display:inline-block;line-height:0;'+(av?'margin-top:30px;':'')+(faceL(m)?'transform:scaleX(-1);':'')+'">'+(av?(function(){ const q=window.mobSeat(m.mb.id,faceL(m)); return '<div style="position:absolute;left:'+q.x+'%;top:'+q.y+'%;z-index:2;transform:translate(-50%,-100%)">'+av+'</div>'; })():'')+'<div style="position:relative;z-index:1">'+s+'</div></div>'; };
+  const sprite=m=>{ const s=(window.mobSvg&&m.mb.id!=null)?window.mobSvg(m.mb.id,32):'🚜'; let av=''; try{ const pl=compIsPl(m), dd=pl?null:(m.bot?((r.opt&&r.opt.av===false)||!m.ropa?null:{id:m.k,gl:m.ropa}):m.gm?null:T().drivers.find(x=>'d:'+x.id===m.k)); if(window.bmAvChar&&(pl||dd)) av=window.bmAvChar(dd,40,{tight:1}); }catch(e){} return '<div style="position:relative;display:inline-block;line-height:0;'+(av?'margin-top:30px;':'')+(window.bmMobFlip(m.mb.id,faceL(m))?'transform:scaleX(-1);':'')+'">'+(av?(function(){ const q=window.mobSeat(m.mb.id,window.bmMobFlip(m.mb.id,faceL(m))); return '<div style="position:absolute;left:'+q.x+'%;top:'+q.y+'%;z-index:2;transform:translate(-50%,-100%)">'+av+'</div>'; })():'')+'<div style="position:relative;z-index:1">'+s+'</div></div>'; };
   const gauge=(deg,sweep,teamB,rg,nc)=>{ /* dial redondo alrededor del móvil: sector VERDE = rango de ángulos del móvil ? aguja ROJA = ángulo actual */
     const cx=32, cy=32, R=28, lo0=rg?rg[0]:0, hi0=rg?rg[1]:60, sg=teamB?-1:1, a=(deg==null?(lo0+hi0)/2:deg)*Math.PI/180, nx=cx+sg*R*Math.cos(a), ny=cy-R*Math.sin(a), pt=d=>{ const q=d*Math.PI/180; return (cx+sg*R*Math.cos(q)).toFixed(1)+' '+(cy-R*Math.sin(q)).toFixed(1); };
     return '<svg viewBox="0 0 64 64" width="64" height="64" style="display:block;overflow:visible;pointer-events:none">'
@@ -7259,7 +7274,7 @@ window.dbRoomView=function(t,r){ try{ bossSeat(r); if(!document.getElementById("
     else if(pw) fd='<div class="rmFd'+(/--trPow/.test(pw.bg||'')?' trBgA4':'')+'" style="width:100%;background:'+window.rnV(pw.bg)+'"></div>';
     if(window.bmAvChar&&(mine||d||doll)) av=window.bmAvChar(mine?null:doll||d,0,{left:!!side}); }catch(e){}
     /* La sala manda la orientación: equipo A/rojo mira al centro (derecha) y equipo B/azul al centro (izquierda). No depende de la orientación guardada ni de tocar el móvil. */
-    const faceLeft=!!side, mv=(window.mobSvg&&mob)?'<div style="position:absolute;left:50%;bottom:1px;z-index:2;line-height:0;transform:translateX(-50%)'+(faceLeft?' scaleX(-1)':'')+'">'+window.mobSvg(mob,40)+'</div>':'';
+    const faceLeft=window.bmMobFlip(mob,!!side), mv=(window.mobSvg&&mob)?'<div style="position:absolute;left:50%;bottom:1px;z-index:2;line-height:0;transform:translateX(-50%)'+(faceLeft?' scaleX(-1)':'')+'">'+window.mobSvg(mob,40)+'</div>':'';
     const duo=(av||mv)?'<div style="position:relative;align-self:stretch;flex:0 0 auto;width:'+(av?68:44)+'px">'+(av?(function(){ const q=window.mobSeat(mob,faceLeft), D=1+40*(1-q.y/100); return '<div style="position:absolute;left:calc(50% + '+((q.x-50)*0.4).toFixed(1)+'px);top:auto;bottom:9px;height:calc((100% - 9px) * '+(window.BM_AV_ESC||1.3)+');z-index:3;transform:translate(-50%,'+(9-D).toFixed(1)+'px)">'+av+'</div>'; })():'')+mv+'</div>':'';
     let vp=0; try{ vp=mine?(window.bmVipLv?window.bmVipLv():0):((d&&typeof chVipInfo==='function')?chVipInfo(d).lvl:0); }catch(e){} const vpH=vp>0?'<b class="rmVp">'+window._rmVipMedal(vp)+'<i>VIP '+vp+'</i></b>':'', infB='<button type="button" class="rmInfoB" data-rm="pinfo" data-k="'+(mine?'me':srvEsc(String(m.k||'')))+'" data-n="'+srvEsc(m.nm||'')+'" aria-label="Info"><img alt="Info" src="'+window._rmInfoImg+'"></button>';
     const cvK=(side?'b':'a')+((mine&&r.own)?'m':'r');
@@ -9121,6 +9136,7 @@ window.bmAvBg=function(d){ try{ const g=bmAvEq(d).find(x=>slotOfG(x)==="bg"); re
 let bmAvT=null; window.bmAvDirty=()=>{ clearTimeout(bmAvT); bmAvT=setTimeout(()=>{ try{ if(window._compOpen&&document.querySelector(".bmAv")){ window._srvV=(window._srvV||0)+1; srvRender(true); } }catch(e){} },160); };
 /* ===== Orientación automática por equipo: el rojo mira a la derecha y el azul a la izquierda; no requiere tocar el móvil ===== */
 window.bmMobDirOf=function(id){ try{ const o=JSON.parse(localStorage.getItem("bmMobFace")||"{}"); if(o[id]==="L"||o[id]==="R") return o[id]; }catch(e){} return (window.MOB_FACE&&window.MOB_FACE[id])||"R"; };
+window.bmMobFlip=function(id,wantLeft){ let d="R"; try{ d=(window.bmMobDirOf?window.bmMobDirOf(id):((window.MOB_FACE&&window.MOB_FACE[id])||"R")); }catch(e){} return !!wantLeft!==(d==="L"); };
 window.bmMobDir=()=>{ try{ return localStorage.getItem("bmMobDir3")==="R"?"R":"L"; }catch(e){ return "L"; } };
 /* ===== Inventario / Avatar Shop: se acomoda solo a la pantalla horizontal (como DragonBound): si el celular es bajito, todo se reduce parejo en vez de taparse ===== */
 window.ivFit=function(){ try{ const pt=innerHeight>innerWidth, vw=pt?innerHeight:innerWidth, vh=pt?innerWidth:innerHeight, R=document.documentElement.style,
@@ -10908,6 +10924,10 @@ html.cbNoBg .cbCam svg polygon{display:none}
 </style>
 <style id="exMoveCss">/* un solo panel de ítems: el de Ex-Items (con mensaje flotante) pasa a la derecha; el viejo queda oculto solo para reservar el espacio */
 #exSide{visibility:hidden!important;pointer-events:none!important}
+</style>
+<style id="exHudSpace">
+/* 🧩 Los ítems (huevo, Nyxberry, pociones) tienen su PROPIA columna a la derecha: el panel de jugadores (All · Friends · Guild) se estrecha y deja ese espacio libre, así los ítems ya no tapan las pestañas ni la lista */
+body:has(#exHud .exRg) .lbSd{margin-right:72px!important}
 </style>
 <style id="exHudPortrait">
 /* 📱 Celular en vertical: la sala/lobby va girada 90°, así que el panel de ítems (huevo, Nyxberry, pociones) también gira y queda a la DERECHA como en PC */
