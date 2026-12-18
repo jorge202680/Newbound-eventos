@@ -3630,7 +3630,7 @@ function tick(forcedMult){
   const mult = (typeof forcedMult==="number") ? forcedMult : speed/60;
   gameMinutes+=mult;
   try{ if(window.trkState) s10Tick(window.trkState()); }catch(e){ console.error("Server 10 torneo:",e); }
-  try{ if(window.trkState) prixTick(window.trkState()); }catch(e){ console.error("Prix Server 7:",e); }
+  try{ if(window.trkState) prixTick(window.trkState()); }catch(e){ console.error("Prix Server 7:",e); } try{ if(window.trkState) parejaTick(window.trkState()); }catch(e){ console.error("Parejas Server 8:",e); }
   try{ if(window.trkState) clanAutoTick(window.trkState()); }catch(e){ console.error("Clanes automáticos:",e); }
   try{ if(window.trkState&&window.srvModTick) window.srvModTick(window.trkState()); }catch(e){ console.error("GM MOD:",e); }
   try{ if(window.trkState) gmDriveTick(window.trkState()); }catch(e){ console.error("GM choferes:",e); }
@@ -5231,7 +5231,7 @@ function prixPeruFmt(ts){ try{ return new Date(ts).toLocaleTimeString('es-PE',{t
 /* ⏱️ Cuenta regresiva en vivo del Prix (Server 7): "15d 10:16:21", se actualiza cada segundo sin redibujar */
 function prixCdFmt(ms){ ms=Math.max(0,Math.floor(ms/1000)); const d=Math.floor(ms/86400), h=Math.floor(ms%86400/3600), m=Math.floor(ms%3600/60), sc=ms%60, p=n=>(n<10?"0":"")+n; return (d>0?d+"d ":"")+p(h)+":"+p(m)+":"+p(sc); }
 function prixCdSpan(ts){ return '<span class="prixCd" data-ts="'+ts+'">'+prixCdFmt(ts-Date.now())+'</span>'; }
-setInterval(()=>{ try{ let fin=0; document.querySelectorAll(".prixCd").forEach(el=>{ const ms=+el.dataset.ts-Date.now(); el.textContent=prixCdFmt(ms); if(ms<=0&&!el.dataset.fin){ el.dataset.fin=1; fin=1; } }); if(fin&&window.trkState){ prixTick(window.trkState()); srvRender(true); } }catch(e){} },1000);
+setInterval(()=>{ try{ let fin=0; document.querySelectorAll(".prixCd").forEach(el=>{ const ms=+el.dataset.ts-Date.now(); el.textContent=prixCdFmt(ms); if(ms<=0&&!el.dataset.fin){ el.dataset.fin=1; fin=1; } }); if(fin&&window.trkState){ prixTick(window.trkState()); try{ parejaTick(window.trkState()); }catch(e){} srvRender(true); } }catch(e){} },1000);
 function prixPeruDay(ts){ try{ const d=new Date(ts).toLocaleDateString('es-PE',{timeZone:'America/Lima',weekday:'long'}); return d.charAt(0).toUpperCase()+d.slice(1); }catch(e){ return ''; } }
 function s10Clock(v){ const a=String(v||'').split(':').map(Number); return (a.length===2&&a.every(Number.isFinite)&&a[0]>=0&&a[0]<24&&a[1]>=0&&a[1]<60)?a[0]*60+a[1]:null; }
 function s10NextStart(hm){ const now=gameMinutes, day=Math.floor(now/1440), target=day*1440+hm; return target>now?target:target+1440; }
@@ -5614,11 +5614,11 @@ function compCfg(t){ const c=srvCfg(t); if(!c.comp) c.comp={rooms:[],seq:0,hist:
 /* 🚜 móviles en sala: [0 naranja,1 azul,2 defensa,3 corazón,4 pala,5 ataque,6 estrella,7 recuperación] */
 function mobOf(id){ try{ window.mobSync&&window.mobSync(); }catch(e){} const L=window.MOBS||[]; return L.find(x=>x.id===id&&x.st)||L[0]||null; }
 function prixEvMob(t){ try{ const ev=prixCfg(t); return (ev&&(ev.phase==="active"||ev.phase==="scheduled")&&ev.mob)||null; }catch(e){ return null; } }
-function mobStart(t,r){ if(r&&r.sv===7){ r.opt=Object.assign({},r.opt||{},{turn:10,air:50}); } /* 🏁 Server 7: turno de 10 s y aire 50 siempre */ if(!window.MOBS) return;
+function mobStart(t,r){ if(r&&r.sv===7){ r.opt=Object.assign({},r.opt||{},{turn:10,air:50}); } if(r&&r.sv===8){ r.opt=Object.assign({},r.opt||{},{turn:15,air:50,av:true,map:'random',boss:false,same:false}); } const used8=new Set(); try{ if(r&&r.sv===8) r.teams.forEach(tm=>tm.forEach(m=>{ if(compIsPl(m)){ const q=mobOf(gmSt(t,{name:PL_NM}).mob); if(q&&q.id!=='azar') used8.add(q.id); } })); }catch(e8){} /* 💍 Server 8: cada pareja usa móviles diferentes */ /* 🏁 Server 7: turno de 10 s y aire 50 siempre */ if(!window.MOBS) return;
   r.teams.forEach(tm=>tm.forEach(m=>{ const d=m.gm?null:t.drivers.find(x=>"d:"+x.id===m.k); try{ if(d&&window.sobDrv) window.sobDrv(t,d); }catch(e){}
     const pmob=(r.sv===7)?prixEvMob(t):null; /* 🚜 móvil único del evento Prix */ const sameMob=(r.opt&&r.opt.same&&r.own&&!m.bot)?gmSt(t,{name:PL_NM}).mob:null; /* 🎲 SAME: todos usan el móvil del master */
-    let o=mobOf(pmob?pmob:sameMob!=null?sameMob:(d?d.mob:(compIsPl(m)?gmSt(t,{name:PL_NM}).mob:(m.hmob!=null?m.hmob:undefined))));
-    if(d&&sameMob==null&&!pmob){ const pow=x=>(x.vida||0)/50+(x.st||[]).reduce((a,v)=>a+v,0), pr=x=>(window.mobPrice?window.mobPrice(x):{g:0,d:0}), gem=window.MOBS.filter(x=>x.st&&pr(x).d>0&&pr(x).d<=(d.gems||0)&&pow(x)>pow(o)).sort((a,b)=>pow(b)-pow(a))[0];
+    let o=mobOf(pmob?pmob:sameMob!=null?sameMob:(d?d.mob:(compIsPl(m)?gmSt(t,{name:PL_NM}).mob:(m.hmob!=null?m.hmob:undefined)))); if(r.sv===8&&!compIsPl(m)){ try{ if(o&&o.id!=='azar'&&used8.has(o.id)){ const alt=window.MOBS.filter(x=>x.st&&x.id!=='azar'&&!used8.has(x.id)); if(alt.length) o=alt[Math.floor(Math.random()*alt.length)]; } if(o&&o.id!=='azar') used8.add(o.id); }catch(e8){} }
+    if(d&&sameMob==null&&!pmob&&r.sv!==8){ const pow=x=>(x.vida||0)/50+(x.st||[]).reduce((a,v)=>a+v,0), pr=x=>(window.mobPrice?window.mobPrice(x):{g:0,d:0}), gem=window.MOBS.filter(x=>x.st&&pr(x).d>0&&pr(x).d<=(d.gems||0)&&pow(x)>pow(o)).sort((a,b)=>pow(b)-pow(a))[0];
       if(gem){ d.gems-=pr(gem).d; d.mob=gem.id; o=gem; try{ log(t,"🚜 "+d.nm+" compró el móvil "+gem.n+" ("+((window.MOB_TIER[gem.r]||{}).n||"")+") por "+N(pr(gem).d)+" 💎"); }catch(e){} }
       const buy=window.MOBS.filter(x=>x.st&&pr(x).g>0&&pr(x).g<=(d.gold||0)&&pr(x).g>=pr(o).g*2&&pow(x)>pow(o)).sort((a,b)=>pr(b).g-pr(a).g)[0];
       if(buy){ d.gold-=pr(buy).g; d.mob=buy.id; o=buy; try{ log(t,"🚜 "+d.nm+" compró el móvil "+buy.n+" ("+((window.MOB_TIER[buy.r]||{}).n||"")+") por "+N(pr(buy).g)+" 🪙"); }catch(e){} }
@@ -5669,7 +5669,7 @@ function compEnded(r,now){
 }
 /* 🏁 La partida no se decide por puntos ni por vida al cumplirse los 2 minutos: solo gana el equipo que elimina al rival. Si ambos caen en el mismo turno, queda empate. */
 function compWinner(r){
-  const aliveA=compTeamAlive(r.teams[0]), aliveB=compTeamAlive(r.teams[1]), tie=()=>r.sv===7?prixTie(r):-1;
+  const aliveA=compTeamAlive(r.teams[0]), aliveB=compTeamAlive(r.teams[1]), tie=()=>(r.sv===7||r.sv===8)?prixTie(r):-1;
   const S=compStat(r,gameMinutes); r.da=S[0].dmg; r.db=S[1].dmg; r.sa=S[0].al; r.sb=S[1].al;
   if(aliveA&&!aliveB) return 0;
   if(aliveB&&!aliveA) return 1;
@@ -6355,7 +6355,7 @@ function compTick(t){ gpReset95(t); const C=compCfg(t), now=gameMinutes, cfg=srv
   if(s10on){ C.rooms=C.rooms.filter(r=>!(r.sv===10&&r.st==="wait")); s10Match(t,ev10,pool.filter(c=>c.sv===10),newRoom,start,join,now); }
   svs.forEach(sv=>{ if(s10on&&sv===10) return; const ds=shuffle(pool.filter(c=>c.sv===sv&&!c.gm)), gms=shuffle(pool.filter(c=>c.sv===sv&&c.gm&&!c.pl)); let plr=pool.find(c=>c.pl&&c.sv===sv)||null;
     /* unidades: una pareja (2) o un chofer solo (1). Si la pareja de alguien aún está en otra sala, la espera */
-    const units=[], seen=new Set(); ds.splice(0).forEach(m=>{ if(seen.has(m.k)) return; const q=sv===7?null:mate(m.k); if(!q||!juntos(m.k,q)||pool.some(x=>x.k===q&&x.sv!==sv)){ units.push([m]); return; } const o=pool.find(x=>x.k===q&&x.sv===sv); if(o){ seen.add(o.k); units.push([m,o]); } });
+    const units=[], seen=new Set(); ds.splice(0).forEach(m=>{ if(seen.has(m.k)) return; if(sv===8&&parejaDq(t,m.nm)) return; const q=(sv===7||sv===8)?null:mate(m.k); if(!q||!juntos(m.k,q)||pool.some(x=>x.k===q&&x.sv!==sv)){ units.push([m]); return; } const o=pool.find(x=>x.k===q&&x.sv===sv); if(o){ seen.add(o.k); units.push([m,o]); } });
     units.sort((x,y)=>y.length-x.length||Math.random()-.5);
     /* llena la sala completa (choferes primero, máx. 2 GM por equipo); si no alcanza la gente, no la toca */
     const fill=r=>{ if(r.sv===7){ const pe=cfg.prix; if(pe&&pe.phase==="active"&&pe.endAt-now<PRIX_DUR) return false; } const tm=[r.teams[0].filter(compIsPl),r.teams[1].filter(compIsPl)], used=[], ug=[]; let placed=false; if(plr){ tm[0].push(join(plr)); placed=true; }
@@ -6376,7 +6376,7 @@ function compTick(t){ gpReset95(t); const C=compCfg(t), now=gameMinutes, cfg=srv
   C.rooms.forEach(r=>{ if(r.st==="play"&&!(r.net&&r.net.host!==fbUid)&&compEnded(r,now)){
       try{ r.w=compWinner(r); }catch(e){ console.error("compWinner:",e); r.w=-1; } const a=Math.round(r.da||0), b=Math.round(r.db||0); r.a=a; r.b=b; r.tEnd=Math.min(r.tEnd,now); r.endNo=C.endNo=(C.endNo||0)+1; r.v2=1;
       const M=gpLvMap(t), pay=[]; r.teams.forEach((tm,i)=>tm.forEach(m=>{ let q=null; try{ q=compReward(t,m,r,r.w===i,M,i); }catch(e){ console.error("compReward:",m&&m.nm,e); } m.rw=q; m.got=q?q.gp:0; m.coin=q&&(!m.gm||compIsPl(m))?q.coin:0; if(q&&m.bon){ m.got+=m.bon.gp||0; if(!m.gm||compIsPl(m)) m.coin+=m.bon.g||0; } /* 🎁 bonificaciones de sala */ if(q) pay.push(m); }));
-      r.st="done"; r.doneAt=Date.now(); window._srvV=(window._srvV||0)+1; pay.forEach(m=>{ try{ compCredit(t,m,m.got,m.coin); }catch(e){ console.error("compCredit:",e); } try{ if(!m.gm&&m.rw&&m.rw.win&&m.mb&&m.mb.ok&&m.mb.dia>0){ const dd=t.drivers.find(x=>"d:"+x.id===m.k); if(dd){ dd.gems=(dd.gems||0)+m.mb.dia; m.rw.dia=m.mb.dia; } } }catch(e){} });  try{ s10RoomDone(t,r); }catch(e){} try{ prixRoomDone(t,r); }catch(e){}
+      r.st="done"; r.doneAt=Date.now(); window._srvV=(window._srvV||0)+1; pay.forEach(m=>{ try{ compCredit(t,m,m.got,m.coin); }catch(e){ console.error("compCredit:",e); } try{ if(!m.gm&&m.rw&&m.rw.win&&m.mb&&m.mb.ok&&m.mb.dia>0){ const dd=t.drivers.find(x=>"d:"+x.id===m.k); if(dd){ dd.gems=(dd.gems||0)+m.mb.dia; m.rw.dia=m.mb.dia; } } }catch(e){} });  try{ s10RoomDone(t,r); }catch(e){} try{ prixRoomDone(t,r); }catch(e){} try{ parejaRoomDone(t,r); }catch(e){}
       const res={nm:r.nm,sv:r.sv,mode:r.mode,dur:r.dur,w:r.w,a:a,b:b};
       if(r.w>=0){ try{ log(t,"⚔️ Server "+r.sv+" · competencia «"+r.nm+"»: ganó el Equipo "+(r.w?"🔴":"🔵")+" ("+"daño "+N(r.w?r.b:r.a)+" vs "+N(r.w?r.a:r.b)+" · vivos "+(r.w?r.sb:r.sa)+" vs "+(r.w?r.sa:r.sb)+")"); }catch(e){} }
       C.hist.unshift(res); C.hist=C.hist.slice(0,40); } });
@@ -6721,12 +6721,74 @@ function s6Start(t,mode){
     if(Date.now()>=S.end){ const m=S.mode; clearInterval(window._s6Iv); window._s6Iv=null; window._s6S=null; try{ compInstant(T(),6,m); }catch(e){ console.error("Server 6:",e); } window._srvV=(window._srvV||0)+1; try{ srvRender(true); }catch(e){} }
   },250);
   window._srvV=(window._srvV||0)+1; try{ srvRender(true); }catch(e){} }
+/* 💍 SERVER 8 · PAREJAS: horario programable desde el Server 11 (igual que el Prix). Fases: programado → en curso → terminado */
+/* 🎁 Premios del Server 8: por puesto se escriben los NÚMEROS de avatar (ej. 50+31+80) y, si quieres, Cash y Gold */
+const PJ_TO=[1,2,3,4,10,20,50,100];
+function parejaPrizes(t){ const c=srvCfg(t); if(!c.pareja) c.pareja={pl:{}}; let l=c.pareja.prizes; if(!Array.isArray(l)||l.length!==PJ_TO.length){ l=c.pareja.prizes=PJ_TO.map(to=>({to:to,nums:[],cash:0,gold:0})); } return l; }
+function parejaPzTxt(z){ const o=[]; (z.nums||[]).forEach(n=>{ const g=window.avByNum&&window.avByNum(n); o.push(g?String(g.n)+' ('+n+')':'⚠ avatar '+n+' no existe'); }); if(+z.cash>0) o.push('💎 '+N(+z.cash)+' Cash'); if(+z.gold>0) o.push('🪙 '+N(+z.gold)+' Gold'); return o.join(' + '); }
+function parejaPzGive(t,nm,z){ const o=[]; const pl=String(nm).toLowerCase()===String(PL_NM).toLowerCase(), d=pl?null:(t.drivers||[]).find(x=>String(x.nm).toLowerCase()===String(nm).toLowerCase());
+  (z.nums||[]).forEach(n=>{ const g=window.avByNum&&window.avByNum(n); if(!g) return; if(pl){ if(window.avGivePl(g.id)) o.push(String(g.n)); } else if(d){ if(window.avGiveDrv(d,g.id)) o.push(String(g.n)); } });
+  if(+z.cash>0){ if(pl){ try{ company.gems=(company.gems||0)+(+z.cash); }catch(e){} } else if(d) d.gems=(d.gems||0)+(+z.cash); o.push(N(+z.cash)+' Cash'); }
+  if(+z.gold>0){ if(pl){ try{ company.coins=(company.coins||0)+(+z.gold); }catch(e){} } else if(d) d.gold=(d.gold||0)+(+z.gold); o.push(N(+z.gold)+' Gold'); }
+  return o.join(' + '); }
+function parejaFinish(t,c,ev){ try{ const list=parejaPrizes(t), pl=c.pareja.pl||{}, rows=Object.values(pl).filter(q=>!q.dq&&q.p>=1).sort((a,b)=>(b.p-a.p)||((b.w||0)-(a.w||0))), maxR=list[list.length-1].to;
+  rows.slice(0,maxR).forEach((q,i)=>{ q.rank=i+1; const z=list.find((x,k)=>(i+1)>(k?list[k-1].to:0)&&(i+1)<=x.to); if(!z||(!(z.nums||[]).length&&!(+z.cash>0)&&!(+z.gold>0))) return; q.prize=parejaPzGive(t,q.nm,z); if(i<10){ try{ log(t,'🏆 Parejas · #'+(i+1)+' '+q.nm+' ('+q.p+' pts): '+q.prize); }catch(e){} } });
+  ev.final=rows.slice(0,maxR).map(q=>({nm:q.nm,p:q.p,w:q.w,l:q.l,rank:q.rank,prize:q.prize||''})); }catch(e){ console.warn('Premios Parejas:',e); } }
+function parejaPzHtml(t){ const list=parejaPrizes(t); const I='padding:6px;border:1px solid #d6a000;border-radius:6px;font:700 12px system-ui;box-sizing:border-box';
+  let h='<div style="margin-top:8px;border-top:1px solid #fde68a;padding-top:6px"><b style="font-size:12.5px">🎁 Premios Server 8 (por puesto)</b><div style="font-size:11px;color:#92400e;margin:2px 0 6px">Escribe los <b>números</b> de avatar separados por «+» (ejemplo: <b>50+31+80</b>). El número sale al lado del nombre en la tienda. También puedes poner Cash y Gold. Mínimo 1 punto para recibir premio.</div>';
+  list.forEach((z,i)=>{ h+='<div style="border:1px solid #fde68a;border-radius:8px;padding:5px;margin-bottom:5px;background:#fff"><div style="font:900 12px system-ui;margin-bottom:3px">'+pzLabel(list,i)+'</div><div style="display:flex;flex-wrap:wrap;gap:5px"><input id="pjIt'+i+'" type="text" inputmode="numeric" placeholder="Avatares: 50+31+80" value="'+srvEsc((z.nums||[]).join('+'))+'" style="'+I+';flex:2 1 150px;min-width:0"><input id="pjCa'+i+'" type="number" min="0" placeholder="Cash" value="'+(+z.cash>0?+z.cash:'')+'" style="'+I+';flex:1 1 70px;min-width:0"><input id="pjGo'+i+'" type="number" min="0" placeholder="Gold" value="'+(+z.gold>0?+z.gold:'')+'" style="'+I+';flex:1 1 70px;min-width:0"></div>'+(parejaPzTxt(z)?'<div style="font-size:11px;color:#475569;margin-top:3px">'+srvEsc(parejaPzTxt(z))+'</div>':'')+'</div>'; });
+  return h+'<button data-pj="savepz" style="border:0;border-radius:8px;padding:9px 12px;font-weight:900;color:#fff;background:#166534">💾 Guardar premios</button></div>'; }
+window.parejaPzTxt=parejaPzTxt;
+function parejaEv(t){ const c=srvCfg(t); if(!c.pareja) c.pareja={pl:{}}; return c.pareja.ev||null; }
+function parejaTick(t){ try{ const c=srvCfg(t); if(!c.pareja||!c.pareja.ev) return; const ev=c.pareja.ev, now=Date.now();
+  if(ev.phase==='scheduled'&&now>=ev.startReal){ ev.phase='active'; ev.endReal=ev.startReal+(ev.durMin||120)*60000; c.pareja.pl={}; window._srvV=(window._srvV||0)+1; try{ log(t,'💍 ¡Comenzó Parejas del Server 8! Salas de 2 · aire 50 · turno 15 s · mapa al azar · descalifica a '+PAREJA_DQ+' puntos.'); }catch(e){} try{ saveToCloud(); }catch(e){} }
+  if(ev.phase==='active'&&now>=ev.endReal){ ev.phase='finished'; parejaFinish(t,c,ev); window._srvV=(window._srvV||0)+1; try{ log(t,'🏁 Terminó Parejas del Server 8.'); }catch(e){} try{ saveToCloud(); }catch(e){} } }catch(e){ console.warn('Parejas tick:',e); } }
+function parejaPanelHtml(t){ const ev=parejaEv(t), ph=ev?ev.phase:'none', live=ph==='scheduled'||ph==='active';
+  const tm=window._pjTime||(ev&&ev.startLabel)||'20:00', du=window._pjDur||(ev&&ev.durMin)||120;
+  const B='border:0;border-radius:8px;padding:9px 12px;font-weight:900;color:#fff;';
+  let h='<div style="border:2px solid #d97706;border-radius:10px;padding:8px;margin:8px 0;background:#fffbeb"><b>💍 Server 8 · PAREJAS (salas de 2)</b><div style="font-size:11.5px;color:#92400e;margin:3px 0 6px">Tú eliges la hora de inicio y cuánto dura. Salas de 2 jugadores · Avatar ON · Aire 50 · Turno 15 s · Mapa al azar · Cada pareja con móvil diferente · +1 por ganar, −1 por perder · Descalifica a '+PAREJA_DQ+'.</div>';
+  const st={none:'Sin horario programado',scheduled:'📅 Programado: inicia a las '+(ev?prixPeruFmt(ev.startReal):'')+' (hora de Perú)',active:'🔥 EN CURSO · termina a las '+(ev&&ev.endReal?prixPeruFmt(ev.endReal):''),finished:'🏁 Finalizado'}[ph]||ph;
+  h+='<div style="font-weight:900;font-size:13px;margin-bottom:6px">'+st+'</div>';
+  if(ph!=='active'){ h+='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px"><label style="font-size:12px;font-weight:900">⏰ Hora de inicio (hora de Perú 🇵🇪)</label><input id="pjStartTime" type="time" value="'+tm+'" style="padding:8px;border:1px solid #d6a000;border-radius:8px"><label style="font-size:12px;font-weight:900">⏱️ Duración</label><select id="pjDur" style="padding:8px;border:1px solid #d6a000;border-radius:8px">'+[60,120,180,240,360,720].map(m=>'<option value="'+m+'"'+(+du===m?' selected':'')+'>'+(m/60)+' h</option>').join('')+'</select></div>'; }
+  h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+(ph!=='active'?'<button data-pj="schedule" style="'+B+'background:#92400e">📅 '+(ph==='scheduled'?'Reprogramar':'Programar')+' Parejas</button>':'')+(live?'<button data-pj="cancel" style="'+B+'background:#991b1b">'+(ph==='active'?'Terminar Parejas':'Cancelar Parejas')+'</button>':'')+'</div>';
+  try{ h+=parejaPzHtml(t); }catch(e){ console.warn('Premios Parejas panel:',e); }
+  return h+'</div>'; }
+window.parejaEv=parejaEv; window.parejaTick=parejaTick; window.parejaPanelHtml=parejaPanelHtml;
+document.addEventListener('input',e=>{ const el=e.target; if(el&&el.id==='pjStartTime') window._pjTime=el.value; });
+document.addEventListener('change',e=>{ const el=e.target; if(!el) return; if(el.id==='pjStartTime') window._pjTime=el.value; if(el.id==='pjDur') window._pjDur=+el.value; });
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-pj]'); if(!b) return; const t=T(), a=b.dataset.pj, c=srvCfg(t); if(!c.pareja) c.pareja={pl:{}}; const ev=c.pareja.ev, say=(m,k)=>{ try{ showToast(m,k||'ok'); }catch(x){} };
+  if(a==='schedule'){ if(ev&&ev.phase==='active'){ say('Parejas ya está en curso','warn'); return; } const inp=document.getElementById('pjStartTime'), dsel=document.getElementById('pjDur'), val=(inp&&inp.value)||window._pjTime, hm=s10Clock(val); if(hm===null){ say('Selecciona una hora válida','warn'); return; }
+    const dur=+((dsel&&dsel.value)||window._pjDur||120)||120; c.pareja.ev={id:'pj_'+Date.now(),phase:'scheduled',startReal:prixPeruTs(hm),startLabel:val,durMin:dur,createdAt:gameMinutes}; window._srvV=(window._srvV||0)+1;
+    try{ log(t,'📅 Parejas del Server 8 programado: inicia a las '+prixPeruFmt(c.pareja.ev.startReal)+' (hora de Perú) · dura '+(dur/60)+' h.'); }catch(x){} try{ saveToCloud(); }catch(x){} say('💍 Parejas programado para las '+prixPeruFmt(c.pareja.ev.startReal)+' (hora de Perú)','ok'); }
+  else if(a==='savepz'){ const list=parejaPrizes(t), bad=[], nw=list.map((z,i)=>{ const raw=((document.getElementById('pjIt'+i)||{}).value||''), nums=raw.split(/[^0-9]+/).filter(Boolean).map(Number).filter(n=>n>0); nums.forEach(n=>{ if(!(window.avByNum&&window.avByNum(n))) bad.push(n); }); return {to:z.to,nums:nums,cash:Math.max(0,Math.floor(+((document.getElementById('pjCa'+i)||{}).value)||0)),gold:Math.max(0,Math.floor(+((document.getElementById('pjGo'+i)||{}).value)||0))}; });
+    if(bad.length){ say('⚠️ Estos números de avatar no existen: '+Array.from(new Set(bad)).join(', '),'warn'); return; } c.pareja.prizes=nw; window._srvV=(window._srvV||0)+1; try{ saveToCloud(); }catch(x){} say('🎁 Premios del Server 8 guardados','ok'); }
+  else if(a==='cancel'){ if(ev){ c.pareja.ev=null; window._srvV=(window._srvV||0)+1; try{ log(t,'⏹️ Parejas del Server 8 terminado/cancelado.'); }catch(x){} try{ saveToCloud(); }catch(x){} say('Parejas cancelado','ok'); } }
+  try{ srvRender(true); }catch(x){} });
+/* 💍 SERVER 8 · PAREJAS: +1 punto por ganar, −1 por perder; al llegar a −7 quedas descalificado y ya no puedes volver a entrar */
+const PAREJA_DQ=-7;
+function parejaPl(t){ const c=srvCfg(t); if(!c.pareja) c.pareja={pl:{}}; if(!c.pareja.pl) c.pareja.pl={}; return c.pareja.pl; }
+function parejaRec(t,nm,mk){ const pl=parejaPl(t), k=String(nm||'').toLowerCase(); if(!k) return null; if(!pl[k]&&mk) pl[k]={nm:nm,p:0,w:0,l:0}; return pl[k]||null; }
+function parejaDq(t,nm){ try{ const q=parejaRec(t,nm,false); return !!(q&&q.dq); }catch(e){ return false; } }
+function parejaPts(t,nm){ try{ const q=parejaRec(t,nm,false); return q?q.p:0; }catch(e){ return 0; } }
+function parejaRoomDone(t,r){ if(!r||r.sv!==8||r.w<0) return; { const pe=parejaEv(t); if(!pe||pe.phase!=='active') return; }
+  r.teams.forEach((tm,i)=>tm.forEach(m=>{ const q=parejaRec(t,m.nm,true); if(!q||q.dq) return;
+    if(i===r.w){ q.p++; q.w++; } else { q.l++; q.p--; if(q.p<=PAREJA_DQ){ q.dq=1; try{ log(t,'🚫 Parejas: '+q.nm+' llegó a '+q.p+' puntos y quedó descalificado. Ya no puede volver a entrar.'); }catch(e){} try{ if(compIsPl(m)) showToast('🚫 Quedaste descalificado del Server 8 ('+q.p+' puntos)','warn'); }catch(e){} } }
+    window._srvV=(window._srvV||0)+1; })); }
+window.PAREJA_DQ=PAREJA_DQ; window.parejaDq=parejaDq; window.parejaPts=parejaPts; window.parejaRoomDone=parejaRoomDone;
 /* 💍 SERVER 8 · PAREJAS: como el Prix, pero en vez de 1 vs 1 se crea una «sala pareja»; por sala solo entran 2 jugadores */
-window.s8Stage=function(t,rs){ try{ const TT='font:900 18px Arial,system-ui,sans-serif;color:#fde047;text-shadow:0 2px 3px #000';
-  const btn='<button type="button" data-s8="create" style="align-self:stretch;border:3px solid #fff8;border-radius:999px;padding:10px 18px;font:900 20px system-ui;color:#7c2d12;background:linear-gradient(180deg,#fef08a,#f59e0b);box-shadow:0 4px 14px #0008,0 0 24px #fde04788;cursor:pointer">💍 Crear sala pareja</button>';
-  const list=(rs&&rs.length)?compListHtml(rs):'<div class="lbEmpty">No hay salas pareja esperando. ¡Crea una!</div>';
-  return '<div style="display:flex;flex-direction:column;gap:8px;padding:4px"><div style="text-align:center;'+TT+'">💍 Parejas · Prix Tag OFF</div>'+btn+'<div style="text-align:center;font:700 12px Arial,system-ui,sans-serif;color:#fde047;text-shadow:0 1px 2px #000">Por sala solo entran 2 jugadores</div>'+list+'</div>'; }catch(e){ console.warn('Parejas escenario:',e); return ''; } };
+window.s8Stage=function(t,rs){ try{ parejaTick(t); const ev=parejaEv(t), ph=ev?ev.phase:'none', act=ph==='active';
+  const TT='font:900 18px Arial,system-ui,sans-serif;color:#fde047;text-shadow:0 2px 3px #000', RS='font:700 12px Arial,system-ui,sans-serif;color:#fde047;text-shadow:0 1px 2px #000;text-align:center';
+  let lab='', big=''; if(ph==='scheduled'){ lab='Parejas inicia en'; big=prixCdSpan(ev.startReal); } else if(act){ lab='Parejas termina en'; big=prixCdSpan(ev.endReal); } else if(ph!=='finished'){ lab='Parejas aún no empieza'; }
+  const reloj=lab?'<div style="text-align:center"><div style="'+TT+'">'+lab+'</div>'+(big?'<div style="font:900 40px/1.05 Arial,system-ui,sans-serif;color:#fde047;text-shadow:0 3px 5px #000;font-variant-numeric:tabular-nums">'+big+'</div>':'')+'</div>':(ph==='finished'?'<div style="text-align:center;'+TT+'">Gracias por participar.<br>El siguiente Parejas empezará pronto.</div>':'');
+  const btn=act?'<button type="button" data-s8="create" style="align-self:stretch;border:3px solid #fff8;border-radius:999px;padding:10px 18px;font:900 20px system-ui;color:#7c2d12;background:linear-gradient(180deg,#fef08a,#f59e0b);box-shadow:0 4px 14px #0008,0 0 24px #fde04788;cursor:pointer">💍 Crear sala pareja</button>':'';
+  const list=act?((rs&&rs.length)?compListHtml(rs):'<div class="lbEmpty">No hay salas pareja esperando. ¡Crea una!</div>'):'';
+  const mine=parejaPts(t,PL_NM), dq=parejaDq(t,PL_NM);
+  let pzs=''; try{ const pl=parejaPrizes(t); const rowsP=pl.map((z,i)=>{ const x=parejaPzTxt(z); return x?'<div>'+pzLabel(pl,i)+': '+srvEsc(x)+'</div>':''; }).join(''); if(rowsP) pzs='<div style="align-self:stretch;font:700 12px/1.35 Arial,system-ui,sans-serif;color:#fde047;text-shadow:0 1px 2px #000,0 0 3px #000;text-align:left"><u>🎁 Premios 🎁</u>'+rowsP+'<div style="margin-top:3px">👉 Mínimo 1 punto para recibir premio.</div></div>'; }catch(e){}
+  const rules=[['🧍 Avatar ON','💨 Aire 50','⏱️ Tiempo 15'],['💀 Descalifica: '+PAREJA_DQ,'🚜 Cada pareja, móvil diferente','🗺️ Mapa al azar'],['🏆 +1 ganar · −1 perder','👥 2 jugadores por sala']].map(f=>'<div style="'+RS+'">'+f.join(' &nbsp;·&nbsp; ')+'</div>').join('');
+  return '<div style="display:flex;flex-direction:column;gap:8px;padding:4px"><div style="text-align:center;'+TT+'">💍 Parejas · Prix Tag OFF</div>'+reloj+rules+(act?'<div style="'+RS+'">Mis puntos: '+(mine>0?'+':'')+mine+(dq?' · 🚫 DESCALIFICADO':'')+'</div>':'')+btn+list+pzs+'</div>'; }catch(e){ console.warn('Parejas escenario:',e); return ''; } };
 function s8Create(t){
+  { parejaTick(t); const pe=parejaEv(t); if(!pe||pe.phase!=='active'){ try{ showToast('💍 Parejas aún no está en curso: las salas pareja se abren cuando empiece','warn'); }catch(e){} return; } }
+  if(parejaDq(t,PL_NM)){ try{ showToast('🚫 Estás descalificado del Server 8 ('+PAREJA_DQ+' puntos). Ya no puedes entrar.','warn'); }catch(e){} return; }
   const C=compCfg(t), stuck=C.rooms.filter(x=>x.st==="play"&&x.teams.some(tm=>tm.some(compIsPl)));
   if(stuck.length){ let ok=true; try{ ok=confirm("🎮 Ya estás jugando en una sala.\n¿Abandonarla y crear una nueva?"); }catch(e){} if(!ok) return; stuck.forEach(x=>{ x.st="wait"; x.teams=[[],[]]; delete x.pj; }); }
   if(C.rooms.length>=80) C.rooms=C.rooms.filter(x=>x.st==="play"||(x.st==="wait"&&x.own));
@@ -6936,7 +6998,7 @@ function srvAdminHtml(t,A){ const cfg=srvCfg(t), btn=(a,v,tx,bg)=>'<button data-
      +'<div style="font-size:12px;font-weight:800;margin-bottom:5px">Server '+sel+' · '+srvName(t,S0)+'<br><small style="color:#4338ca">'+srvLvTxt(t,S0)+'</small></div>'
      +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px">'+GPL.slice(1).map((L,i)=>{ const n=i+1, on=cur.includes(n); return '<button data-srv="lvtog" data-v="'+sel+':'+n+'" style="border:2px solid '+(on?"#16a34a":"#d1d5db")+';border-radius:8px;padding:3px 2px;background:'+(on?"#dcfce7":"#fff")+';font-size:10px;font-weight:800;line-height:1.1;color:#111;display:flex;flex-direction:column;align-items:center;gap:1px">'+L.i+'<span>'+n+'. '+L.n+'</span></button>'; }).join("")+'</div>'
      +'<div style="display:flex;gap:6px;margin-top:6px">'+btn("lvall",sel,"✅ Todos los niveles","#16a34a")+btn("lvnone",sel,"🚫 Ninguno","#6b7280")+'</div></div>'; }
-  try{ h+=prixPanelHtml(t); }catch(e){ console.warn("Prix panel:",e); }
+  try{ h+=prixPanelHtml(t); }catch(e){ console.warn("Prix panel:",e); } try{ h+=parejaPanelHtml(t); }catch(e){ console.warn("Parejas panel:",e); }
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+btn("all","50","Todos +50%","#2563eb")+btn("all","-50","Todos −50%","#2563eb")+btn("reset","1","↩️ Valores originales","#6b7280")+'</div>'; return h; }
 /* 📜 Al refrescar la pantalla (cada tick) se reemplaza el HTML y las listas con scroll (tabla de posiciones, pestañas, choferes…) volvían al inicio.
    Ahora se guarda la posición de cada scroll (arriba/abajo e izquierda/derecha) y se restaura después de redibujar. Si cambias de pestaña o de server, empieza desde arriba. */
@@ -7202,7 +7264,7 @@ window.dfcOpen=()=>{ try{
       try{ company.gems=(company.gems||0)+rr; }catch(x){} dd.claimed=true; dd.got=rr; try{ save(); }catch(x){} try{ say('💎 Daily Free Cash: +'+rr+' Cash','ok'); }catch(x){} window.dfcOpen(); try{ srvRender(true); }catch(x){} } });
  }catch(e){ console.warn('Daily Free Cash:',e); } };
 
- const opt=r=>{ if(!r.opt) r.opt={turn:20,av:true,air:null,rnd:false}; if(r.sv===6){ r.opt.turn=10; r.opt.av=true; r.opt.air=26; r.opt.map='esferas'; r.opt.boss=false; r.opt.same=false; } /* 🟡 Server 6: avatares ON, aire 26, turno 10 s y mapa Esferas fijos por el sistema */ return r.opt; };
+ const opt=r=>{ if(!r.opt) r.opt={turn:20,av:true,air:null,rnd:false}; if(r.sv===8){ r.opt.turn=15; r.opt.av=true; r.opt.air=50; r.opt.map='random'; r.opt.boss=false; r.opt.same=false; } /* 💍 Server 8: avatares ON, aire 50, turno 15 s y mapa al azar fijos */ if(r.sv===6){ r.opt.turn=10; r.opt.av=true; r.opt.air=26; r.opt.map='esferas'; r.opt.boss=false; r.opt.same=false; } /* 🟡 Server 6: avatares ON, aire 26, turno 10 s y mapa Esferas fijos por el sistema */ return r.opt; };
  const cur=()=>compCfg(T()).rooms.find(r=>r.id===window._compOpen);
  const hasMe=r=>r.teams.some(tm=>tm.some(compIsPl));
  const mobName=()=>{ const id=plSt().mob, m=(window.MOBS||[]).find(x=>x.id===id); return m?m.n:'Al azar'; };
@@ -8321,7 +8383,13 @@ function syncParts(){ try{ const XI=window.BM_EXI_IMG?window.BM_EXI_IMG():{}, it
   if(add) applyEdits(); applyImgs(); }catch(e){ console.warn("Piezas en Lentes:",e); } }
 window.glassSync=()=>{ syncParts(); try{ render(); }catch(e){} };
 window.glassSave=()=>ST;
-window.glassLoad=d=>{ ST={own:(d&&d.own&&typeof d.own==="object")?d.own:{},eq:(d&&d.eq)||null,eqp:(d&&d.eqp&&typeof d.eqp==="object")?d.eqp:{},gifts:(d&&Array.isArray(d.gifts))?d.gifts:[],edits:(d&&d.edits&&typeof d.edits==="object")?d.edits:{},combos:(d&&Array.isArray(d.combos))?d.combos.slice(0,8):[],xs:(d&&d.xs&&typeof d.xs==="object")?d.xs:{},base:(d&&d.base&&typeof d.base==="object")?d.base:undefined,imgs:(d&&d.imgs&&typeof d.imgs==="object")?d.imgs:{},bdir:(d&&(d.bdir==="L"||d.bdir==="R"))?d.bdir:undefined,pz:(d&&d.pz&&typeof d.pz==="object")?d.pz:{},sets:(d&&d.sets&&typeof d.sets==="object")?d.sets:{},setOf:(d&&d.setOf&&typeof d.setOf==="object")?d.setOf:{},hb:(d&&d.hb&&typeof d.hb==="object")?d.hb:undefined,rcv:(d&&d.rcv&&typeof d.rcv==="object")?d.rcv:{},xq:(d&&d.xq&&typeof d.xq==="object")?d.xq:{},eqx:(d&&d.eqx&&typeof d.eqx==="object")?d.eqx:{},mega:(d&&+d.mega>0)?Math.floor(+d.mega):0}; try{ syncParts(); applyEdits(); applyImgs(); }catch(e){} try{ let nw=0; (window._glSess||[]).forEach(x=>{ if(x.did&&ST.rcv[x.did]) return; glApplyGift(x); if(x.did) ST.rcv[x.did]=Date.now(); nw++; }); if(nw) persist(); }catch(e){} try{ render(); }catch(e){} };
+/* 🔢 Número de avatar: cada avatar tiene un número fijo (se asigna una vez, en el orden de la tienda, y nunca se reutiliza). Sirve para armar premios: (15)+(31)+(80) */
+function avNums(){ if(!ST.num||typeof ST.num!=="object") ST.num={}; let mx=0, ch=0; Object.keys(ST.num).forEach(k=>{ mx=Math.max(mx,+ST.num[k]||0); }); GL.forEach(g=>{ if(g&&g.id!=null&&!ST.num[g.id]){ ST.num[g.id]=++mx; ch=1; } }); if(ch){ try{ saveToCloud(); }catch(e){} } return ST.num; }
+window.avNum=id=>{ try{ return avNums()[id]||0; }catch(e){ return 0; } };
+window.avByNum=n=>{ try{ const m=avNums(); const id=Object.keys(m).find(k=>+m[k]===+n); return id?(GL.find(g=>String(g.id)===String(id))||null):null; }catch(e){ return null; } };
+window.avGivePl=id=>{ try{ ST.own[id]=1; return true; }catch(e){ return false; } };
+window.avGiveDrv=(d,id)=>{ try{ d.gl=d.gl||{own:{},eq:null}; d.gl.own=d.gl.own||{}; d.gl.own[id]=1; return true; }catch(e){ return false; } };
+window.glassLoad=d=>{ ST={own:(d&&d.own&&typeof d.own==="object")?d.own:{},eq:(d&&d.eq)||null,eqp:(d&&d.eqp&&typeof d.eqp==="object")?d.eqp:{},gifts:(d&&Array.isArray(d.gifts))?d.gifts:[],edits:(d&&d.edits&&typeof d.edits==="object")?d.edits:{},combos:(d&&Array.isArray(d.combos))?d.combos.slice(0,8):[],xs:(d&&d.xs&&typeof d.xs==="object")?d.xs:{},base:(d&&d.base&&typeof d.base==="object")?d.base:undefined,imgs:(d&&d.imgs&&typeof d.imgs==="object")?d.imgs:{},bdir:(d&&(d.bdir==="L"||d.bdir==="R"))?d.bdir:undefined,pz:(d&&d.pz&&typeof d.pz==="object")?d.pz:{},sets:(d&&d.sets&&typeof d.sets==="object")?d.sets:{},setOf:(d&&d.setOf&&typeof d.setOf==="object")?d.setOf:{},num:(d&&d.num&&typeof d.num==="object")?d.num:{},hb:(d&&d.hb&&typeof d.hb==="object")?d.hb:undefined,rcv:(d&&d.rcv&&typeof d.rcv==="object")?d.rcv:{},xq:(d&&d.xq&&typeof d.xq==="object")?d.xq:{},eqx:(d&&d.eqx&&typeof d.eqx==="object")?d.eqx:{},mega:(d&&+d.mega>0)?Math.floor(+d.mega):0}; try{ syncParts(); applyEdits(); applyImgs(); }catch(e){} try{ let nw=0; (window._glSess||[]).forEach(x=>{ if(x.did&&ST.rcv[x.did]) return; glApplyGift(x); if(x.did) ST.rcv[x.did]=Date.now(); nw++; }); if(nw) persist(); }catch(e){} try{ render(); }catch(e){} };
 const DAYMS=86400000, DUR={w:7*DAYMS,m:30*DAYMS}, TL={w:"1 Semana",m:"1 Mes",p:"Eterno"};
 const esDef=id=>id==="head_molde"||id==="body_molde";
 const has=id=>{ if(esDef(id)) return true; const v=ST.own[id]; return v===1||v===true||(typeof v==="number"&&v>Date.now()); };
@@ -8993,7 +9061,7 @@ function ivShopHtml(){ const L=ivShopItems(), pages=Math.max(1,Math.ceil((L.leng
   part.forEach(g=>{ const own=has(g.id), th=ivBgImg(g)?null:ivThumb(g), pic=ivBgImg(g)?'':th!=null?(th?'<img alt="" src="'+th+'" style="display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated">':""):g.sp?spr(g,Math.min(1.2,46/g.sp.h),false):'<span style="font-size:26px">'+(g.ico||"")+'</span>';
     const chips=P8.filter(x=>g.st&&g.st[x[0]]).map(x=>'<span>'+ivIco(x[0],10)+ivPad(g.st[x[0]])+'</span>').join("")+(g.gp?'<span>'+(g.part==="ex"?'+'+g.gp+'% GP':'GP+'+g.gp)+'</span>':'');
     const tg=g.tg||{};
-    h+='<button type="button" class="iv-cd'+(ivSel===g.id?" on":"")+(own?(isEqG(g)?" eqd":" own"):"")+'" data-shop="'+g.id+'"'+'><div class="iv-ct">'+SIC(slotOfG(g))+(own?"✅ ":"")+String(g.n).replace(/[<>&]/g,"")+'</div><div class="iv-cv'+puA(g)+'"'+((g.bg||(window.ivBgImg&&window.ivBgImg(g)))?' style="background:'+(window.ivBgCss?window.ivBgCss(g):g.bg)+'"':'')+'>'+((ST.setOf||{})[g.id]?'<span class="iv-polo" data-ivset="'+encodeURIComponent(String((ST.setOf||{})[g.id]))+'" style="cursor:pointer" title="Conjunto '+String((ST.setOf||{})[g.id]).replace(/[<>&"]/g,"")+': '+(SETB.find(x=>x[0]===((ST.sets||{})[ST.setOf[g.id]]||"gp10"))||SETB[0])[1]+'">'+ivPolo(16)+'</span>':'')+(th!=null?'<div style="flex:1 1 0;min-height:0;width:100%;overflow:hidden">'+pic+'</div>':pic)+'<div class="iv-ca"'+(th!=null?' style="position:static;flex:0 0 auto"':'')+'>'+chips+'</div></div><div class="iv-cp">'+(g.vip?'<b class="g">👑 VIP '+g.vip+'</b>':g.solo?(g.tp.p?N(g.tp.p)+' Cash ♾️':(g.premio||'⭐ Especial')):N(g.tp.w)+' Cash'+(tg.w?'<br><span class="g">'+N(tg.w)+' Gold</span>':''))+'</div></button>'; });
+    h+='<button type="button" class="iv-cd'+(ivSel===g.id?" on":"")+(own?(isEqG(g)?" eqd":" own"):"")+'" data-shop="'+g.id+'"'+'><div class="iv-ct">'+SIC(slotOfG(g))+(own?"✅ ":"")+String(g.n).replace(/[<>&]/g,"")+' ('+(window.avNum?window.avNum(g.id):'')+')</div><div class="iv-cv'+puA(g)+'"'+((g.bg||(window.ivBgImg&&window.ivBgImg(g)))?' style="background:'+(window.ivBgCss?window.ivBgCss(g):g.bg)+'"':'')+'>'+((ST.setOf||{})[g.id]?'<span class="iv-polo" data-ivset="'+encodeURIComponent(String((ST.setOf||{})[g.id]))+'" style="cursor:pointer" title="Conjunto '+String((ST.setOf||{})[g.id]).replace(/[<>&"]/g,"")+': '+(SETB.find(x=>x[0]===((ST.sets||{})[ST.setOf[g.id]]||"gp10"))||SETB[0])[1]+'">'+ivPolo(16)+'</span>':'')+(th!=null?'<div style="flex:1 1 0;min-height:0;width:100%;overflow:hidden">'+pic+'</div>':pic)+'<div class="iv-ca"'+(th!=null?' style="position:static;flex:0 0 auto"':'')+'>'+chips+'</div></div><div class="iv-cp">'+(g.vip?'<b class="g">👑 VIP '+g.vip+'</b>':g.solo?(g.tp.p?N(g.tp.p)+' Cash ♾️':(g.premio||'⭐ Especial')):N(g.tp.w)+' Cash'+(tg.w?'<br><span class="g">'+N(tg.w)+' Gold</span>':''))+'</div></button>'; });
   let used=part.length; if(used<9&&!ivSetView){ h+='<button type="button" class="iv-cd" data-iv="upex"><div class="iv-ct">➕ Nuevo</div><div class="iv-cv"><span style="font-size:30px">📤</span></div><div class="iv-cp">Subir imagen</div></button>'; used++; }
   for(let i=used;i<9;i++) h+='<div class="iv-cd void"></div>';
   return h; }
