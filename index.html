@@ -813,7 +813,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    que la app termine de cargar de verdad (evento "load") para llegar a 100% y abrir.
    Las versiones se declaran aquí (antes estaban más abajo) para poder mostrarlas ya. */
 const APP_VERSION = "1.24.7";
-const GAME_VERSION = "0.1.42"; window.GAME_VERSION = GAME_VERSION;
+const GAME_VERSION = "0.1.43"; window.GAME_VERSION = GAME_VERSION;
 (function(){
   var fill = document.getElementById("splashBarFill");
   var pct = document.getElementById("splashPct");
@@ -3789,17 +3789,29 @@ const MH_PART=900000;
 const R2_UP="https://avatares-subir.jorge2025gato.workers.dev", R2_KEY="5d59529b3e3cb81b4a9cde71";
 const _r2c=new Map(), _r2bad=new Map();
 let _r2n=0,_r2t=null,_r2err="";
-function r2Chip(est){ /* etiqueta visible: ⏫ subiendo · ✓ guardada en R2 · ✗ falló */
+function r2Chip(est,txt){ /* etiqueta visible: ⏫ subiendo · ✓ guardada en R2 · ✗ falló */
   try{
     let c=document.getElementById("r2Chip");
     if(!c){ c=document.createElement("div"); c.id="r2Chip"; c.style.cssText="position:fixed;left:6px;top:30px;z-index:2147483000;padding:3px 10px;border-radius:999px;font:900 12px system-ui,Arial;color:#fff;white-space:nowrap;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.35);display:none"; document.body.appendChild(c);
       c.onclick=function(){ alert(_r2err?("⚠️ Última falla al subir a R2:\n"+_r2err):("✅ R2 funcionando.\nImágenes subidas a R2 en esta sesión: "+_r2n)); }; }
     clearTimeout(_r2t);
     if(est==="up"){ c.textContent="R2 ⏫"; c.style.background="#475569"; c.style.display="block"; }
-    else if(est==="ok"){ c.textContent="R2 ✓ "+_r2n; c.style.background="#16a34a"; c.style.display="block"; _r2t=setTimeout(function(){ c.style.display="none"; },6000); }
+    else if(est==="ok"){ c.textContent=txt||("R2 ✓ "+_r2n); c.style.background="#16a34a"; c.style.display="block"; _r2t=setTimeout(function(){ c.style.display="none"; },6000); }
     else { c.textContent="R2 ✗"; c.style.background="#dc2626"; c.style.display="block"; _r2t=setTimeout(function(){ c.style.display="none"; },12000); }
   }catch(e){}
 }
+async function r2Test(){ /* prueba de conexión: sube un PNG de 1 píxel (siempre el mismo, no ocupa nada) */
+  if(!R2_UP||R2_UP.indexOf("__")===0) return;
+  try{
+    r2Chip("up");
+    const b=await (await fetch("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==")).blob();
+    const r=await fetch(R2_UP,{method:"POST",headers:{"x-key":R2_KEY,"content-type":"image/png"},body:b});
+    if(!r.ok) throw new Error("HTTP "+r.status);
+    const j=await r.json(); if(!j||!j.url) throw new Error("sin url");
+    _r2err=""; r2Chip("ok","R2 ✓ conectado");
+  }catch(e){ _r2err=String(e&&e.message||e); r2Chip("err"); }
+}
+window.r2Test=r2Test; setTimeout(r2Test,5000);
 async function r2Put(du){
   const bad=_r2bad.get(du); if(bad&&Date.now()-bad<60000) return null;
   try{
