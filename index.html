@@ -812,8 +812,8 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    AHORA: arranca apenas se pinta esta pantalla. Sube rápido hasta ~90% y ahí espera a
    que la app termine de cargar de verdad (evento "load") para llegar a 100% y abrir.
    Las versiones se declaran aquí (antes estaban más abajo) para poder mostrarlas ya. */
-const APP_VERSION = "1.24.7";
-const GAME_VERSION = "0.1.58"; window.GAME_VERSION = GAME_VERSION;
+const APP_VERSION = "1.24.8";
+const GAME_VERSION = "0.1.59"; window.GAME_VERSION = GAME_VERSION;
 (function(){
   var fill = document.getElementById("splashBarFill");
   var pct = document.getElementById("splashPct");
@@ -7100,7 +7100,8 @@ window.svRecuperarMoviles=async function(b){ const lbl=b&&b.textContent; try{
   const t=T(); if(!Array.isArray(t.mobsX)) t.mobsX=[]; const have=new Set(t.mobsX.map(m=>String(m.id))), found={}; let seen=0;
   for(const id of ids){ try{ const sn=await col.doc(id).get(); if(!sn.exists) continue; const o=await mhUnzipState(sn.data()); const L=(((o||{}).pandBiz||{}).trk||{}).mobsX; if(!Array.isArray(L)) continue; seen++; L.forEach(m=>{ if(m&&m.id!=null&&m.img&&!have.has(String(m.id))&&!found[m.id]) found[m.id]=m; }); }catch(e){ console.warn('copia',id,e); } }
   const miss=Object.keys(found).map(k=>found[k]);
-  if(!miss.length){ toast('✅ No falta ningún móvil propio (revisé '+seen+' copias/cuentas)','ok'); return; }
+  try{ (window.mobPresetMissing?window.mobPresetMissing():[]).forEach(m=>{ if(!miss.some(x=>String(x.id)===String(m.id))&&!have.has(String(m.id))) miss.push(m); }); }catch(e){ console.warn('presets',e); } /* 🐲 los 14 móviles de fábrica (Dragón Amor, Hipocampo… Zorro Rayo) están en el código: se reponen aunque ninguna copia de la nube los tenga */
+  if(!miss.length){ toast('✅ No falta ningún móvil propio (revisé '+seen+' copias/cuentas · tienes '+t.mobsX.length+')','ok'); return; }
   if(!confirm('Encontré '+miss.length+' móviles propios que no tienes:\n'+miss.slice(0,15).map(m=>m.n).join(', ')+(miss.length>15?'…':'')+'\n¿Recuperarlos?')) return;
   miss.forEach(m=>t.mobsX.push(JSON.parse(JSON.stringify(m))));
   try{ window.mobSync&&window.mobSync(); }catch(e){}
@@ -8264,7 +8265,7 @@ let sel="tigre", fil="";
 /* 🎯 ÁNGULOS de cada móvil [mínimo, máximo] en grados · ✏️ editable aquí; los móviles propios reciben un rango fijo según su id */
 const MOB_ANG={tigre:[20,80],volquete:[10,70],cisterna:[25,85],combi:[15,75],mototaxi:[30,90],tractor:[10,65],furgon:[20,80],grua:[35,85],turbo:[15,70],blindado:[10,60],bombero:[30,90],mezcladora:[20,75],aplanadora:[5,55],condor:[25,90],dragon:[10,90],fenix:[20,85]};
 window.mobAng=id=>{ if(MOB_ANG[id]) return MOB_ANG[id]; let h=7; String(id).split("").forEach(c=>{ h=(h*31+c.charCodeAt(0))>>>0; }); return [5+(h%6)*5,60+((h>>>3)%7)*5]; };
-window.MOBS=MOBS; window.mobOpen=()=>{ const md=$("mobModal"); if(!md) return; md.style.zIndex="2147483000"; open(); }; window.mobSvg=(id,h)=>'<svg viewBox="0 0 64 60" width="'+h+'" height="'+h+'" style="flex:0 0 auto" aria-label="móvil">'+artOf(id)+'</svg>'; window.mobSync=sync;
+window.MOBS=MOBS; window.mobOpen=()=>{ const md=$("mobModal"); if(!md) return; md.style.zIndex="2147483000"; open(); }; window.mobSvg=(id,h)=>'<svg viewBox="0 0 64 60" width="'+h+'" height="'+h+'" style="flex:0 0 auto" aria-label="móvil">'+artOf(id)+'</svg>'; window.mobSync=sync; window.mobPresetMissing=function(){ const l=mine(), out=[]; PRESET.forEach((x,i)=>{ if(!l.some(m=>m&&m.id==="own_pre"+i)) out.push({id:"own_pre"+i,n:x[0],r:"h",ab:[],p:0,vida:7000,st:[35,35,35,35,35,35,35,35],img:x[1]}); }); PRESET2.forEach((x,i)=>{ if(!l.some(m=>m&&m.id==="own_mit"+i)) out.push({id:"own_mit"+i,n:x[0],r:"m",ab:["balas"],p:0,vida:15000,st:[35,35,35,35,35,35,35,35],img:x[1]}); }); return out; };
 const help='<div style="margin-top:8px;font-size:11px;color:#1e293b;background:#fff7ed;border:1px solid #fdba74;border-radius:10px;padding:7px 10px"><b>En las salas:</b> ⛏️ +% km · ⭐ +% 🪙 · ⏱️ Delay de tiro: Df = (Db + Ts) - N×2.5 · N=naranja · B1=750 · B2=900 · SS=1300 · Menor Df dispara primero; máximo 10s. Azul=A reduce demora de objetos · 🗺️ Mapa con suelo 300 px · 🚶 Los choferes se mueven y recuperan suelo · 📍 Sitios aleatorios en el mapa · ⛏️ Pala en px: B1 ~40 · B2 ~75-82 (~150 Dual) · SS ~90-98 en aire / ~45 cerrado · 🔵 Azul en la barra de vida · 🔁 Df bajo = 2 turnos seguidos · 10s por turno · ⚔️ 1 ataque = 1 de daño · '+window.attrIco("d",12)+' 1 defensa = 1 menos · ❤️ 1 = +8 de vida · tope de atributos 70 (75 con 🧪 Poción azul) · 🛡️ solo los tipo Escudo regeneran su barra azul · '+window.attrIco("d",12)+' reduce el daño · '+window.attrIco("re",12)+' recupera daño · ❤️ +% vida.<br><b>Si el móvil muere, no da sus porcentajes.</b><br>🕶️ <b>Lentes:</b> los que compra el chofer suman sus poderes a los de su móvil en la sala.<br>Todos empiezan con Turtle gratis y compran solos uno mejor con su 🪙.</div>';
 const bar=(ico,n,v,max,col)=>'<div style="display:flex;align-items:center;gap:6px;margin:4px 0;font-size:11px;font-weight:800"><span style="width:76px">'+ico+' '+n+'</span><span style="flex:1;height:9px;background:#334155;border-radius:5px;overflow:hidden"><span style="display:block;height:100%;width:'+Math.min(100,v/Math.max(max,v||0)*100)+'%;background:'+col+'"></span></span><span style="width:34px;text-align:right">'+(v||v===0?v:"?")+'</span></div>';
 /* 🎮 LA GUÍA CAMBIA EL COMBATE: solo los móviles cuya guía fue GUARDADA usan sus valores (HP, Tipo, Delay Base, Delay de Turno, daño y delay de Arma 1/2/SS). Sin guardar = valores normales. */
