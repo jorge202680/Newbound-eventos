@@ -813,7 +813,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    que la app termine de cargar de verdad (evento "load") para llegar a 100% y abrir.
    Las versiones se declaran aquí (antes estaban más abajo) para poder mostrarlas ya. */
 const APP_VERSION = "1.24.7";
-const GAME_VERSION = "0.1.46"; window.GAME_VERSION = GAME_VERSION;
+const GAME_VERSION = "0.1.47"; window.GAME_VERSION = GAME_VERSION;
 (function(){
   var fill = document.getElementById("splashBarFill");
   var pct = document.getElementById("splashPct");
@@ -9371,7 +9371,7 @@ function ivUpPanel(cfg){ const root=document.querySelector("#invBody .iv"); if(!
    +'<div class="pv" data-iv="upfile" style="cursor:pointer;height:64px;margin-top:3px"><canvas id="ivIPc" style="display:none;max-width:100%;max-height:100%;image-rendering:pixelated"></canvas><span id="ivIPh" style="font-size:12px;font-weight:800">📤 Toca para elegir imagen</span></div><div id="ivIPs" style="font-size:9.5px;color:#334155;text-align:center"></div><div class="b" id="ivIPpn" style="display:none;margin:3px 0;align-items:center"><button type="button" data-iv="upn" data-d="-1" style="flex:0 0 32px">−</button><b id="ivIPn2" style="flex:1;text-align:center;font-size:12px">1 cuadro</b><button type="button" data-iv="upn" data-d="1" style="flex:0 0 32px">+</button></div><div id="ivIPph" style="display:none;font-size:9.5px;font-weight:700;color:#334155;text-align:center">Si tu fondo es una tira animada, pon cuántos cuadros tiene. 1 = imagen normal.</div>'
    +'<div id="ivIPfr"><div class="b" id="ivIPdr" style="margin:3px 0;align-items:center"><span style="flex:1.6;font-size:10px;font-weight:800">↔️ Mi imagen mira a:</span><button type="button" data-iv="updir" data-d="L">⬅️</button><button type="button" data-iv="updir" data-d="R">➡️</button></div><div id="ivIPdt" style="font-size:9.5px;font-weight:700;text-align:center;color:#334155;margin-bottom:3px"></div><div class="b" style="margin:3px 0;align-items:center"><button type="button" data-iv="upn" data-d="-1" style="flex:0 0 32px">−</button><b id="ivIPn" style="flex:1;text-align:center;font-size:12px">1 cuadro</b><button type="button" data-iv="upn" data-d="1" style="flex:0 0 32px">+</button></div>'
    +'<div style="font-size:10px;font-weight:800">Frames <span style="font-weight:600">[[W,H,CentroX,CentroY],…]</span></div><textarea id="ivIPtx" rows="3" placeholder="Vacío = automático. Pon el tamaño y el centro de cada cuadro para más precisión."></textarea>'
-   +'<div id="ivIPe" style="font-size:10px;font-weight:800;color:#b91c1c"></div><div class="b" style="margin-bottom:4px"><button type="button" data-iv="upauto">🪄 Auto</button><button type="button" data-iv="upapply">🔄 Aplicar</button></div></div>'
+   +'<div id="ivIPe" style="font-size:10px;font-weight:800;color:#b91c1c"></div><div class="b" style="margin-bottom:4px"><button type="button" data-iv="upauto">🪄 Auto</button><button type="button" data-iv="upapply">🔄 Aplicar</button><button type="button" data-iv="upstab">🧲 Estabilizar</button></div></div>'
    +(cfg.extra||"")+'<div class="b">'+'<button type="button" class="s" data-iv="upsave">'+(cfg.saveLabel||"✔ OK")+'</button></div></div>';
   root.appendChild(d); ivUpDirPaint(); ivUpFile(); }
 function ivUpFile(){ if(!ivIP) return; const inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
@@ -9380,6 +9380,32 @@ function ivUpFile(){ if(!ivIP) return; const inp=document.createElement("input")
 function ivUpN(dn){ if(!ivIP||!ivIP.src) return; const tx=$("ivIPtx"); if(tx) tx.value=""; ivIP.n=Math.max(1,Math.min(50,ivIP.n+dn)); ivUpPaint(); }
 function ivUpAuto(){ if(!ivIP||!ivIP.src) return; const c=ivIP.src, n=ivIP.n, W=Math.floor(c.width/n), H=c.height, tx=$("ivIPtx"); if(!tx) return;
   tx.value='['+Array.from({length:n},()=>'['+W+','+H+','+Math.round(W/2)+','+Math.round(H/2)+']').join(",")+']'; ivUpPaint(); }
+/* 🧲 Estabilizar: calcula el centro de cada cuadro para que el dibujo no "salte" entre cuadros.
+   Mide cuánto se mueve el dibujo de un cuadro al siguiente (por superposición de píxeles) y lo anota en [[W,H,CentroX,CentroY],…]. */
+function ivStabCalc(d,Wt,H,n){
+  const b=[]; for(let k=0;k<=n;k++) b.push(Math.round(k*Wt/n));
+  const F=[]; for(let k=0;k<n;k++){ const w=b[k+1]-b[k], m=new Uint8Array(w*H), pts=[]; for(let y=0;y<H;y++) for(let x=0;x<w;x++){ if(d[(y*Wt+b[k]+x)*4+3]>16){ m[y*w+x]=1; pts.push(x,y); } } F.push({w:w,m:m,pts:pts}); }
+  const R=Math.max(4,Math.min(14,Math.round(H*0.3)));
+  const sub=(pts,max)=>{ const N=pts.length/2; if(N<=max) return pts; const o=[], st=N/max; for(let i=0;i<max;i++){ const j=Math.floor(i*st)*2; o.push(pts[j],pts[j+1]); } return o; };
+  const hit=(pts,m,w,ox,oy)=>{ let c=0; for(let i=0;i<pts.length;i+=2){ const x=pts[i]+ox, y=pts[i+1]+oy; if(x>=0&&x<w&&y>=0&&y<H&&m[y*w+x]) c++; } return c; };
+  const best=(pts,m,w,cx,cy,r)=>{ let bs=-1,bx=cx,by=cy; for(let oy=cy-r;oy<=cy+r;oy++) for(let ox=cx-r;ox<=cx+r;ox++){ const s=hit(pts,m,w,ox,oy)-0.0001*(Math.abs(ox)+Math.abs(oy)); if(s>bs){ bs=s; bx=ox; by=oy; } } return [bx,by]; };
+  /* 1) seguimiento cuadro a cuadro */
+  const D=[[0,0]];
+  for(let k=1;k<n;k++){ const p=F[k-1], c=F[k]; if(!p.pts.length||!c.pts.length){ D.push(D[k-1].slice()); continue; } const r=best(sub(p.pts,1500),c.m,c.w,0,0,R); D.push([D[k-1][0]+r[0],D[k-1][1]+r[1]]); }
+  /* 2) afinado contra el promedio de todos (quita el arrastre acumulado) */
+  for(let it=0;it<2;it++){
+    const MW=Math.max(...F.map(f=>f.w))+2*R+40, MH=H+2*R+40, M=new Float32Array(MW*MH), ox0=R+20, oy0=R+20;
+    for(let k=0;k<n;k++){ const f=F[k]; for(let i=0;i<f.pts.length;i+=2){ const x=f.pts[i]-D[k][0]+ox0, y=f.pts[i+1]-D[k][1]+oy0; if(x>=0&&x<MW&&y>=0&&y<MH) M[y*MW+x]+=1/n; } }
+    const mp=[], mw=[]; for(let y=0;y<MH;y++) for(let x=0;x<MW;x++){ if(M[y*MW+x]>=0.5){ mp.push(x-ox0,y-oy0); } }
+    if(!mp.length) break; const MS=sub(mp,1500);
+    for(let k=0;k<n;k++){ const f=F[k]; if(!f.pts.length) continue; /* f(x+ox) ≈ M(x) */ const r=best(MS,f.m,f.w,D[k][0],D[k][1],3); D[k]=r; }
+  }
+  const mx=Math.round(D.reduce((t,v)=>t+v[0],0)/n), my=Math.round(D.reduce((t,v)=>t+v[1],0)/n);
+  return F.map((f,k)=>[f.w,H,Math.round(f.w/2+D[k][0]-mx),Math.round(H/2+D[k][1]-my)]);
+}
+function ivUpStab(){ if(!ivIP||!ivIP.src) return; const c=ivIP.src, n=ivIP.n, tx=$("ivIPtx"); if(!tx) return; if(n<2){ tst("Pon 2 o más cuadros para estabilizar","warn"); return; }
+  let d; try{ d=c.getContext("2d").getImageData(0,0,c.width,c.height).data; }catch(e){ tst("No se pudo leer la imagen","warn"); return; }
+  try{ tx.value=JSON.stringify(ivStabCalc(d,c.width,c.height,n)); ivUpPaint(); tst("🧲 Cuadros alineados: el dibujo ya no salta","ok"); }catch(e){ console.warn("Estabilizar",e); tst("No se pudo estabilizar","warn"); } }
 function ivUpPaint(){ if(!ivIP) return; clearInterval(ivIPt); const fr=$("ivIPfr"), plain=ivPlain(); if(fr) fr.style.display=plain?"none":"block"; { const pn=$("ivIPpn"), ph=$("ivIPph"), on=plain&&!!ivIP.src; if(pn) pn.style.display=on?"flex":"none"; if(ph) ph.style.display=on?"block":"none"; const l2=$("ivIPn2"); if(l2) l2.textContent=ivIP.n+(ivIP.n===1?" cuadro":" cuadros"); } if(!ivIP.src) return;
   const cv=$("ivIPc"), cf=ivIP.cfg; if(!cv) return; const h=$("ivIPh"); if(h) h.style.display="none"; cv.style.display="block"; const sz=$("ivIPs"); if(sz) sz.textContent="Imagen: "+ivIP.src.width+" × "+ivIP.src.height+" px";
   if(plain){ const pn=Math.max(1,ivIP.n|0), fw=Math.floor(ivIP.src.width/pn), fh=ivIP.src.height; cv.width=fw; cv.height=fh; const px=cv.getContext("2d"); let pk=0; const pd=()=>{ px.clearRect(0,0,fw,fh); px.drawImage(ivIP.src,pk*fw,0,fw,fh,0,0,fw,fh); pk=(pk+1)%pn; }; pd(); if(pn>1) ivIPt=setInterval(pd,130); return; }
@@ -9584,6 +9610,7 @@ $("invBody")?.addEventListener("click",e=>{
   else if(k==="upfile"){ ivUpFile(); }
   else if(k==="upn"){ ivUpN(+a.dataset.d); }
   else if(k==="upauto"){ ivUpAuto(); }
+  else if(k==="upstab"){ ivUpStab(); }
   else if(k==="upapply"){ ivUpPaint(); }
   else if(k==="upsave"){ ivUpSave(); }
   else if(k==="btab"){ ivBaseTab=a.dataset.t; ivEdBase(); }
