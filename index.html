@@ -7612,7 +7612,7 @@ window.dfcOpen=()=>{ try{
   CM_ADD.forEach(id=>{ if(!ids.has(id)){ delete CB_MAPS[id]; const i=CB_MAPIDS.indexOf(id); if(i>=0) CB_MAPIDS.splice(i,1); CM_ADD.delete(id); } });
   Object.keys(CM_ORIG).forEach(id=>{ if(!ids.has(id)){ CB_MAPS[id]=CM_ORIG[id]; delete CM_ORIG[id]; } });
   L.forEach(c=>{ if(!c||!c.id||!c.img||!Array.isArray(c.top)) return; const base=CB_MAPS[c.id]; if(base&&!CM_ADD.has(c.id)&&!CM_ORIG[c.id]) CM_ORIG[c.id]=Object.assign({},base);
-   const M={n:c.n,img:c.img,h:c.h,top:c.top,sky:c.sky||CM_SKY[0][1],mt1:0,mt2:0,th:c.img,cm:1};
+   const M={n:c.n,img:c.img,h:c.h,top:c.top,sky:c.sky||CM_SKY[0][1],mt1:0,mt2:0,th:c.img,cm:1,z:c.z>0?c.z:2};
    CB_MAPS[c.id]=M; if(!CM_ORIG[c.id]){ CM_ADD.add(c.id); if(CB_MAPIDS.indexOf(c.id)<0) CB_MAPIDS.push(c.id); } });
   MAPS.length=0; MAPS.push({id:'random',n:'Random'}); CB_MAPIDS.forEach(id=>{ const m=CB_MAPS[id]; if(m) MAPS.push({id:id,n:m.n,th:m.th,sky:m.sky,cm:m.cm?1:0,ov:CM_ORIG[id]?1:0}); }); }
  window.cbCmSync=cmSync; setTimeout(()=>cmSync(),2500); setTimeout(()=>cmSync(),9000);
@@ -7634,21 +7634,21 @@ window.dfcOpen=()=>{ try{
   pv.style.background=img?('url("'+img+'") center/cover no-repeat,'+sk[1]):sk[1]; pv.innerHTML='<b>('+srvEsc(nm||'Nombre')+')</b>'; const inf=document.getElementById('cmI'); if(inf&&cmD&&cmD.info) inf.textContent=cmD.info; }
  function cmapDlg(){ cmCss(); cmSync(); cmD={img:'',h:0,top:null,info:''};
   const opts=MAPS.filter(x=>x.id!=='random').map(x=>'<option value="'+x.id+'">'+(x.cm?'🖼️ ':'🗺️ ')+srvEsc(x.n)+(x.ov?' (reemplazado)':(x.cm?' (tuyo)':''))+'</option>').join('');
-  ov('<h3>SUBIR MAPA</h3><div class="cmFm"><div class="cmRw"><span>Nombre</span><input type="text" id="cmN" maxlength="18" placeholder="Ej: Mi isla"></div><div class="cmRw"><span>Reemplazar</span><select id="cmR"><option value="">➕ Ninguno (mapa nuevo)</option>'+opts+'</select></div><div class="cmRw"><span>Cielo</span><select id="cmS">'+CM_SKY.map((x,i)=>'<option value="'+i+'">'+x[0]+'</option>').join('')+'</select></div><div class="cmRw"><span>Terreno</span><button type="button" class="cmUp" data-rm="cmpick" style="flex:1">📁 Elegir imagen</button><input type="file" id="cmF" accept="image/png,image/webp,image/*" style="display:none"></div><div class="cmPv" id="cmPv"></div><div class="cmInf" id="cmI">Sube un PNG/WebP con fondo transparente, recortado solo al terreno (el suelo se calcula solo desde la imagen).</div></div><div class="rmFt"><button type="button" data-rm="mapback">CANCEL</button><button type="button" class="ok" data-rm="cmsave">OK</button></div>'); cmPreview(); }
+  ov('<h3>SUBIR MAPA</h3><div class="cmFm"><div class="cmRw"><span>Nombre</span><input type="text" id="cmN" maxlength="18" placeholder="Ej: Mi isla"></div><div class="cmRw"><span>Reemplazar</span><select id="cmR"><option value="">➕ Ninguno (mapa nuevo)</option>'+opts+'</select></div><div class="cmRw"><span>Cielo</span><select id="cmS">'+CM_SKY.map((x,i)=>'<option value="'+i+'">'+x[0]+'</option>').join('')+'</select></div><div class="cmRw"><span>Tamaño</span><select id="cmZ"><option value="1">Normal (1×, se ve todo)</option><option value="1.5">Grande (1.5×)</option><option value="2" selected>Enorme (2×)</option><option value="2.5">Gigante (2.5×)</option><option value="3">Máximo (3×)</option></select></div><div class="cmRw"><span>Terreno</span><button type="button" class="cmUp" data-rm="cmpick" style="flex:1">📁 Elegir imagen</button><input type="file" id="cmF" accept="image/png,image/webp,image/*" style="display:none"></div><div class="cmPv" id="cmPv"></div><div class="cmInf" id="cmI">Sube un PNG/WebP con fondo transparente, recortado solo al terreno (el suelo se calcula solo desde la imagen).</div></div><div class="rmFt"><button type="button" data-rm="mapback">CANCEL</button><button type="button" class="ok" data-rm="cmsave">OK</button></div>'); cmPreview(); }
  function cmapSave(){ const nm=(document.getElementById('cmN').value||'').trim().slice(0,18), rid=document.getElementById('cmR').value, sk=CM_SKY[+document.getElementById('cmS').value]||CM_SKY[0], L=cmList(), ex=rid?L.find(c=>c.id===rid):null;
   if(!cmD||(!cmD.img&&!ex)){ say('📁 Primero elige la imagen del terreno','warn'); return; }
   if(cmD.bad){ say('⚠️ Esa imagen no tiene terreno visible','warn'); return; }
   if(!nm){ say('✏️ Ponle un nombre al mapa','warn'); return; }
   if(!ex&&L.length>=20){ say('Máximo 20 mapas propios: borra alguno primero','warn'); return; }
   let e=ex; if(!e){ e={id:rid||('cm'+Date.now().toString(36))}; L.push(e); }
-  e.n=nm; e.sky=sk[1]; if(cmD.img){ e.img=cmD.img; e.h=cmD.h; e.top=cmD.top; } e.v=Date.now();
+  e.n=nm; e.sky=sk[1]; e.z=Math.max(1,Math.min(3,+document.getElementById('cmZ').value||2)); if(cmD.img){ e.img=cmD.img; e.h=cmD.h; e.top=cmD.top; } e.v=Date.now();
   cmSync(); draft.map=e.id; save(); say('✅ Mapa «'+nm+'» guardado','ok'); optionsDlg(true); }
  function cmapDel(id){ const L=cmList(), i=L.findIndex(c=>c.id===id); if(i<0) return; const c=L[i], was=!!CM_ORIG[id]; let okk=true; try{ okk=confirm((was?'¿Restaurar el mapa original en lugar de «':'¿Borrar el mapa «')+c.n+'»?'); }catch(e){} if(!okk) return;
   L.splice(i,1); if(draft.map===id) draft.map='random'; cmSync(); save(); say(was?'↩ Mapa original restaurado':'🗑️ Mapa borrado','ok'); mapDlg(); }
  if(!window._cmBound){ window._cmBound=1; window.addEventListener('change',e=>{ const t=e.target; if(!t||!t.id) return;
    if(t.id==='cmF'){ const f=t.files&&t.files[0]; if(!f) return; const inf=document.getElementById('cmI'); if(inf) inf.textContent='⏳ Procesando imagen…';
     cmProcess(f).then(r=>{ cmD=Object.assign(cmD||{},r); const n=document.getElementById('cmN'); if(n&&!n.value) n.value=(f.name||'').replace(/\.[^.]+$/,'').slice(0,18); cmPreview(); }).catch(err=>{ const i2=document.getElementById('cmI'); if(i2) i2.textContent='⚠️ '+(err&&err.message||err); }); }
-   else if(t.id==='cmR'){ const m=t.value?MAPS.find(x=>x.id===t.value):null; const n=document.getElementById('cmN'); if(m&&n) n.value=m.n; try{ const c=cmList().find(x=>x.id===t.value); if(c&&c.sky){ const k=CM_SKY.findIndex(q=>q[1]===c.sky); if(k>=0) document.getElementById('cmS').value=String(k); } }catch(x){} cmPreview(); }
+   else if(t.id==='cmR'){ const m=t.value?MAPS.find(x=>x.id===t.value):null; const n=document.getElementById('cmN'); if(m&&n) n.value=m.n; try{ const c=cmList().find(x=>x.id===t.value); if(c&&c.sky){ const k=CM_SKY.findIndex(q=>q[1]===c.sky); if(k>=0) document.getElementById('cmS').value=String(k); } if(c&&c.z>0){ const zs=document.getElementById('cmZ'); if(zs) zs.value=String(c.z); } }catch(x){} cmPreview(); }
    else if(t.id==='cmS'){ cmPreview(); } }); window.addEventListener('input',e=>{ if(e.target&&e.target.id==='cmN') cmPreview(); }); }
  function optionsDlg(keep){ cmCss(); cmSync(); const r=cur(); if(!r) return; if(r.sv===6){ ov('<div style="padding:8px 12px;margin-bottom:8px;background:linear-gradient(90deg,#d8cf10,#3f9a52 65%,#2b6cb0);color:#fff;font:900 17px Arial,system-ui,sans-serif;text-shadow:0 1px 2px #000;border-radius:6px">No tienes el Master de la sala</div><div style="font:700 14px Arial,system-ui,sans-serif;color:#334155;padding:4px 6px 16px;min-height:46px">Lo sentimos, sólo el master de la sala puede cambiar las opciones de la sala</div><div style="text-align:right"><button type="button" data-rm="close" style="border:0;border-radius:7px;padding:7px 30px;background:linear-gradient(#4ade80,#16a34a);color:#fff;font:900 16px Arial,system-ui,sans-serif;cursor:pointer">OK</button></div>'); return; } /* 🟡 Server 6: opciones fijas por el sistema, solo un aviso */ if(!r.own){ say('Solo el Master cambia las opciones de la sala','warn'); return; } const o=opt(r); const it=itOf(o); if(!keep) draft={gm:(o.boss?'BOSS':(o.same?'SAME':'NORMAL')),mode:r.mode,turn:o.turn,av:o.av,air:o.air,rnd:o.rnd,tp:it.tp,dp:it.dp,s1:it.s1,dl:it.dl!==false,b1:it.b1!==false,map:o.map||'random'};
   const row=(t,k)=>'<div class="rmRow">'+t+(lk(k)?' 🔒':'')+arrows(k,label(k,draft[k]))+'</div>';
@@ -10775,7 +10775,11 @@ document.addEventListener("click",function(e){ var t=e.target&&e.target.closest?
   document.body.appendChild(o); },true);
 
 /* ---------- cámara: clic derecho arrastrar = mover · rueda = zoom · C = centrar ---------- */
-var cam={z:1,x:0,y:0}, pan=null;
+var cam={z:1,x:0,y:0}, pan=null, camKey="", camUser=0;
+/* 🗺️ TAMAÑO DEL MAPA: el terreno es más grande que la pantalla (como en DragonBound). Cada mapa trae su tamaño (M.z, de 1 a 3; por defecto 2) y la partida empieza enfocando tu móvil. Clic derecho + arrastrar mueve la vista, la rueda acerca/aleja y C vuelve a enfocarte. */
+function camMapZ(r){ try{ if(typeof cbMap==="function"){ var M=cbMap(r); if(M&&M.z>0) return clamp(+M.z,1,3); } }catch(e){} return 2; }
+function camFocus(r,sc){ var W=sc.clientWidth,H=sc.clientHeight,z=cam.z,pos=50,sf=55; try{ var me=API().me(r); if(me&&me.mb&&me.mb.pos!=null) pos=me.mb.pos; }catch(e){} try{ if(window.cbSurf) sf=window.cbSurf(r,pos); }catch(e){}
+  cam.x=W/2-pos/100*W*z; cam.y=H/2-(1-(sf+6)/100)*H*z; }
 function sceneEl(){ return document.querySelector(".cbScene"); }
 function camWrap(sc,make){ var w=null,c=sc.children; for(var i=0;i<c.length;i++) if(c[i].className==="bmjCam"){ w=c[i]; break; }
   if(!w&&make){ w=document.createElement("div"); w.className="bmjCam"; w.style.cssText="position:absolute;left:0;top:0;right:0;bottom:0;transform-origin:0 0"; while(sc.firstChild) w.appendChild(sc.firstChild); sc.appendChild(w); } return w; }
@@ -10783,6 +10787,9 @@ function ghost(w){ var g=null,c=w.children; for(var i=0;i<c.length;i++) if(c[i].
   if(true||st.moveTo==null||!curRoom()){ if(g) g.remove(); return; }
   if(!g){ g=document.createElement("div"); g.className="bmjGhost"; g.textContent="📍"; w.appendChild(g); } g.style.left=st.moveTo+"%"; }
 function applyCam(){ var sc=sceneEl(); if(!sc) return; var w=camWrap(sc,true); var W=sc.clientWidth,H=sc.clientHeight;
+  try{ var r0=curRoom(); if(r0){ var k0=String(r0.id)+"|"+(r0.mapId||""); if(k0!==camKey){ camKey=k0; cam.z=camMapZ(r0); camFocus(r0,sc); } } }catch(e){}
+  /* 👀 si tu móvil camina y se sale de la vista, la cámara lo sigue (no si estás mirando con clic derecho) */
+  try{ if(!pan&&Date.now()-camUser>4000&&cam.z>1){ var rr=curRoom(), mm=rr&&API().me(rr); if(mm&&mm.mb&&mm.mb.pos!=null){ var sx=cam.x+mm.mb.pos/100*W*cam.z; if(sx<W*.15||sx>W*.85) cam.x=W/2-mm.mb.pos/100*W*cam.z; } } }catch(e){}
   cam.x=clamp(cam.x,W*(1-cam.z),0); cam.y=clamp(cam.y,H*(1-cam.z),0);
   w.style.transform=(cam.z===1&&!cam.x&&!cam.y)?"":"translate("+cam.x+"px,"+cam.y+"px) scale("+cam.z+")"; ghost(w); tgtMark(w); }
 function tgtMark(w){ var m=null,c=w.children; for(var i=0;i<c.length;i++) if(c[i].className==="bmjTgt"){ m=c[i]; break; }
@@ -10793,20 +10800,20 @@ function tgtMark(w){ var m=null,c=w.children; for(var i=0;i<c.length;i++) if(c[i
 function inScene(e){ return !!(e.target&&e.target.closest&&e.target.closest(".cbScene")&&!root.contains(e.target)); }
 document.addEventListener("pointerdown",function(e){
   if(!inScene(e)||!curRoom()) return;
-  if(e.button===2){ pan={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y}; e.preventDefault(); return; }
+  if(e.button===2){ camUser=Date.now(); pan={x:e.clientX,y:e.clientY,cx:cam.x,cy:cam.y}; e.preventDefault(); return; }
   if(e.button===0&&cfg.mode==="pc"&&!cfg.auto&&canAim()){ if(mdStart(e)){ e.preventDefault(); e.stopPropagation(); swallow=Date.now()+600000; } }
 },true);
-window.addEventListener("pointermove",function(e){ if(md){ if(e.buttons&1) mdMove(e); else mdEnd(false); } if(!pan) return; cam.x=pan.cx+(e.clientX-pan.x); cam.y=pan.cy+(e.clientY-pan.y); applyCam(); },true);
+window.addEventListener("pointermove",function(e){ if(md){ if(e.buttons&1) mdMove(e); else mdEnd(false); } if(!pan) return; camUser=Date.now(); cam.x=pan.cx+(e.clientX-pan.x); cam.y=pan.cy+(e.clientY-pan.y); applyCam(); },true);
 window.addEventListener("pointerup",function(e){ if(e.button===2) pan=null; else if(e.button===0&&md){ mdMove(e); mdEnd(true); } },true);
 window.addEventListener("pointercancel",function(){ mdEnd(false); },true);
 document.addEventListener("click",function(e){ if(swallow&&Date.now()<swallow&&inScene(e)){ swallow=0; e.stopPropagation(); e.preventDefault(); } },true);
 document.addEventListener("contextmenu",function(e){ if(inScene(e)&&curRoom()) e.preventDefault(); },true);
 document.addEventListener("wheel",function(e){
-  if(!inScene(e)||!curRoom()) return; e.preventDefault();
+  if(!inScene(e)||!curRoom()) return; e.preventDefault(); camUser=Date.now();
   var sc=sceneEl(), b=sc.getBoundingClientRect(), mx=e.clientX-b.left, my=e.clientY-b.top, nz=clamp(cam.z*(e.deltaY<0?1.15:1/1.15),1,3);
   cam.x=mx-(mx-cam.x)*(nz/cam.z); cam.y=my-(my-cam.y)*(nz/cam.z); cam.z=nz; if(nz===1){ cam.x=0; cam.y=0; } applyCam();
 },{passive:false,capture:true});
-try{ new MutationObserver(function(){ var sc=sceneEl(); if(sc&&!camWrap(sc,false)&&root.style.display!=="none") applyCam(); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
+try{ new MutationObserver(function(){ var sc=sceneEl(); if(!sc){ camKey=""; return; } if(!camWrap(sc,false)&&root.style.display!=="none") applyCam(); }).observe(document.body,{childList:true,subtree:true}); }catch(e){}
 
 /* ---------- teclado (PC) ---------- */
 function typing(t){ var tn=t&&t.tagName; return tn==="INPUT"||tn==="TEXTAREA"||tn==="SELECT"||(t&&t.isContentEditable); }
@@ -10814,7 +10821,7 @@ window.addEventListener("keydown",function(e){
   if(typing(e.target)) return;
   var r=curRoom(); if(!r) return; var k=e.key, s=e.shiftKey?5:1;
   if(k==="q"||k==="Q"){ setMode("auto"); e.preventDefault(); return; }
-  if(k==="c"||k==="C"){ cam.z=1; cam.x=0; cam.y=0; applyCam(); return; }
+  if(k==="c"||k==="C"){ camKey=""; applyCam(); return; }
   if(!canCtl()) return;
   var hc=({ArrowUp:"U",ArrowDown:"D",ArrowLeft:"L",ArrowRight:"R",a:"L",A:"L",d:"R",D:"R",w:"FU",W:"FU",s:"FD",S:"FD"})[k];
   if(hc){ e.preventDefault(); if(!e.repeat){ if(hc==="U") st.deg=clamp(st.deg+s,st.range[0],st.range[1]); else if(hc==="D") st.deg=clamp(st.deg-s,st.range[0],st.range[1]); else if(hc==="FU") st.force=clamp(st.force+s,1,100); else if(hc==="FD") st.force=clamp(st.force-s,1,100); else moveBy(hc==="L"?-2:2); st.touched=true; draw(); holdStart(hc); } return; }
