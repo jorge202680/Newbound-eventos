@@ -813,7 +813,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    que la app termine de cargar de verdad (evento "load") para llegar a 100% y abrir.
    Las versiones se declaran aquí (antes estaban más abajo) para poder mostrarlas ya. */
 const APP_VERSION = "1.24.7";
-const GAME_VERSION = "0.1.44"; window.GAME_VERSION = GAME_VERSION;
+const GAME_VERSION = "0.1.45"; window.GAME_VERSION = GAME_VERSION;
 (function(){
   var fill = document.getElementById("splashBarFill");
   var pct = document.getElementById("splashPct");
@@ -7999,7 +7999,7 @@ window.partsLoad=(d,n)=>{ try{
  function paint(){ const p=D[cur], im=$("pimg"), lv=$("plv"), lh=$("plh"); if(im) im.style.cssText=imgStyle(p); { const ii=$("pimgi"); if(ii) ii.style.cssText=inSt(p,p.fi); const pw=$("ppvw"); if(pw) pw.style.cssText=imgStyle(p); const pi=$("ppvi"); if(pi) pi.style.cssText=inSt(p,pf%Math.max(1,p.fr)); } if(lv){ lv.style.left=p.px+"%"; lv.style.display=p.lv?"block":"none"; } if(lh){ lh.style.top=p.py+"%"; lh.style.display=p.lh?"block":"none"; }
   [["x",p.x],["y",p.y],["z",p.z],["px",p.px],["py",p.py]].forEach(a=>{ const e=document.querySelector('[data-k="'+a[0]+'"]'), o=$("pv_"+a[0]); if(e&&+e.value!==a[1]) e.value=a[1]; if(o) o.textContent=a[1]+(a[0]==="z"||a[0]==="px"||a[0]==="py"?"%":"px"); }); }
  /* 🟢 GM MOD JORGE: según la calidad → [nombre, color, nº de atributos, mínimo, máximo, multiplicador de precio] */
- /* [nombre, color, nº de atributos, mín, máx, mult, lista fija de valores (opcional), precio Eterno en 💎] */ const RAR=[["Común","#64748b",8,5,12,1,null,5000],["Raro","#2563eb",8,15,25,2,null,15000],["Épico","#7c3aed",8,30,40,4,null,35000],["Legendario","#d97706",8,41,50,7,[41,45,46,47,48,49,50],60000],["Heroico","#dc2626",4,50,50,12,null,80000],["Mítico","#db2777",2,55,55,20,null,100000]]; window.BM_RPR=v=>{ const q=RAR[+v]||RAR[0], pe=Math.min(window.BM_CASH_MAX||100000,q[7]), w=Math.max(100,Math.round(pe/10/100)*100); [["ivNewPw",w],["ivNewPm",w*3],["ivNewPp",pe]].forEach(a=>{ const e=document.getElementById(a[0]); if(e) e.value=a[1]; }); }; /* 🔒 una pieza ya NO tiene límite por atributo (antes máx 14): con las 4 piezas (lentes, cabeza, cuerpo, bandera) se llega al tope 55 */ window.BM_ATTR_MAX=Infinity; window.BM_CASH_MAX=100000; /* 💎 precio máximo (Eterno) = 100 mil */
+ /* [nombre, color, nº de atributos, mín, máx, mult, lista fija de valores (opcional), precio Eterno en 💎] */ const RAR=[["Común","#64748b",8,5,12,1,null,5000],["Raro","#2563eb",8,15,25,2,null,15000],["Épico","#7c3aed",8,30,40,4,null,35000],["Legendario","#d97706",8,41,50,7,[41,45,46,47,48,49,50],60000],["Heroico","#dc2626",4,50,50,12,null,80000],["Mítico","#db2777",2,55,55,20,null,100000]]; window.BM_RPR=v=>{ const q=RAR[+v]||RAR[0], pe=Math.min(window.BM_CASH_MAX||100000,q[7]), w=Math.max(100,Math.round(pe/10/100)*100); [["ivNewPw",w],["ivNewPm",w*3],["ivNewPp",pe]].forEach(a=>{ const e=document.getElementById(a[0]); if(e) e.value=a[1]; }); }; /* 🔒 una pieza ya NO tiene límite por atributo (antes máx 14): con las 4 piezas (lentes, cabeza, cuerpo, bandera) se llega al tope 55 */ window.BM_ATTR_MAX=Infinity; window.BM_CASH_MAX=Infinity; /* 💎 precio en cash: SIN límite (antes máx 100 mil) */
  let rarSel=0;
  window.BM_RAR=n=>{ const q=RAR.find(x=>x[0]===n); return q?'<span style="display:inline-block;background:'+q[1]+';color:#fff;border-radius:6px;padding:1px 6px;font-size:10px;font-weight:900">'+q[0]+'</span>':""; };
  window.BM_RARS=()=>RAR.map(x=>x[0]);
@@ -8459,7 +8459,7 @@ const $=id=>document.getElementById(id);
 const N=n=>Math.round(n||0).toLocaleString("es-PE");
 const GOLD_K=window.BM_GOLD_K||10;
 const AMAX=Infinity, CMAX=100000, cA=v=>Math.max(0,Math.min(AMAX,Math.round(Number(v)||0))), cP=v=>Math.max(0,Math.min(CMAX,Math.round(Number(v)||0)));
-const D=(id,n,sub,pr0,st0,sp,bg,lv,gr)=>{ const pr=pr0.map(cP), st=st0.map(cA); return {id:id,n:n,sub:sub,lv:lv|0,pr:pr[0],tp:{w:pr[0],m:pr[1],p:pr[2]},tg:(gr&&gr.length===3)?{w:gr[0],m:gr[1],p:gr[2]}:{w:pr[0]*GOLD_K,m:pr[1]*GOLD_K,p:pr[2]*GOLD_K},st:{to:st[0],tb:st[1],d:st[2],h:st[3],pa:st[4],a:st[5],es:st[6],re:st[7]},sp:sp,bg:bg}; }; /* 🔒 atributos ≤ 55 · 💎 precios ≤ 100 000 */
+const D=(id,n,sub,pr0,st0,sp,bg,lv,gr)=>{ const pr=pr0.map(cP), st=st0.map(cA); return {id:id,n:n,sub:sub,lv:lv|0,pr:pr[0],tp:{w:pr[0],m:pr[1],p:pr[2]},tg:(gr&&gr.length===3)?{w:gr[0],m:gr[1],p:gr[2]}:{w:pr[0]*GOLD_K,m:pr[1]*GOLD_K,p:pr[2]*GOLD_K},st:{to:st[0],tb:st[1],d:st[2],h:st[3],pa:st[4],a:st[5],es:st[6],re:st[7]},sp:sp,bg:bg}; }; /* 🔒 atributos ≤ 55 · 💎 precios sin límite */
 const SIC=sl=>({gl:'<span class="bmSi gl"></span>',head:'<span class="bmSi head"></span>',body:'<span class="bmSi body"></span>',flag:'<span class="bmSi flag"></span>'})[sl]||SIH[sl];
 const SI={gl:"🕶️",head:"🙂",body:"👕",flag:"🚩",ex:"✨"}, SN={gl:"lentes",head:"cabeza",body:"cuerpo",flag:"bandera",ex:"ex-item",pets:"mascota",bg:"fondo",fg:"foreground"}, SLS=["gl","head","body","flag","ex","pets","bg","fg"], SIH={gl:"<span class='bmlg bmlg-gl'></span>",head:"<span class='bmlg bmlg-head'></span>",body:"<span class='bmlg bmlg-body'></span>",flag:"<span class='bmlg bmlg-flag'></span>",ex:"<span class='bmlg bmlg-ex'></span>",pets:"<img crossorigin=anonymous src='https://pub-2449fb9fc6e14df4ae78634e0b097007.r2.dev/img/3b67444608c6.jpg' style='width:26px;height:26px;object-fit:cover;border-radius:6px;vertical-align:middle'>",bg:"<span class='bmlg bmlg-bg'></span>",fg:"<span class='bmlg bmlg-fg'></span>"}, SLOT=g=>g.part||"gl";
 const inSlot=g=>slot?g.part===slot:!g.part;
@@ -8504,7 +8504,7 @@ const exSel2=(id,opts,val)=>{ opts=opts.slice(); if(!opts.some(o=>+o[0]===+val))
 const EXPO=EXP.map(v=>[v,v?v+"%":"Ninguno"]);
 function applyEdits(){ Object.keys(ST.edits||{}).forEach(id=>{ const g=GL.find(x=>x.id===id), e=ST.edits[id]; if(e&&!e.lvK4){ e.lvK4=1; if(typeof e.lv==="number") e.lv=e.lv===20?23:(e.lv>=21&&e.lv<=23?e.lv-1:e.lv); } /* Dragón negro después del blanco */ if(!g||!g.tp||!e) return;
   if(typeof e.n==="string"&&e.n.trim()) g.n=e.n.trim().slice(0,24);
-  if(Array.isArray(e.pr)&&e.pr.length===3){ g.tp={w:num(e.pr[0],100000),m:num(e.pr[1],100000),p:num(e.pr[2],100000)}; g.pr=g.tp.w; }
+  if(Array.isArray(e.pr)&&e.pr.length===3){ g.tp={w:num(e.pr[0],Infinity),m:num(e.pr[1],Infinity),p:num(e.pr[2],Infinity)}; g.pr=g.tp.w; }
   if(Array.isArray(e.gr)&&e.gr.length===3){ g.tg={w:num(e.gr[0],99999999),m:num(e.gr[1],99999999),p:num(e.gr[2],99999999)}; }
   if(Array.isArray(e.st)&&e.st.length===8){ g.st={}; KEY8.forEach((k,i)=>{ g.st[k]=num(e.st[i],Infinity); }); }
   g.vip=num(e.vip,30); if(e.lv!=null) g.lv=num(e.lv,22); if(typeof e.rar==="string"&&e.rar) g.rar=e.rar;
@@ -8776,7 +8776,7 @@ function editView(g){ const L=lvInfo(), st=g.st||{}, inp=(id,v,mx,w)=>'<input id
   return '<div class="gl-bh"><b>✏️ EDITAR</b><button class="gl-bx" data-gl="edcancel">✕ Cancelar</button></div><div class="gl-ef">'
    +(g.part!=="ex"&&g.tp&&g.st&&!esDef(g.id)&&!g.solo&&!g.fijo&&window.BM_RARS?'<label>⭐ Calidad (GM MOD Jorge cambia atributos y precio)<select id="glEdRar" data-id="'+g.id+'">'+(g.rar?'':'<option value="" selected>Sin calidad</option>')+window.BM_RARS().map((n,i)=>'<option value="'+i+'"'+(g.rar===n?' selected':'')+'>'+n+'</option>').join("")+'</select></label>':'')
     +'<label>Nombre<input id="glEdN" type="text" maxlength="24" value="'+String(g.n).replace(/"/g,"&quot;")+'"></label>'
-   +'<div class="gl-es">💎 Precio (Cash)</div><div class="gl-eg3">'+P.map(x=>'<label>'+x[1]+inp("glEdP"+x[0],g.tp[x[0]],100000)+'</label>').join("")+'</div>'
+   +'<div class="gl-es">💎 Precio (Cash)</div><div class="gl-eg3">'+P.map(x=>'<label>'+x[1]+inp("glEdP"+x[0],g.tp[x[0]],Infinity)+'</label>').join("")+'</div>'
    +'<div class="gl-es">🪙 Precio (Oro)</div><div class="gl-eg3">'+P.map(x=>'<label>'+x[1]+inp("glEdG"+x[0],(g.tg||{})[x[0]]||0,99999999)+'</label>').join("")+'</div>'
    +(g.part==="ex"?(function(){ const T=g.x>1?"x":g.gp?"gp":g.gd?"gd":g.cap?"cap":"", gg=(k,h)=>'<div data-exg="'+k+'" style="display:'+(T===k?'block':'none')+'">'+h+'</div>'; return '<div data-extype><div class="gl-es">✨ Atributo (elige solo uno)</div><label>Tipo de atributo<select id="glEdType" onchange="window.exTog(this)"><option value=""'+(T===""?' selected':'')+'>Ninguno (solo adorno)</option><option value="x"'+(T==="x"?' selected':'')+'>⚡ Multiplicador de GP ×2 / ×3</option><option value="gp"'+(T==="gp"?' selected':'')+'>📈 % de GP</option><option value="gd"'+(T==="gd"?' selected':'')+'>🪙 % de Gold</option><option value="cap"'+(T==="cap"?' selected':'')+'>🔺 Tope de atributos</option></select></label>'
   +gg("gp",'<label>% de GP'+exSel2("glEdGp",EXPO.slice(1),g.gp||10)+'</label>')+gg("gd",'<label>🪙 % de Gold'+exSel2("glEdGd",EXPO.slice(1),g.gd||10)+'</label>')
@@ -8812,7 +8812,7 @@ $("glassBody")?.addEventListener("click",e=>{ const b=e.target.closest("[data-gl
   else if(a==="edimg"&&g){ editing=null; $("glassModal").classList.remove("show"); if(window.BM_PARTS_EDIT) window.BM_PARTS_EDIT(g.part||"gl",g.id); return; }
   else if(a==="edcancel"){ editing=null; }
   else if(a==="edsave"&&g){ const v=id=>($(id)||{}).value;
-    ST.edits[g.id]={n:v("glEdN"),pr:["w","m","p"].map(k=>num(v("glEdP"+k),100000)),gr:["w","m","p"].map(k=>num(v("glEdG"+k),99999999)),st:P8.map(x=>num(v("glEdS"+x[0]),Infinity)),lv:num(v("glEdLv"),22),vip:num(v("glEdVip"),30)}; if(g.part==="pets"||g.part==="fg"){ const E=ST.edits[g.id]; E.st=P8.map(()=>0); E.gp=num(v("glEdGp"),Infinity); } if(g.part==="ex"){ const E=ST.edits[g.id]; const T=v("glEdType")||""; E.gp=T==="gp"?num(v("glEdGp"),100):0; E.gd=T==="gd"?num(v("glEdGd"),100):0; E.x=T==="x"?num(v("glEdX"),3):0; E.xh=T==="x"?(num(v("glEdXh"),24)||1):1; E.xc=T==="x"?num(v("glEdXc"),168):0; E.cap=T==="cap"?num(v("glEdCap"),10):0; }
+    ST.edits[g.id]={n:v("glEdN"),pr:["w","m","p"].map(k=>num(v("glEdP"+k),Infinity)),gr:["w","m","p"].map(k=>num(v("glEdG"+k),99999999)),st:P8.map(x=>num(v("glEdS"+x[0]),Infinity)),lv:num(v("glEdLv"),22),vip:num(v("glEdVip"),30)}; if(g.part==="pets"||g.part==="fg"){ const E=ST.edits[g.id]; E.st=P8.map(()=>0); E.gp=num(v("glEdGp"),Infinity); } if(g.part==="ex"){ const E=ST.edits[g.id]; const T=v("glEdType")||""; E.gp=T==="gp"?num(v("glEdGp"),100):0; E.gd=T==="gd"?num(v("glEdGd"),100):0; E.x=T==="x"?num(v("glEdX"),3):0; E.xh=T==="x"?(num(v("glEdXh"),24)||1):1; E.xc=T==="x"?num(v("glEdXc"),168):0; E.cap=T==="cap"?num(v("glEdCap"),10):0; }
     applyEdits(); editing=null; tst("✏️ "+g.n+" guardado"); persist(); }
   else if(a==="open"&&g){ if(locked(g)&&!has(g.id)){ tst("🔒 Necesitas nivel "+g.lv+" para comprar "+g.n+" (tienes "+myLv()+")","warn"); return; } view=g.id; giftOn=false; giftTo=""; armed=null; }
   else if(a==="cancel"){ view=null; giftOn=false; giftTo=""; armed=null; }
@@ -9309,7 +9309,7 @@ function ivEdOpen(){ const g=ivSel&&GL.find(x=>x.id===ivSel&&x.tp);
   if(!g){ ivEdBase(); return; }
   const root=document.querySelector("#invBody .iv"); if(!root) return; ivEdClose(); ivEdId=g.id;
   const pic=g.sp?spr(g,Math.min(1.2,40/g.sp.h),false):'<span style="font-size:28px">'+(g.ico||"")+'</span>';
-  const inp=(id,v)=>'<input id="'+id+'" type="number" inputmode="numeric" min="0" max="100000" value="'+(v||0)+'">';
+  const inp=(id,v)=>'<input id="'+id+'" type="number" inputmode="numeric" min="0" value="'+(v||0)+'">';
   const d=document.createElement("div"); d.id="ivEd";
   d.innerHTML='<div class="e"><div class="t"><b>✏️ '+String(g.n).replace(/[<>&]/g,"")+'</b><button type="button" class="x" data-iv="edclose">✕</button></div>'
    +'<div class="pv"'+((g.bg||(window.ivBgImg&&window.ivBgImg(g)))?' style="background:'+(window.ivBgCss?window.ivBgCss(g):g.bg)+'"':'')+'>'+pic+'</div>'
@@ -9319,7 +9319,7 @@ function ivEdOpen(){ const g=ivSel&&GL.find(x=>x.id===ivSel&&x.tp);
    +'<label>👑 Premio VIP (en vez de precio)'+vipSel("ivEdVip",g.vip)+'</label>'+((g.part==="pets"||g.part==="fg")?'<label>✨ % de GP<input id="ivEdGp" type="number" inputmode="numeric" min="0" max="10000" value="'+(g.gp||0)+'"></label>':"")+setFields("ivEd",(ST.setOf||{})[g.id]||"")+ivAttrHtml(g)+(g.part==="bg"||g.part==="fg"||ivSlotSafe(g)==="bg"?"":ivPzHtml(g))+'<div class="b"><button type="button" data-iv="edimg">📤 Imagen</button>'+((ST.imgs&&ST.imgs[g.id])?'<button type="button" data-iv="edimgx" style="flex:0 0 34px">↺</button>':'')+(ivCanFlip(g)?'<button type="button" data-iv="edflip" style="flex:0 0 34px" title="Voltear para que mire como la base">↔️</button>':'')+'<button type="button" data-iv="edbase">🧍 Base</button><button type="button" class="s" data-iv="edsave">💾 Guardar</button></div>'+((window.BM_PSHOP&&window.BM_PSHOP().some(i=>i.id===g.id))?'<button type="button" data-iv="eddel" style="width:100%;height:26px;margin-top:5px;border:2px solid #7f1d1d;border-radius:5px;background:#dc2626;color:#fff;font:900 11px system-ui;padding:0">🗑️ Eliminar avatar</button>':'')+'</div>';
   root.appendChild(d); }
 function ivEdSave(){ const g=ivEdId&&GL.find(x=>x.id===ivEdId); if(!g) return; const v=id=>($(id)||{}).value;
-  const nm=String(v("ivEdN")||"").trim().slice(0,24)||g.n, pr=[v("ivEdPw"),v("ivEdPm"),v("ivEdPp")].map(x=>num(x,100000));
+  const nm=String(v("ivEdN")||"").trim().slice(0,24)||g.n, pr=[v("ivEdPw"),v("ivEdPm"),v("ivEdPp")].map(x=>num(x,Infinity));
   ST.edits=ST.edits||{}; ST.edits[g.id]=Object.assign({},ST.edits[g.id]||{},{n:nm,pr:pr,vip:num(v("ivEdVip"),30),gr:[v("ivEdGw"),v("ivEdGm"),v("ivEdGp_oro")].map(x=>num(x,99999999))}); if($("ivEdGp")) ST.edits[g.id].gp=Math.max(0,Math.min(10000,Math.round(+v("ivEdGp")||0))); if($("ivAt_to")) ST.edits[g.id].st=KEY8.map(k=>num(v("ivAt_"+k),Infinity));
   if($("ivEdSet")) setSave(g.id,v("ivEdSet"),v("ivEdBon")); applyEdits(); tst("✏️ "+g.n+" guardado","ok"); persist(); ivEdClose(); ivRepaint(); try{ render(); }catch(x){} }
 /* 🖼️ Fondos (Background): la imagen subida llena todo el recuadro, igual que Gengar (no como dibujito pixelado encima) */
@@ -9392,13 +9392,13 @@ function ivUpPaint(){ if(!ivIP) return; clearInterval(ivIPt); const fr=$("ivIPfr
 function ivUpSave(){ if(!ivIP||!ivIP.src){ tst("📤 Primero elige una imagen","warn"); return; } const cf=ivIP.cfg, plain=ivPlain(); if(!plain&&!ivIP.res) ivUpPaint();
   const res=plain?{u:ivIP.src.toDataURL("image/png"),n:Math.max(1,ivIP.n|0),ar:1,cwf:1,chf:1,ax:null,ay:null,plain:1}:Object.assign({u:ivIP.res.c.toDataURL("image/png")},ivIP.res);
   const ex=cf.collect?cf.collect():{}; ex.plain=plain; ivEdClose(); cf.onSave(res,ex); if(cf.after) cf.after(); }
-function ivNewOpen(){ const inp=(id,v)=>'<input id="'+id+'" type="number" inputmode="numeric" min="0" max="100000" value="'+v+'">', val=id=>($(id)||{}).value;
+function ivNewOpen(){ const inp=(id,v)=>'<input id="'+id+'" type="number" inputmode="numeric" min="0" value="'+v+'">', val=id=>($(id)||{}).value;
   ivUpPanel({title:"Create Your Avatar",cw:96,ch:96,typeSel:true,plain:ivCat==="bg",adv:true,saveLabel:"✔ OK",
    extra:'<label>👑 Premio VIP'+vipSel("ivNewVip",0)+'</label><label>Nombre<input id="ivNewN" type="text" maxlength="24" placeholder="Vacío = automático"></label>'+setFields("ivNew","")+'<label id="ivNewRL">⭐ Rareza (atributos automáticos)<select id="ivNewR" onchange="window.BM_RPR&&window.BM_RPR(this.value)" style="width:100%;height:24px;border:2px solid #0b2a5e;border-radius:4px;font:800 12px system-ui">'+(window.BM_RARS?window.BM_RARS():[]).map((r,i)=>'<option value="'+i+'">'+r+'</option>').join("")+'</select></label><label id="ivNewGpL" style="display:none">✨ % de GP (mascotas y foreground no llevan atributos)<input type="number" min="0" step="1" inputmode="numeric" id="ivNewGp" value="10" style="width:100%"></label><div class="g3"><label>💎 1 Semana'+inp("ivNewPw",500)+'</label><label>💎 1 Mes'+inp("ivNewPm",1500)+'</label><label>💎 Eterno'+inp("ivNewPp",5000)+'</label></div>',
    collect:()=>({nm:val("ivNewN"),pw:val("ivNewPw"),pm:val("ivNewPm"),pp:val("ivNewPp"),part:val("ivNewT")||ivCat,rar:val("ivNewR"),gp:val("ivNewGp"),set:val("ivNewSet"),bon:val("ivNewBon"),vip:val("ivNewVip")}),
    onSave:(res,ex)=>ivNewSave(res,ex)}); setTimeout(ivNewTog,0); }
 function ivNewTog(){ const t=($("ivNewT")||{}).value||ivCat, gp=t==="pets"||t==="fg", a=$("ivNewGpL"), r=$("ivNewRL"); if(a) a.style.display=gp?"":"none"; if(r) r.style.display=gp?"none":""; }
-function ivNewSave(res,ex){ const au=window.BM_AUTO?window.BM_AUTO((IVT.find(t=>t[0]===(ex.part||ivCat))||[0,"Avatar"])[1],+ex.rar||0):null, nm=String(ex.nm||"").trim().slice(0,24)||(au?au.nm:"Nuevo"), pr=[ex.pw,ex.pm,ex.pp].map(x=>num(x,100000)), K=window.BM_GOLD_K||10, part=ex.part||ivCat, id="p"+Date.now().toString(36);
+function ivNewSave(res,ex){ const au=window.BM_AUTO?window.BM_AUTO((IVT.find(t=>t[0]===(ex.part||ivCat))||[0,"Avatar"])[1],+ex.rar||0):null, nm=String(ex.nm||"").trim().slice(0,24)||(au?au.nm:"Nuevo"), pr=[ex.pw,ex.pm,ex.pp].map(x=>num(x,Infinity)), K=window.BM_GOLD_K||10, part=ex.part||ivCat, id="p"+Date.now().toString(36);
   if(!window.BM_PSHOP_ADD){ tst("No se pudo guardar en la tienda","warn"); return; }
   const it={id:id,part:part,name:nm,img:res.u,tp:pr,tg:pr.map(x=>x*K),st:[0,0,0,0,0,0,0,0],rar:"",fr:res.n||1,cw:res.cwf||1,ch:res.chf||1,ax:res.ax==null?null:res.ax,ay:res.ay==null?null:res.ay,fx:res.fx?1:0,gp:0,gd:0,x:0,xh:1,xc:0,cap:0};
   if(part==="bg") it.bg=(res.n>1)?"url("+res.u+") 0 0/"+(res.n*100)+"% 100% no-repeat":"url("+res.u+") center/100% 100% no-repeat";
