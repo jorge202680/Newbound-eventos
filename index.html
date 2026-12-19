@@ -813,7 +813,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    que la app termine de cargar de verdad (evento "load") para llegar a 100% y abrir.
    Las versiones se declaran aquí (antes estaban más abajo) para poder mostrarlas ya. */
 const APP_VERSION = "1.24.7";
-const GAME_VERSION = "0.1.47"; window.GAME_VERSION = GAME_VERSION;
+const GAME_VERSION = "0.1.48"; window.GAME_VERSION = GAME_VERSION;
 (function(){
   var fill = document.getElementById("splashBarFill");
   var pct = document.getElementById("splashPct");
@@ -9378,12 +9378,20 @@ function ivUpFile(){ if(!ivIP) return; const inp=document.createElement("input")
   inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f||!ivIP) return; ivLoad(f,ivPlain()?512:512,c=>{ if(!ivIP) return; ivIP.src=ivPlain()?c:ivNoBg(c); ivIP.n=ivPlain()?1:ivAutoN(c); const tx=$("ivIPtx"); if(tx) tx.value=""; ivUpPaint(); }); };
   inp.click(); }
 function ivUpN(dn){ if(!ivIP||!ivIP.src) return; const tx=$("ivIPtx"); if(tx) tx.value=""; ivIP.n=Math.max(1,Math.min(50,ivIP.n+dn)); ivUpPaint(); }
-function ivUpAuto(){ if(!ivIP||!ivIP.src) return; const c=ivIP.src, n=ivIP.n, W=Math.floor(c.width/n), H=c.height, tx=$("ivIPtx"); if(!tx) return;
+function ivUpAuto(){ if(!ivIP||!ivIP.src) return; const c=ivIP.src, n=ivIP.n, H=c.height, tx=$("ivIPtx"); if(!tx) return; let W=Math.floor(c.width/n); try{ if(n>1) W=ivPitch(c.getContext("2d").getImageData(0,0,c.width,H).data,c.width,H,n); }catch(e){}
   tx.value='['+Array.from({length:n},()=>'['+W+','+H+','+Math.round(W/2)+','+Math.round(H/2)+']').join(",")+']'; ivUpPaint(); }
+/* 📏 Ancho REAL de cada cuadro: busca la distancia a la que la tira se repite (cuadro con cuadro).
+   Si cada cuadro mide 46 px pero se corta cada 47, el dibujo se va corriendo y al volver al inicio "salta". */
+function ivPitch(d,Wt,H,n){
+  const hi=Math.floor(Wt/n), lo=Math.max(4,Math.floor(hi*0.55)); if(hi<5||n<2) return hi;
+  const step=H>128?Math.ceil(H/128):1, col=[]; for(let x=0;x<Wt;x++){ const o=[]; for(let y=0;y<H;y+=step) o.push(d[(y*Wt+x)*4+3]>16?1:0); col.push(o); }
+  let best=hi,bs=-1;
+  for(let P=lo;P<=hi;P++){ let c=0,t=0; for(let x=0;x+P<Wt;x++){ const a=col[x], b2=col[x+P]; for(let i=0;i<a.length;i++){ if(a[i]|b2[i]){ t++; if(a[i]&b2[i]) c++; } } } const sc=t?c/t:0; if(sc>bs+1e-9){ bs=sc; best=P; } }
+  return best; }
 /* 🧲 Estabilizar: calcula el centro de cada cuadro para que el dibujo no "salte" entre cuadros.
    Mide cuánto se mueve el dibujo de un cuadro al siguiente (por superposición de píxeles) y lo anota en [[W,H,CentroX,CentroY],…]. */
-function ivStabCalc(d,Wt,H,n){
-  const b=[]; for(let k=0;k<=n;k++) b.push(Math.round(k*Wt/n));
+function ivStabCalc(d,Wt,H,n,P){
+  P=P||Wt/n; const b=[]; for(let k=0;k<=n;k++) b.push(Math.min(Wt,Math.round(k*P)));
   const F=[]; for(let k=0;k<n;k++){ const w=b[k+1]-b[k], m=new Uint8Array(w*H), pts=[]; for(let y=0;y<H;y++) for(let x=0;x<w;x++){ if(d[(y*Wt+b[k]+x)*4+3]>16){ m[y*w+x]=1; pts.push(x,y); } } F.push({w:w,m:m,pts:pts}); }
   const R=Math.max(4,Math.min(14,Math.round(H*0.3)));
   const sub=(pts,max)=>{ const N=pts.length/2; if(N<=max) return pts; const o=[], st=N/max; for(let i=0;i<max;i++){ const j=Math.floor(i*st)*2; o.push(pts[j],pts[j+1]); } return o; };
@@ -9405,7 +9413,7 @@ function ivStabCalc(d,Wt,H,n){
 }
 function ivUpStab(){ if(!ivIP||!ivIP.src) return; const c=ivIP.src, n=ivIP.n, tx=$("ivIPtx"); if(!tx) return; if(n<2){ tst("Pon 2 o más cuadros para estabilizar","warn"); return; }
   let d; try{ d=c.getContext("2d").getImageData(0,0,c.width,c.height).data; }catch(e){ tst("No se pudo leer la imagen","warn"); return; }
-  try{ tx.value=JSON.stringify(ivStabCalc(d,c.width,c.height,n)); ivUpPaint(); tst("🧲 Cuadros alineados: el dibujo ya no salta","ok"); }catch(e){ console.warn("Estabilizar",e); tst("No se pudo estabilizar","warn"); } }
+  try{ const P=ivPitch(d,c.width,c.height,n); tx.value=JSON.stringify(ivStabCalc(d,c.width,c.height,n,P)); ivUpPaint(); tst("🧲 Ancho real por cuadro: "+P+" px · cuadros alineados","ok"); }catch(e){ console.warn("Estabilizar",e); tst("No se pudo estabilizar","warn"); } }
 function ivUpPaint(){ if(!ivIP) return; clearInterval(ivIPt); const fr=$("ivIPfr"), plain=ivPlain(); if(fr) fr.style.display=plain?"none":"block"; { const pn=$("ivIPpn"), ph=$("ivIPph"), on=plain&&!!ivIP.src; if(pn) pn.style.display=on?"flex":"none"; if(ph) ph.style.display=on?"block":"none"; const l2=$("ivIPn2"); if(l2) l2.textContent=ivIP.n+(ivIP.n===1?" cuadro":" cuadros"); } if(!ivIP.src) return;
   const cv=$("ivIPc"), cf=ivIP.cfg; if(!cv) return; const h=$("ivIPh"); if(h) h.style.display="none"; cv.style.display="block"; const sz=$("ivIPs"); if(sz) sz.textContent="Imagen: "+ivIP.src.width+" × "+ivIP.src.height+" px";
   if(plain){ const pn=Math.max(1,ivIP.n|0), fw=Math.floor(ivIP.src.width/pn), fh=ivIP.src.height; cv.width=fw; cv.height=fh; const px=cv.getContext("2d"); let pk=0; const pd=()=>{ px.clearRect(0,0,fw,fh); px.drawImage(ivIP.src,pk*fw,0,fw,fh,0,0,fw,fh); pk=(pk+1)%pn; }; pd(); if(pn>1) ivIPt=setInterval(pd,130); return; }
@@ -11667,5 +11675,30 @@ html.cbLowFx .cbScene .cbCam{filter:none!important;}
   }catch(e){}
 })();
 </script>
+<style id="bg188Css">
+/* 🖼️ BASE DE FONDOS · todos los fondos usan la base 188x56 (paralelogramo) y quedan DENTRO de ella */
+:root{--bgClip:polygon(2.1% 0,89.4% 0,98.1% 100%,9.4% 100%);--bgBase:url(data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALwAAAA4CAYAAABHaJJlAAABIUlEQVR42u3ZOQ7CMBRF0W+vKvuvWBJUoUKiYkg8fMXntBRI0XO4JBEAXFP58vnuEpF4n3+rxk5i++gv2yNic90ZbHvb37A7PMxyi4jH6Lv864TdXX+udJf/ZfQwq+Gb7k/SsJRfB++PKzPoeHS8jkfHd2h4WYOsAVkDSfdXD5w2kDUgayDZ/rxpZSlHBq/j0fGg4yHZ/uqJ0wayBmQNJNlfPXnaQNaArIEE+/OmlaWcHbyOR8eDjocE+6uNThvIGpA1MHF/HkuylFaD1/HoeNDxMHF/tfFpA1kDsgYm7K92OG0ga0DWwOD9edPKUnoMXsej40HHw+D91Y6nDWQNyBoYtD+PJVlKz8HreGYkzUel008KzFZG3eGLa03GsUdEPAHJuqht659YvQAAAABJRU5ErkJggg==)}
+html body .iv-cv[style*="background"],html body .iv-bpv[style*="background"],html body .gl-view[style*="background"],html body .gl-bp[style*="background"],html body #ivEd .pv[style*="background"],html body .iv-pvc>div[style*="clip-path"]{
+ -webkit-clip-path:var(--bgClip)!important;clip-path:var(--bgClip)!important;aspect-ratio:188/56!important;border:0!important;border-radius:0!important;box-sizing:border-box!important;overflow:hidden!important}
+html body .iv-cv[style*="background"],html body .iv-bpv[style*="background"],html body .gl-view[style*="background"],html body .gl-bp[style*="background"],html body #ivEd .pv[style*="background"]{position:relative}
+/* tarjeta de la tienda: la ventana pasa a medir 188:56, centrada donde estaba */
+html body .iv-cv[style*="background"]{position:absolute!important;bottom:auto!important;height:auto!important;top:46%!important;transform:translateY(-50%)!important;flex:none!important}
+html body .iv-bpv[style*="background"],html body .gl-view[style*="background"],html body .gl-bp[style*="background"]{height:auto!important;width:100%!important;flex:none!important}
+html body #ivEd .pv[style*="background"]{height:46px!important;width:auto!important;margin:0 auto 4px!important}
+/* vista previa del personaje (panel de arriba) */
+html body .iv-pvc>div[style*="clip-path"]{height:auto!important;width:90%!important}
+/* contorno negro de la base encima de cualquier fondo (mismo tamaño y misma forma) */
+html body .iv-cv[style*="background"]::before,html body .iv-bpv[style*="background"]::before,html body .gl-view[style*="background"]::before,html body .gl-bp[style*="background"]::before,html body #ivEd .pv[style*="background"]::before,html body .iv-pvc>div[style*="clip-path"]::before{
+ content:"";position:absolute;inset:0;background:var(--bgBase) 0 0/100% 100% no-repeat;pointer-events:none;z-index:6;image-rendering:pixelated}
+html body .iv-pvc>div[style*="clip-path"]{position:absolute}
+</style>
+<style id="bg188Room">
+/* 🛏️ SALA · el fondo de cada casilla usa la misma inclinación de la base 188x56 (≈0,25 de la altura), equipo A "\" y equipo B espejo "/" */
+html body .dbRm2 .rmSw>.rmS{container-type:size}
+html body .dbRm2 .rmSw>.rmS::before,html body .dbRm2 .rmSw>.rmS>.rmFd,html body .dbRm2 .rmSw>.rmS .rmBn::before,html body .dbRm2 .rmSw>.rmS .rmBn::after,html body .dbRm2 .rmSw>.rmS .rmBn>.rmFd{
+ clip-path:polygon(0 0,calc(100% - 25cqh) 0,100% 100%,25cqh 100%)!important;-webkit-clip-path:polygon(0 0,calc(100% - 25cqh) 0,100% 100%,25cqh 100%)!important}
+html body .dbRm2 .rmSw>.rmS.b::before,html body .dbRm2 .rmSw>.rmS.b>.rmFd,html body .dbRm2 .rmSw>.rmS.b .rmBn::before,html body .dbRm2 .rmSw>.rmS.b .rmBn::after,html body .dbRm2 .rmSw>.rmS.b .rmBn>.rmFd{
+ clip-path:polygon(25cqh 0,100% 0,calc(100% - 25cqh) 100%,0 100%)!important;-webkit-clip-path:polygon(25cqh 0,100% 0,calc(100% - 25cqh) 100%,0 100%)!important}
+</style>
 </body>
 </html>
