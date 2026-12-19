@@ -813,7 +813,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    que la app termine de cargar de verdad (evento "load") para llegar a 100% y abrir.
    Las versiones se declaran aquí (antes estaban más abajo) para poder mostrarlas ya. */
 const APP_VERSION = "1.24.7";
-const GAME_VERSION = "0.1.43"; window.GAME_VERSION = GAME_VERSION;
+const GAME_VERSION = "0.1.44"; window.GAME_VERSION = GAME_VERSION;
 (function(){
   var fill = document.getElementById("splashBarFill");
   var pct = document.getElementById("splashPct");
@@ -11600,5 +11600,45 @@ html.cbLowFx .cbScene .cbCam{filter:none!important;}
  body:has(#exHud .exRg) .lbSd{margin-right:0!important}
 }
 </style>
+<script>
+/* 🔔 Detector de versión nueva: cada minuto lee SOLO el comienzo de esta misma página en el servidor
+   (unos KB, no baja todo el archivo). Si allí GAME_VERSION es más nueva que la de esta pestaña, sale el
+   letrero rojo "Actualización Disponible!", se guarda la partida y la página se recarga sola UNA vez. */
+(function(){
+  try{
+    if(location.protocol==="file:"||typeof fetch!=="function") return;
+    var CUR=String(window.GAME_VERSION||""), ON=false;
+    function cmp(a,b){ a=a.split(".").map(Number); b=b.split(".").map(Number); for(var i=0;i<3;i++){ if((a[i]||0)!==(b[i]||0)) return (a[i]||0)>(b[i]||0)?1:-1; } return 0; }
+    async function remoteVer(){
+      var ctl=new AbortController(), u=location.href.split("#")[0].split("?")[0]+"?vchk="+Date.now();
+      var r=await fetch(u,{cache:"no-store",signal:ctl.signal}); if(!r.ok||!r.body) return null;
+      var rd=r.body.getReader(), dec=new TextDecoder(), txt="", m=null;
+      for(;;){ var x=await rd.read(); if(x.done) break; txt+=dec.decode(x.value,{stream:true}); m=/const GAME_VERSION\s*=\s*"(\d+\.\d+\.\d+)"/.exec(txt); if(m||txt.length>500000) break; }
+      try{ ctl.abort(); }catch(e){}
+      return m?m[1]:null;
+    }
+    function go(v){
+      try{ if(window.saveToCloud) window.saveToCloud(); }catch(e){}
+      setTimeout(function(){ try{ var u=new URL(location.href); u.searchParams.set("v",v); u.searchParams.set("u",Date.now().toString(36)); location.replace(u.toString()); }catch(e){ location.reload(); } },1500);
+    }
+    function label(v){
+      var b=document.createElement("div"); b.id="updLbl"; b.textContent="Actualización Disponible!";
+      b.style.cssText="position:fixed;top:4px;right:4px;z-index:2147483646;background:#fff1b8;color:#7f1d1d;border:2px solid #dc2626;border-radius:4px;padding:3px 8px;font:700 13px system-ui,Arial;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.3)";
+      b.onclick=function(){ go(v); }; document.body.appendChild(b);
+      var k="upd_auto_"+v, ya=""; try{ ya=sessionStorage.getItem(k)||""; }catch(e){}
+      if(!ya){ try{ sessionStorage.setItem(k,"1"); }catch(e){} setTimeout(function(){ go(v); },5000); }
+      else b.textContent="Actualización Disponible! · toca para actualizar";
+    }
+    async function chk(){
+      if(ON||document.hidden||!CUR) return;
+      var v=null; try{ v=await remoteVer(); }catch(e){ return; }
+      if(!v||cmp(v,CUR)<=0) return;
+      ON=true; label(v);
+    }
+    setTimeout(chk,8000); setInterval(chk,60000);
+    document.addEventListener("visibilitychange",function(){ if(!document.hidden) setTimeout(chk,1500); });
+  }catch(e){}
+})();
+</script>
 </body>
 </html>
