@@ -11687,9 +11687,6 @@ html body .iv-bpv[style*="background"],html body .gl-view[style*="background"],h
 html body #ivEd .pv[style*="background"]{height:46px!important;width:auto!important;margin:0 auto 4px!important}
 /* ⚡ Power: sus hojas miden 77 de alto por cuadro (la forma ocupa los 56 de arriba); se escala para que esa forma llene la base 188x56 sin achicarse */
 html body [style*="--trPow"]{background-size:400% 137.5%!important}
-/* 🔴 Fondos animados GM (Rojo/Turquesa/Blanco y negro/Copos): sus hojas también miden 77 de alto por cuadro (la forma ocupa los 56 de arriba); sin esto la forma se aplastaba y quedaba partida con una franja blanca abajo */
-html body .iv-cv[style*="--trGm1"],html body .iv-bpv[style*="--trGm1"],html body .gl-view[style*="--trGm1"],html body .gl-bp[style*="--trGm1"],html body #ivEd .pv[style*="--trGm1"],html body .iv-pvc>div[style*="--trGm1"],html body .iv-cv[style*="--trGm2"],html body .iv-bpv[style*="--trGm2"],html body .gl-view[style*="--trGm2"],html body .gl-bp[style*="--trGm2"],html body #ivEd .pv[style*="--trGm2"],html body .iv-pvc>div[style*="--trGm2"],html body .iv-cv[style*="--trGm3"],html body .iv-bpv[style*="--trGm3"],html body .gl-view[style*="--trGm3"],html body .gl-bp[style*="--trGm3"],html body #ivEd .pv[style*="--trGm3"],html body .iv-pvc>div[style*="--trGm3"]{background-size:800% 137.5%!important}
-html body .iv-cv[style*="--trGm4"],html body .iv-bpv[style*="--trGm4"],html body .gl-view[style*="--trGm4"],html body .gl-bp[style*="--trGm4"],html body #ivEd .pv[style*="--trGm4"],html body .iv-pvc>div[style*="--trGm4"]{background-size:600% 137.5%!important}
 /* vista previa del personaje (panel de arriba) */
 html body .iv-pvc>div[style*="clip-path"]{height:auto!important;width:90%!important}
 /* contorno negro de la base encima de cualquier fondo (mismo tamaño y misma forma) */
@@ -11697,6 +11694,21 @@ html body .iv-cv[style*="background"]::before,html body .iv-bpv[style*="backgrou
  content:"";position:absolute;inset:0;background:var(--bgBase) 0 0/100% 100% no-repeat;pointer-events:none;z-index:6;image-rendering:pixelated}
 html body .iv-pvc>div[style*="clip-path"]{position:absolute}
 </style>
+<script>
+/* 🔴 Fondos animados GM: cada hoja se ajusta sola a la base 188x56 según su tamaño real (77 de alto → 137.5%, 56 de alto → 100%) */
+(function(){ try{
+ const N={1:8,2:8,3:8,4:6}, SEL=[".iv-cv",".iv-bpv",".gl-view",".gl-bp","#ivEd .pv",".iv-pvc>div"];
+ let st=document.getElementById("gmFixCss"); if(!st){ st=document.createElement("style"); st.id="gmFixCss"; document.head.appendChild(st); }
+ const rules={};
+ const run=()=>{ Object.keys(N).forEach(k=>{
+  const v=getComputedStyle(document.documentElement).getPropertyValue("--trGm"+k).trim(), m=/url\(["']?([^"')]+)/.exec(v); if(!m) return;
+  const im=new Image(); im.onload=()=>{ const fw=im.naturalWidth/N[k], sc=Math.max(.5,Math.min(3,(im.naturalHeight/fw)*(188/56)));
+   rules[k]=SEL.map(c=>'html body '+c+'[style*="--trGm'+k+'"]').join(",")+"{background-size:"+(N[k]*100)+"% "+(sc*100).toFixed(1)+"%!important}";
+   st.textContent=Object.values(rules).join("\n"); };
+  im.src=m[1]; }); };
+ if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",run); else run();
+}catch(e){} })();
+</script>
 <style id="bg188Room">
 /* 🛏️ SALA · el fondo de cada casilla usa la misma inclinación de la base 188x56 (≈0,25 de la altura), equipo A "\" y equipo B espejo "/" */
 html body .dbRm2 .rmSw>.rmS{container-type:size}
