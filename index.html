@@ -5968,6 +5968,7 @@ function cbArcK(deg){ const q=Math.max(0,Math.min(89,Number(deg==null?60:deg)))*
 /* ===== 🎯 SIMULACIÓN FÍSICA DE LA BALA: ángulo + fuerza + viento + gravedad. La misma cuenta sirve para la guía, el vuelo y el impacto. =====
    x en % del ancho, y en % del alto (suelo = cbSurf). En terreno parejo y sin aire las fuerzas son las de siempre. */
 const CB_WALL_H=100; /* ✏️ 🧱 altura de la Pared en % del alto de la escena (100 = llega al borde de arriba, como se dibuja). La bala que cruza POR ENCIMA (ángulo muy alto) la pasa. Pon 9999 para que vuelva a bloquear a cualquier altura. */
+const CB_RANGE_K=55.5; /* ✏️ alcance = fuerza² × sen(2·ángulo) / K (% del ancho). Calibrado con la guía de ángulos de DragonBound, aire 0 y barra llena: 89°≈7% · 88°≈12% · 87°≈19% · 86°≈25% · 85°≈31% · 84°≈37% · 83°≈43% · 82°≈49% · 81°≈53% (subir K acorta los tiros, bajarlo los alarga) */
 const CB_ASPECT=2, CB_CUERPO=7, CB_SPLASH=3.5; /* ✏️ radio del móvil (alto %) y radio de la explosión en el suelo (ancho %) */
 function cbPx(m){ return m&&m.mb&&m.mb.pos!=null?m.mb.pos:50; }
 function cbFoes(r,att){ const t=r.teams[0].includes(att)?1:0; return r.teams[t].filter(m=>m&&m.mb&&(m.mb.turnDmg||0)<compLifeMax(m.mb)); }
@@ -5975,7 +5976,7 @@ function cbOpts(r,a,b){ const beam=compBeamHit(r,a,b); return {wall:(r.clima==="
 function cbSim(r,att,dir,deg,force,o){
   const x0=cbPx(att), y0=cbSurf(r,x0)+7, w=r.wind||{v:0,d:1}, ws=(w.v||0)*(w.d||1)*dir, q=Math.max(0,Math.min(89,Number(deg)||0))*Math.PI/180, sn=Math.sin(q), s=Math.max(0,Math.sin(2*q));
   /* Alcance base continuo para cualquier ángulo; el viento suma/resta desplazamiento según el tiempo de vuelo. */
-  const R=Math.max(0.5,force*force*s/60-8), H=R*CB_ASPECT*cbArcK(deg), Wd=COMP_WIND_K*ws*force*force*sn*sn;
+  const R=Math.max(0.5,force*force*s/CB_RANGE_K), H=(Math.tan(q)>8?Math.max(R*CB_ASPECT*8,4*force*force*sn*sn/CB_RANGE_K):R*CB_ASPECT*cbArcK(deg)), Wd=COMP_WIND_K*ws*force*force*sn*sn;
   const foes=o.foes||cbFoes(r,att), body=foes.map(m=>({m:m,x:cbPx(m),y:cbSurf(r,cbPx(m))+6}));
   let k=0, px=x0, x=x0, y=y0, kt=null, hit=null, type="out", near=999; const tr=[[0,x0,y0]];
   const porSuelo=function(ix){ const c=body.filter(b=>Math.abs(b.x-ix)<=CB_SPLASH).sort((a,b)=>Math.abs(a.x-ix)-Math.abs(b.x-ix))[0]; return c?c.m:null; };
@@ -6133,7 +6134,8 @@ function cbAddHole(r,x,cut,at,big){ r.holes=r.holes||[]; /* 🕳️ big=1 (balas
 
 /* 🧪 SIMULACIÓN · Game Mode «SIM» al crear sala: solo terreno, sin tiempo. Dos usos: 🕳️ HUECO (mide el hueco de Bala 1/2/SS según la Pala) y 🎯 ÁNGULOS (un BOSS al azar quieto, aire a tu gusto, ángulo y fuerza que puedes escribir o DIBUJAR arrastrando sobre la pantalla). Usa EXACTAMENTE las mismas funciones de la partida (compHole, cbAddHole, cbSim). */
 (function(){
- var S={map:'dragon',pala:75,shot:'B1',zoom:1,grid:true,r:null,last:null,mode:'ang',me:12,boss:null,dir:1,deg:45,force:60,wind:{v:0,d:1},res:null,tab:null,tabDir:1,msg:'',drag:false};
+ var S={map:'dragon',pala:75,shot:'B1',zoom:1,grid:true,r:null,last:null,mode:'ang',me:12,boss:null,dir:1,deg:45,force:60,wind:{v:0,d:1},res:null,tab:null,tabDir:1,msg:'',drag:false,dragF:false,hist:[],busy:false,charging:false};
+ var moveT=null, chT=null;
  var NM={B1:'Bala 1',B2:'Bala 2',SS:'SS'}, KS=['B1','B2','SS'], PL=[50,55,60,65,70,75], WV=[0,12,26,50];
  function cl(v,a,b){ return Math.max(a,Math.min(b,v)); }
  function f1(n){ return String(Math.round(n*10)/10); }
@@ -6150,17 +6152,17 @@ function cbAddHole(r,x,cut,at,big){ r.holes=r.holes||[]; /* 🕳️ big=1 (balas
  function aimInner(){ var res=sim(S.deg,S.force,true), P=res.path||[], pts=[], i; S.res=res; for(i=0;i<P.length;i+=2) pts.push(P[i]+','+f1(100-P[i+1]));
   var y0=cbSurf(S.r,S.me)+7, q=S.deg*Math.PI/180, L=S.force/100*50, ex=S.me+S.dir*L*Math.cos(q), ey=y0+L*2*Math.sin(q);
   return '<polyline points="'+pts.join(' ')+'" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/><line x1="'+S.me+'" y1="'+f1(100-y0)+'" x2="'+f1(ex)+'" y2="'+f1(100-ey)+'" stroke="#fde047" stroke-width="3" stroke-linecap="round" vector-effect="non-scaling-stroke"/><circle cx="'+res.end.x+'" cy="'+f1(100-res.end.y)+'" r="1.3" fill="'+(isHit(res)?'#22c55e':'#ef4444')+'" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>'; }
- function refreshAim(){ var g=document.getElementById('hSimAimG'); if(g) g.innerHTML=aimInner(); var st=document.getElementById('hSimStat'); if(st) st.textContent=statTxt(S.res); var a=document.getElementById('hSimA'), f=document.getElementById('hSimF'); if(a) a.value=S.deg; if(f) f.value=S.force; }
+ function refreshAim(){ if(S.busy) return; var g=document.getElementById('hSimAimG'); if(g) g.innerHTML=aimInner(); var st=document.getElementById('hSimStat'); if(st) st.textContent=statTxt(S.res); var a=document.getElementById('hSimA'), f=document.getElementById('hSimF'); if(a) a.value=S.deg; if(f) f.value=S.force; refreshForce(); }
  function bt(txt,attr,on,extra){ return '<button type="button" '+attr+' style="border:0;border-radius:8px;padding:8px 11px;font:800 13px system-ui;background:'+(on?'#f59e0b':'#1e293b')+';color:'+(on?'#111':'#fff')+';cursor:pointer;'+(extra||'')+'">'+txt+'</button>'; }
  function inp(id,val,extra){ return '<input id="'+id+'" type="number" inputmode="numeric" value="'+val+'" '+(extra||'')+' style="width:58px;padding:7px;border-radius:8px;border:0;font:900 14px system-ui;text-align:center">'; }
  function rng(k,lab,val){ return '<label style="display:flex;align-items:center;gap:6px;flex:1;min-width:150px;font:800 12px system-ui">'+lab+' <input data-r="'+k+'" type="range" min="3" max="97" value="'+val+'" style="flex:1"><b>'+val+'%</b></label>'; }
- function unit(x,svg,label,col){ var y=cbSurf(S.r,x); return '<div style="position:absolute;left:'+x+'%;bottom:'+f1(y-1)+'%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:2"><span style="font:900 9px system-ui;background:'+col+';border-radius:3px;padding:0 3px;color:#fff;margin-bottom:1px;white-space:nowrap">'+label+'</span>'+svg+'</div>'; }
+ function unit(x,svg,label,col,id){ var y=cbSurf(S.r,x); return '<div'+(id?' id="'+id+'"':'')+' style="position:absolute;left:'+x+'%;bottom:'+f1(y-1)+'%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;z-index:2"><span style="font:900 9px system-ui;background:'+col+';border-radius:3px;padding:0 3px;color:#fff;margin-bottom:1px;white-space:nowrap">'+label+'</span>'+svg+'</div>'; }
  function scene(){ var M=CB_MAPS[S.map]||CB_MAPS.dragon, r=S.r, i, g='', ang=S.mode==='ang';
   var hs=(r.holes||[]).map(function(o){ return '<ellipse cx="'+o.x+'" cy="'+(100-o.y).toFixed(1)+'" rx="'+o.rx.toFixed(1)+'" ry="'+o.ry.toFixed(1)+'" fill="#000"/>'; }).join('');
   if(S.grid){ for(i=0;i<=100;i+=10){ g+='<div style="position:absolute;left:'+i+'%;top:0;bottom:0;width:1px;background:rgba(255,255,255,.28);pointer-events:none"></div><span style="position:absolute;left:'+i+'%;top:1px;font:700 9px system-ui;color:#fff;text-shadow:0 0 2px #000;pointer-events:none;transform:translateX(2px)">'+i+'%</span>'; }
    for(i=10;i<=90;i+=10){ g+='<div style="position:absolute;bottom:'+i+'%;left:0;right:0;height:1px;background:rgba(255,255,255,.28);pointer-events:none"></div><span style="position:absolute;bottom:'+i+'%;left:2px;font:700 9px system-ui;color:#fff;text-shadow:0 0 2px #000;pointer-events:none">'+i+'%</span>'; } }
   var ex='';
-  if(ang&&S.boss){ var m0=(window.MOBS||[]).filter(function(x){ return x.st&&x.id!=='azar'; })[0]; ex=unit(S.boss.x,spr(S.boss.id,30),'👹 '+S.boss.nm,'#b91c1c')+unit(S.me,spr(m0?m0.id:null,30),'YO','#2563eb')
+  if(ang&&S.boss){ var m0=(window.MOBS||[]).filter(function(x){ return x.st&&x.id!=='azar'; })[0]; ex=unit(S.boss.x,spr(S.boss.id,30),'👹 '+S.boss.nm,'#b91c1c','hSimUb')+unit(S.me,spr(m0?m0.id:null,30),'YO','#2563eb','hSimUm')
    +'<div style="position:absolute;right:6px;top:4px;font:900 12px system-ui;color:#fff;text-shadow:0 0 3px #000;pointer-events:none">💨 '+(S.wind.v?(S.wind.d>0?'➡️':'⬅️')+' '+S.wind.v:'sin aire')+'</div>'
    +'<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"><g id="hSimAimG">'+aimInner()+'</g></svg>'; }
   return '<div id="hSimZ" style="overflow-x:auto;border-radius:10px;border:2px solid #0b1220;max-width:min(100%,100vh);margin:0 auto"><div id="hSimSc" style="position:relative;width:'+(S.zoom*100)+'%;aspect-ratio:2/1;overflow:hidden;background:'+M.sky+';cursor:crosshair;touch-action:'+(ang?'none':'manipulation')+'">'
@@ -6173,7 +6175,7 @@ function cbAddHole(r,x,cut,at,big){ r.holes=r.holes||[]; /* 🕳️ big=1 (balas
   if(ang&&!S.boss) newBoss();
   h+='<div style="display:flex;align-items:center;gap:8px;position:sticky;top:0;background:#0f172a;height:40px;z-index:4"><b style="font-size:15px;flex:1">🧪 SIMULACIÓN</b>'+bt('✕ Salir','data-h="close"',false)+'</div>';
   h+='<div style="position:sticky;top:40px;z-index:3;background:#0f172a;padding-bottom:6px">'+scene();
-  if(ang){ res=S.res||sim(S.deg,S.force,true); h+='<div id="hSimStat" style="margin-top:5px;padding:6px 9px;border-radius:9px;background:#1e293b;font:800 12.5px system-ui">'+statTxt(res)+'</div>'; }
+  if(ang){ res=S.res||sim(S.deg,S.force,true); h+='<div id="hSimStat" style="margin-top:5px;padding:6px 9px;border-radius:9px;background:#1e293b;font:800 12.5px system-ui">'+statTxt(res)+'</div>'+ctrls(); }
   h+='</div>';
   h+='<div style="display:flex;gap:6px;margin:6px 0">'+bt('🕳️ Hueco','data-h="mode" data-v="hole"',!ang,'flex:1')+bt('🎯 Ángulos (BOSS + aire)','data-h="mode" data-v="ang"',ang,'flex:2')+'</div>';
   h+='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px"><span style="font:800 12px system-ui">🗺️</span><select id="hSimMap" style="padding:7px;border-radius:8px;border:0;font:700 13px system-ui">'+CB_MAPIDS.map(function(id){ return '<option value="'+id+'"'+(id===S.map?' selected':'')+'>'+CB_MAPS[id].n+'</option>'; }).join('')+'</select>'+bt('🧹 Limpiar','data-h="reset"',false)+bt('📏 Regla','data-h="grid"',S.grid)+'<span style="font:800 12px system-ui;margin-left:4px">🔍</span>'+[1,2,3].map(function(z){ return bt('×'+z,'data-h="zoom" data-v="'+z+'"',S.zoom===z); }).join('')+'</div>';
@@ -6182,10 +6184,10 @@ function cbAddHole(r,x,cut,at,big){ r.holes=r.holes||[]; /* 🕳️ big=1 (balas
    h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px">'+rng('me','🟦 Yo',S.me)+rng('bx','👹 BOSS',B.x)+'</div>';
    h+='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px"><span style="font:800 13px system-ui">💨 Aire</span>'+WV.map(function(v){ return bt(String(v),'data-h="wset" data-v="'+v+'"',S.wind.v===v); }).join('')+bt('−1','data-h="wv" data-v="-1"',false)+inp('hSimW',S.wind.v,'min="0" max="50"')+bt('+1','data-h="wv" data-v="1"',false)+bt('⬅️','data-h="wd" data-v="-1"',S.wind.d<0)+bt('➡️','data-h="wd" data-v="1"',S.wind.d>0)+bt('🎲','data-h="wr"',false)+'</div>';
    h+='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px"><span style="font:800 13px system-ui">∠ Ángulo</span>'+bt('−5','data-h="ad" data-v="-5"',false)+bt('−1','data-h="ad" data-v="-1"',false)+inp('hSimA',S.deg,'min="0" max="89"')+bt('+1','data-h="ad" data-v="1"',false)+bt('+5','data-h="ad" data-v="5"',false)+'<span style="font:800 13px system-ui;margin-left:6px">Mira</span>'+bt('⬅️','data-h="dir" data-v="-1"',S.dir<0)+bt('➡️','data-h="dir" data-v="1"',S.dir>0)+'</div>';
-   h+='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px"><span style="font:800 13px system-ui">💪 Fuerza</span>'+bt('−5','data-h="fd" data-v="-5"',false)+bt('−1','data-h="fd" data-v="-1"',false)+inp('hSimF',S.force,'min="1" max="100"')+bt('+1','data-h="fd" data-v="1"',false)+bt('+5','data-h="fd" data-v="5"',false)+'</div>';
-   h+='<div style="font-size:11.5px;color:#94a3b8;margin-bottom:6px">✍️ Presiona y arrastra sobre el terreno desde tu móvil (YO): la dirección marca el ángulo y el largo la fuerza. La línea punteada es la trayectoria con el aire que elegiste.</div>';
+   /* 💪 la fuerza ahora es la barra de arriba (toca/arrastra, o mantén 🔥 para cargar y suelta para disparar) */
+   h+='<div style="font-size:11.5px;color:#94a3b8;margin-bottom:6px">✍️ Presiona y arrastra sobre el terreno desde tu móvil (YO): la dirección marca el ángulo y el largo la fuerza. La línea punteada es la trayectoria con el aire que elegiste. ⌨️ PC: ←/→ mover · ↑/↓ ángulo · mantén Espacio para cargar y suelta para disparar.</div>';
    h+='<div style="display:flex;gap:6px;margin-bottom:8px">'+bt('🎯 Disparar','data-h="fire"',false,'flex:1;background:#16a34a')+bt('📐 Calcular ángulos','data-h="calc"',false,'flex:1')+'</div>';
-   if(S.msg) h+='<div style="margin-bottom:8px;padding:7px 9px;border-radius:9px;background:#1e293b;font-size:12.5px">'+S.msg+'</div>';
+   if(S.msg) h+='<div style="margin-bottom:8px;padding:7px 9px;border-radius:9px;background:#1e293b;font-size:12.5px">'+S.msg+'</div>'; if(ang) h+=histHtml();
    if(S.tab){ h+='<div style="font:800 12.5px system-ui;margin:4px 0">📐 Para pegarle al '+B.nm+' con aire '+(S.wind.v?(S.wind.d>0?'➡️':'⬅️')+S.wind.v:'0')+' (toca una fila para usarla):</div><table style="width:100%;border-collapse:collapse;font-size:12.5px"><tr style="color:#fbbf24"><th style="padding:4px">Ángulo</th><th>Fuerza ideal</th><th>Resultado</th></tr>'+S.tab.map(function(t){ var corto=(S.tabDir>0)?t.off<0:t.off>0; return '<tr data-h="useang" data-d="'+t.deg+'" data-f="'+t.F+'" style="cursor:pointer;background:'+(t.ok?'#14532d':'transparent')+'"><td style="padding:6px 3px;border-top:1px solid #334155;text-align:center">'+t.deg+'°</td><td style="border-top:1px solid #334155;text-align:center">'+t.F+'</td><td style="border-top:1px solid #334155;text-align:center">'+(t.ok?'✅ pega':'❌ '+(corto?'corto ':'se pasa ')+f1(Math.abs(t.off))+'%')+'</td></tr>'; }).join('')+'</table>'; }
   }
   h+='<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:8px 0 6px"><span style="font:800 13px system-ui">⛏️ Pala</span>'+bt('−5','data-h="pd" data-v="-5"',false)+bt('−1','data-h="pd" data-v="-1"',false)+'<input id="hSimP" type="number" inputmode="numeric" min="0" max="100" value="'+P+'" style="width:64px;padding:8px;border-radius:8px;border:0;font:900 15px system-ui;text-align:center">'+bt('+1','data-h="pd" data-v="1"',false)+bt('+5','data-h="pd" data-v="5"',false)+'</div>';
@@ -6205,7 +6207,36 @@ function cbAddHole(r,x,cut,at,big){ r.holes=r.holes||[]; /* 🕳️ big=1 (balas
  function setP(v){ v=Math.round(Number(v)); if(!(v>=0)) v=0; S.pala=cl(v,0,100); draw(); }
  function holeAt(x){ var cut=compHole(S.shot,S.pala); cbAddHole(S.r,x,cut,Date.now()+S.r.holes.length,1); return S.r.holes[S.r.holes.length-1]; }
  function fireHole(x){ x=cl(x,2,98); var o=holeAt(x); S.last={k:S.shot,P:S.pala,x:x,w:o.rx*2,d:o.ry,left:cbSurf(S.r,x)}; draw(); }
- function fireAng(){ var res=sim(S.deg,S.force,true), t='Disparaste <b>'+NM[S.shot]+'</b> (∠'+S.deg+'° · F'+S.force+'): '; if(res.type!=='out'){ var o=holeAt(res.end.x); t+=(isHit(res)?'🎯 ¡le pegaste al '+S.boss.nm+'! ':'cayó en x='+res.end.x+'%. ')+'Hueco de '+f1(o.rx*2)+'% de ancho.'; } else t+='❌ salió de la pantalla.'; if(cbSurf(S.r,S.boss.x)<=4.05) t+=' 🕳️ ¡BUNGE! el BOSS se quedó sin terreno.'; S.msg=t; S.res=null; S.tab=null; draw(); }
+ function resTxt(res,dir,bx){ if(res.type==='out') return '❌ fuera de pantalla'; if(S.boss&&res.hit&&res.hit.nm===S.boss.nm) return '✅ PEGA'; var d=res.end.x-bx, corto=(dir>0)?d<0:d>0; return '❌ '+(corto?'corto ':'se pasa ')+f1(Math.abs(d))+'% (cae x='+res.end.x+'%)'; }
+ function histHtml(){ if(!S.hist.length) return ''; var td='padding:5px 3px;border-top:1px solid #334155;text-align:center;', rows=S.hist.slice(0,15).map(function(e,i){ return '<tr style="background:'+(e.ok?'#14532d':'transparent')+'"><td style="'+td+'">'+(S.hist.length-i)+'</td><td style="'+td+'">'+f1(e.dist)+'%</td><td style="'+td+'">'+e.deg+'°</td><td style="'+td+'">'+e.force+'</td><td style="'+td+'">'+(e.wv?(e.wd>0?'➡️':'⬅️')+e.wv:'0')+'</td><td style="'+td+'text-align:left">'+e.txt+'</td></tr>'; }).join('');
+  return '<div style="display:flex;align-items:center;gap:8px;margin:8px 0 4px"><span style="font:800 12.5px system-ui;flex:1">📋 Resultados (últimos tiros)</span>'+bt('🗑️ Borrar','data-h="hclr"',false)+'</div><table style="width:100%;border-collapse:collapse;font-size:12.5px;margin-bottom:8px"><tr style="color:#fbbf24"><th>#</th><th>Distancia</th><th>∠</th><th>Fuerza</th><th>Aire</th><th style="text-align:left">Resultado</th></tr>'+rows+'</table>'; }
+ function fireAng(){ if(S.busy||!S.boss) return; var res=sim(S.deg,S.force,true), P=res.path||[], n=Math.floor(P.length/2), dir=S.dir, deg=S.deg, force=S.force, wv=S.wind.v, wd=S.wind.d, bx=S.boss.x, me=S.me, t0=null, DUR=1100;
+  S.busy=true; S.res=res; S.msg=''; S.tab=null;
+  function finish(){ var t='Disparaste <b>'+NM[S.shot]+'</b> (∠'+deg+'° · F'+force+'): ';
+   if(res.type!=='out'){ var o=holeAt(res.end.x); t+=(isHit(res)?'🎯 ¡le pegaste al '+S.boss.nm+'! ':'cayó en x='+res.end.x+'%. ')+'Hueco de '+f1(o.rx*2)+'% de ancho.'; } else t+='❌ salió de la pantalla.';
+   if(cbSurf(S.r,S.boss.x)<=4.05) t+=' 🕳️ ¡BUNGE! el BOSS se quedó sin terreno.';
+   S.hist.unshift({deg:deg,force:force,wv:wv,wd:wd,dist:Math.abs(bx-me),ok:isHit(res),txt:resTxt(res,dir,bx)}); if(S.hist.length>40) S.hist.length=40;
+   S.msg=t; S.busy=false; S.res=null; draw(); }
+  function step(ts){ if(t0==null) t0=ts; var f=Math.min(1,(ts-t0)/DUR), i=Math.max(1,Math.floor(f*(n-1))), g=document.getElementById('hSimAimG');
+   if(g){ var pts=[], j; for(j=0;j<=i;j++) pts.push(P[2*j]+','+f1(100-P[2*j+1])); g.innerHTML='<polyline points="'+pts.join(' ')+'" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 4" vector-effect="non-scaling-stroke"/><circle cx="'+P[2*i]+'" cy="'+f1(100-P[2*i+1])+'" r="1.5" fill="#fde047" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>'; }
+   if(f>=1){ clearInterval(tm); finish(); } }
+  if(n<2){ finish(); return; } var tm=setInterval(function(){ step(performance.now()); },30); }
+ function updateUnits(){ var el=document.getElementById('hSimUm'); if(el){ el.style.left=S.me+'%'; el.style.bottom=f1(cbSurf(S.r,S.me)-1)+'%'; } var sl=document.querySelector('[data-r="me"]'); if(sl){ sl.value=S.me; var bb=sl.nextElementSibling; if(bb) bb.textContent=Math.round(S.me)+'%'; } }
+ function startMove(d){ stopMove(); if(S.busy) return; moveT=setInterval(function(){ if(S.busy||!document.getElementById('hSimOv')){ stopMove(); return; } S.me=cl(Math.round((S.me+d*0.3)*10)/10,3,97); S.dir=d; S.msg=''; S.tab=null; updateUnits(); refreshAim(); },30); }
+ function stopMove(){ if(moveT){ clearInterval(moveT); moveT=null; } }
+ function refreshForce(){ var c=document.getElementById('hSimFBc'), t=document.getElementById('hSimFBt'); if(c) c.style.left=S.force+'%'; if(t) t.textContent='💪 '+S.force; }
+ function forceFrom(e,el){ var rc=el.getBoundingClientRect(); S.force=cl(Math.round((e.clientX-rc.left)/rc.width*100),1,100); S.msg=''; refreshAim(); }
+ function startCharge(){ if(S.busy||S.charging||S.mode!=='ang') return; S.charging=true; S.force=1; S.msg=''; S.tab=null; refreshAim(); chT=setInterval(function(){ if(!document.getElementById('hSimOv')){ clearInterval(chT); S.charging=false; return; } S.force=Math.min(100,S.force+2); refreshAim(); },30); }
+ function endCharge(){ if(!S.charging) return; S.charging=false; clearInterval(chT); chT=null; fireAng(); }
+ function ctrls(){ var sb='touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;', mv=function(d,t){ return '<button type="button" data-mv="'+d+'" style="'+sb+'flex:1;border:0;border-radius:9px;padding:9px 0;font:900 18px system-ui;background:#1e293b;color:#fff;cursor:pointer">'+t+'</button>'; };
+  return '<div style="display:flex;gap:6px;align-items:center;margin-top:6px">'+mv(-1,'◀')+mv(1,'▶')+bt('∠ −','data-h="ad" data-v="-1"',false,'flex:1;padding:11px 0')+bt('∠ +','data-h="ad" data-v="1"',false,'flex:1;padding:11px 0')+'</div>'
+  +'<div id="hSimFB" style="'+sb+'position:relative;height:32px;margin-top:6px;border-radius:9px;border:2px solid #475569;overflow:hidden;cursor:pointer;background:linear-gradient(90deg,#22c55e,#eab308 60%,#ef4444)"><div id="hSimFBc" style="position:absolute;top:0;bottom:0;right:0;left:'+S.force+'%;background:rgba(15,23,42,.88)"></div>'+[25,50,75].map(function(v){ return '<i style="position:absolute;top:0;bottom:0;left:'+v+'%;width:1px;background:rgba(255,255,255,.45)"></i>'; }).join('')+'<b id="hSimFBt" style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:900 13px system-ui;text-shadow:0 0 3px #000;pointer-events:none">💪 '+S.force+'</b></div>'
+  +'<button type="button" data-ch="1" style="'+sb+'width:100%;margin-top:6px;border:0;border-radius:10px;padding:12px 0;font:900 15px system-ui;background:#16a34a;color:#fff;cursor:pointer">🔥 Mantén para cargar · suelta para disparar</button>'; }
+ function kd(e){ if(!document.getElementById('hSimOv')||S.mode!=='ang'||S.busy) return; var tg=e.target&&e.target.tagName; if(tg==='INPUT'||tg==='SELECT'||tg==='TEXTAREA') return; var k=e.key;
+  if(k==='ArrowLeft'||k==='ArrowRight'){ e.preventDefault(); if(!e.repeat) startMove(k==='ArrowLeft'?-1:1); }
+  else if(k==='ArrowUp'||k==='ArrowDown'){ e.preventDefault(); S.deg=cl(S.deg+(k==='ArrowUp'?1:-1),0,89); S.msg=''; refreshAim(); }
+  else if(k===' '||e.code==='Space'){ e.preventDefault(); if(!e.repeat) startCharge(); } }
+ function ku(e){ if(!document.getElementById('hSimOv')) return; var k=e.key; if(k==='ArrowLeft'||k==='ArrowRight'){ if(moveT){ stopMove(); draw(); } } else if(k===' '||e.code==='Space'){ if(S.charging){ e.preventDefault(); endCharge(); } } }
  function aimFrom(e,sc){ var rc=sc.getBoundingClientRect(), px=(e.clientX-rc.left)/rc.width*100, py=100-(e.clientY-rc.top)/rc.height*100, y0=cbSurf(S.r,S.me)+7, dx=px-S.me, dy=py-y0, dxp=Math.abs(dx)/100*rc.width, dyp=Math.max(0,dy)/100*rc.height;
   if(Math.abs(dx)>0.3) S.dir=dx>=0?1:-1; S.deg=cl(Math.round(Math.atan2(dyp,dxp)*180/Math.PI),0,89); S.force=cl(Math.round(Math.hypot(dxp,dyp)/(rc.width*0.5)*100),1,100); S.msg=''; refreshAim(); }
  function onClick(e){ var b=e.target.closest&&e.target.closest('[data-h]'); if(b){ var a=b.getAttribute('data-h'), v=b.getAttribute('data-v');
@@ -6217,7 +6248,7 @@ function cbAddHole(r,x,cut,at,big){ r.holes=r.holes||[]; /* 🕳️ big=1 (balas
    else if(a==='wset'){ S.wind.v=cl(+v,0,50); S.res=null; draw(); } else if(a==='wv'){ S.wind.v=cl(S.wind.v+(+v),0,50); S.res=null; draw(); }
    else if(a==='wd'){ S.wind.d=+v; S.res=null; draw(); } else if(a==='wr'){ S.wind.v=Math.round(Math.random()*50); S.wind.d=Math.random()<.5?-1:1; S.res=null; draw(); }
    else if(a==='ad'){ S.deg=cl(S.deg+(+v),0,89); S.res=null; draw(); } else if(a==='fd'){ S.force=cl(S.force+(+v),1,100); S.res=null; draw(); } else if(a==='dir'){ S.dir=+v; S.res=null; draw(); }
-   else if(a==='fire'){ fireAng(); } else if(a==='calc'){ solve(); draw(); }
+   else if(a==='fire'){ fireAng(); } else if(a==='hclr'){ S.hist=[]; draw(); } else if(a==='calc'){ solve(); draw(); }
    else if(a==='useang'){ S.deg=+b.getAttribute('data-d'); S.force=+b.getAttribute('data-f'); S.dir=S.tabDir; S.res=null; S.msg=''; draw(); }
    return; }
   if(S.mode==='hole'){ var sc=e.target.closest&&e.target.closest('#hSimSc'); if(sc){ var rc=sc.getBoundingClientRect(); fireHole((e.clientX-rc.left)/rc.width*100); } } }
@@ -6228,10 +6259,14 @@ function cbAddHole(r,x,cut,at,big){ r.holes=r.holes||[]; /* 🕳️ big=1 (balas
   else if(t.id==='hSimW'){ S.wind.v=cl(Math.round(Number(t.value))||0,0,50); S.res=null; draw(); }
   else if(t.id==='hSimA'){ S.deg=cl(Math.round(Number(t.value))||0,0,89); S.res=null; draw(); }
   else if(t.id==='hSimF'){ S.force=cl(Math.round(Number(t.value))||1,1,100); S.res=null; draw(); } }
- function onDown(e){ if(S.mode!=='ang') return; var sc=e.target.closest&&e.target.closest('#hSimSc'); if(!sc) return; S.drag=sc; try{ sc.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); aimFrom(e,sc); }
- function onMove(e){ if(S.drag){ e.preventDefault(); aimFrom(e,S.drag); } }
- function onUp(){ if(S.drag){ S.drag=false; draw(); } }
- window.hSimOpen=function(){ if(!S.r) fresh(); var ov=document.getElementById('hSimOv'); if(ov) ov.remove(); ov=document.createElement('div'); ov.id='hSimOv'; ov.style.cssText='position:fixed;inset:0;z-index:2147483600;background:#0f172a;color:#fff;overflow:auto;font-family:system-ui,sans-serif;padding:0 8px 28px;box-sizing:border-box'; document.body.appendChild(ov); ov.addEventListener('click',onClick); ov.addEventListener('change',onChange); ov.addEventListener('pointerdown',onDown); ov.addEventListener('pointermove',onMove); ov.addEventListener('pointerup',onUp); ov.addEventListener('pointercancel',onUp); draw(); };
+ function onDown(e){ if(S.mode!=='ang'||S.busy) return; var tg=e.target&&e.target.closest?e.target:null, el;
+  if(tg&&(el=tg.closest('[data-mv]'))){ try{ el.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); startMove(+el.getAttribute('data-mv')); return; }
+  if(tg&&(el=tg.closest('[data-ch]'))){ try{ el.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); startCharge(); return; }
+  if(tg&&(el=tg.closest('#hSimFB'))){ try{ el.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); S.dragF=el; forceFrom(e,el); return; }
+  var sc=e.target.closest&&e.target.closest('#hSimSc'); if(!sc) return; S.drag=sc; try{ sc.setPointerCapture(e.pointerId); }catch(x){} e.preventDefault(); aimFrom(e,sc); }
+ function onMove(e){ if(S.dragF){ e.preventDefault(); forceFrom(e,S.dragF); return; } if(S.drag){ e.preventDefault(); aimFrom(e,S.drag); } }
+ function onUp(){ if(moveT){ stopMove(); draw(); } if(S.charging){ endCharge(); return; } if(S.dragF){ S.dragF=false; } if(S.drag){ S.drag=false; draw(); } }
+ window.hSimOpen=function(){ try{ if(document.activeElement&&document.activeElement.blur) document.activeElement.blur(); }catch(e){} if(!S.r) fresh(); var ov=document.getElementById('hSimOv'); if(ov) ov.remove(); ov=document.createElement('div'); ov.id='hSimOv'; ov.style.cssText='position:fixed;inset:0;z-index:2147483600;background:#0f172a;color:#fff;overflow:auto;font-family:system-ui,sans-serif;padding:0 8px 28px;box-sizing:border-box'; document.body.appendChild(ov); ov.addEventListener('click',onClick); ov.addEventListener('change',onChange); ov.addEventListener('pointerdown',onDown); ov.addEventListener('pointermove',onMove); ov.addEventListener('pointerup',onUp); ov.addEventListener('pointercancel',onUp); ov.addEventListener('contextmenu',function(e){ if(e.target.closest&&e.target.closest('[data-mv],[data-ch],#hSimFB')) e.preventDefault(); }); if(!window._hSimK){ window._hSimK=1; document.addEventListener('keydown',kd); document.addEventListener('keyup',ku); } draw(); };
 })();
 /* 🪨 rocas que saltan al romper el terreno (tu hoja de 44 cuadros: [primer cuadro, cantidad, tamaño]) */
 function cbRocas(x,y,t){ const G=[[0,8,22],[8,8,19],[16,8,16],[24,4,12],[28,4,12],[36,8,13],[8,8,15],[16,8,13],[32,4,11]]; let h='';
