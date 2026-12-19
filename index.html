@@ -6133,7 +6133,7 @@ function cbAddHole(r,x,cut,at,big){ r.holes=r.holes||[]; /* 🕳️ big=1 (balas
 
 /* 🧪 SIMULACIÓN · Game Mode «SIM» al crear sala: solo terreno, sin tiempo. Dos usos: 🕳️ HUECO (mide el hueco de Bala 1/2/SS según la Pala) y 🎯 ÁNGULOS (un BOSS al azar quieto, aire a tu gusto, ángulo y fuerza que puedes escribir o DIBUJAR arrastrando sobre la pantalla). Usa EXACTAMENTE las mismas funciones de la partida (compHole, cbAddHole, cbSim). */
 (function(){
- var S={map:'dragon',pala:75,shot:'B1',zoom:1,grid:true,r:null,last:null,mode:'hole',me:12,boss:null,dir:1,deg:45,force:60,wind:{v:0,d:1},res:null,tab:null,tabDir:1,msg:'',drag:false};
+ var S={map:'dragon',pala:75,shot:'B1',zoom:1,grid:true,r:null,last:null,mode:'ang',me:12,boss:null,dir:1,deg:45,force:60,wind:{v:0,d:1},res:null,tab:null,tabDir:1,msg:'',drag:false};
  var NM={B1:'Bala 1',B2:'Bala 2',SS:'SS'}, KS=['B1','B2','SS'], PL=[50,55,60,65,70,75], WV=[0,12,26,50];
  function cl(v,a,b){ return Math.max(a,Math.min(b,v)); }
  function f1(n){ return String(Math.round(n*10)/10); }
@@ -6163,7 +6163,7 @@ function cbAddHole(r,x,cut,at,big){ r.holes=r.holes||[]; /* 🕳️ big=1 (balas
   if(ang&&S.boss){ var m0=(window.MOBS||[]).filter(function(x){ return x.st&&x.id!=='azar'; })[0]; ex=unit(S.boss.x,spr(S.boss.id,30),'👹 '+S.boss.nm,'#b91c1c')+unit(S.me,spr(m0?m0.id:null,30),'YO','#2563eb')
    +'<div style="position:absolute;right:6px;top:4px;font:900 12px system-ui;color:#fff;text-shadow:0 0 3px #000;pointer-events:none">💨 '+(S.wind.v?(S.wind.d>0?'➡️':'⬅️')+' '+S.wind.v:'sin aire')+'</div>'
    +'<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:3"><g id="hSimAimG">'+aimInner()+'</g></svg>'; }
-  return '<div id="hSimZ" style="overflow-x:auto;border-radius:10px;border:2px solid #0b1220"><div id="hSimSc" style="position:relative;width:'+(S.zoom*100)+'%;aspect-ratio:2/1;overflow:hidden;background:'+M.sky+';cursor:crosshair;touch-action:'+(ang?'none':'manipulation')+'">'
+  return '<div id="hSimZ" style="overflow-x:auto;border-radius:10px;border:2px solid #0b1220;max-width:min(100%,100vh);margin:0 auto"><div id="hSimSc" style="position:relative;width:'+(S.zoom*100)+'%;aspect-ratio:2/1;overflow:hidden;background:'+M.sky+';cursor:crosshair;touch-action:'+(ang?'none':'manipulation')+'">'
    +'<svg viewBox="0 0 100 100" preserveAspectRatio="none" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"><polygon points="0,70 14,28 30,58 46,22 62,60 80,30 100,62 100,100 0,100" fill="#b45309" opacity="'+M.mt1+'"/><polygon points="0,80 20,48 38,72 58,40 78,70 100,50 100,100 0,100" fill="#7c2d12" opacity="'+M.mt2+'"/><mask id="hSimM" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/>'+hs+'</mask><image mask="url(#hSimM)" href="'+M.img+'" x="0" y="'+(100-M.h)+'" width="100" height="'+M.h+'" preserveAspectRatio="none"/></svg>'+g+ex+'</div></div>'; }
  function calc(k,P){ var cut=compHole(k,P), rx=Math.min(22,cut*COMP_HOLE_CFG.k); return {cut:cut,w:rx*2,d:Math.min(rx*1.82,40),n:Math.ceil(COMP_SUELO/Math.max(1,cut))}; }
  function solve(){ var dir=S.boss.x>=S.me?1:-1, rows=[], deg, F, best, m, ok, sc; S.r.wind=S.wind;
