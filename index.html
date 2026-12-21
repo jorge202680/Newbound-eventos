@@ -3670,6 +3670,7 @@ function serializeState(){
     wallet: company.wallet,
     coins: company.coins,
     gems: company.gems,
+    gema: company.gema||0,
     bossLv: company.bossLv|0, /* 👹 avance del modo BOSS */
     gameMinutes,
     speedExpires, parts:(window.partsSave?(function(o){ return (o&&o.p)?{p:o.p}:null; })(window.partsSave()):null), /* el catálogo (piezas e imágenes) vive solo en la tienda compartida __tienda: la partida guarda únicamente QUÉ tiene cada jugador */ fg:(window.fgSave?window.fgSave():null), gshop:(window.gshopSave?window.gshopSave():null), glass:(window.glassSave?(function(g){ if(!g) return null; const o=Object.assign({},g); ['edits','imgs','pz','sets','setOf','base','hb','bdir'].forEach(k=>{ delete o[k]; }); return o; })(window.glassSave()):null), vip:{lvl:vipSt.lvl,claimed:vipSt.claimed,earned:vipSt.earned,ontime:vipSt.ontime,partner:vipSt.partner},
@@ -3883,6 +3884,7 @@ function applyCloudSave(d){
   if(typeof d.wallet==="number") company.wallet=d.wallet;
   if(typeof d.coins==="number") company.coins=d.coins;
   if(typeof d.gems==="number") company.gems=d.gems;
+  company.gema=Number(d.gema)||0;
   company.bossLv=(typeof d.bossLv==="number")?d.bossLv:0;
   if(d.welcomeBonusV2) welcomeBonusV2Granted=true;
   speedExpires = (d.speedExpires && typeof d.speedExpires==="object") ? d.speedExpires : {};
@@ -6616,7 +6618,7 @@ function compTick(t){ gpReset95(t); const C=compCfg(t), now=gameMinutes, cfg=srv
   C.rooms.forEach(r=>{ if(r.st==="play"&&!(r.net&&r.net.host!==fbUid)&&compEnded(r,now)){
       try{ r.w=compWinner(r); }catch(e){ console.error("compWinner:",e); r.w=-1; } const a=Math.round(r.da||0), b=Math.round(r.db||0); r.a=a; r.b=b; r.tEnd=Math.min(r.tEnd,now); r.endNo=C.endNo=(C.endNo||0)+1; r.v2=1;
       const M=gpLvMap(t), pay=[]; r.teams.forEach((tm,i)=>tm.forEach(m=>{ let q=null; try{ q=compReward(t,m,r,r.w===i,M,i); }catch(e){ console.error("compReward:",m&&m.nm,e); } m.rw=q; m.got=q?q.gp:0; m.coin=q&&(!m.gm||compIsPl(m))?q.coin:0; if(q&&m.bon){ m.got+=m.bon.gp||0; if(!m.gm||compIsPl(m)) m.coin+=m.bon.g||0; } /* 🎁 bonificaciones de sala */ if(q) pay.push(m); }));
-      r.st="done"; r.doneAt=Date.now(); window._srvV=(window._srvV||0)+1; pay.forEach(m=>{ try{ compCredit(t,m,m.got,m.coin); }catch(e){ console.error("compCredit:",e); } try{ if(!m.gm&&m.rw&&m.rw.win&&m.mb&&m.mb.ok&&m.mb.dia>0){ const dd=t.drivers.find(x=>"d:"+x.id===m.k); if(dd){ dd.gems=(dd.gems||0)+m.mb.dia; m.rw.dia=m.mb.dia; } } }catch(e){} });  if(r.w>=0) r.teams[r.w].forEach(m=>{ if(m.bot) return; const dd=t.drivers.find(x=>"d:"+x.id===m.k); if(dd){ dd.gems=(dd.gems||0)+15; dd.gema=(dd.gema||0)+15; } });  try{ s10RoomDone(t,r); }catch(e){} try{ prixRoomDone(t,r); }catch(e){} try{ parejaRoomDone(t,r); }catch(e){}
+      r.st="done"; r.doneAt=Date.now(); window._srvV=(window._srvV||0)+1; pay.forEach(m=>{ try{ compCredit(t,m,m.got,m.coin); }catch(e){ console.error("compCredit:",e); } try{ if(!m.gm&&m.rw&&m.rw.win&&m.mb&&m.mb.ok&&m.mb.dia>0){ const dd=t.drivers.find(x=>"d:"+x.id===m.k); if(dd){ dd.gems=(dd.gems||0)+m.mb.dia; m.rw.dia=m.mb.dia; } } }catch(e){} });  try{ window.plPremio&&window.plPremio(r); }catch(e){} if(r.w>=0) r.teams[r.w].forEach(m=>{ if(m.bot) return; const dd=t.drivers.find(x=>"d:"+x.id===m.k); if(dd){ dd.gems=(dd.gems||0)+15; dd.gema=(dd.gema||0)+15; } });  try{ s10RoomDone(t,r); }catch(e){} try{ prixRoomDone(t,r); }catch(e){} try{ parejaRoomDone(t,r); }catch(e){}
       const res={nm:r.nm,sv:r.sv,mode:r.mode,dur:r.dur,w:r.w,a:a,b:b};
       if(r.w>=0){ try{ log(t,"⚔️ Server "+r.sv+" · competencia «"+r.nm+"»: ganó el Equipo "+(r.w?"🔴":"🔵")+" ("+"daño "+N(r.w?r.b:r.a)+" vs "+N(r.w?r.a:r.b)+" · vivos "+(r.w?r.sb:r.sa)+" vs "+(r.w?r.sa:r.sb)+")"); }catch(e){} }
       C.hist.unshift(res); C.hist=C.hist.slice(0,40); } });
@@ -6628,7 +6630,7 @@ const COMP_RESULT_MS=9000, COMP_STAY_P=0.65;
 /* 🔁 Fin de partida: la sala vuelve a "esperando". Los que quieren seguir se quedan; los demás se salen solos (con aviso en el chat). */
 function compBackToRoom(t,r){ if(!r||r.st!=="done") return; const cfg=srvCfg(t), left=[];
   r.teams=r.teams.map(tm=>tm.filter(m=>{ if(m.bot) return false; if(compIsPl(m)) return true; if(Math.random()<COMP_STAY_P) return true; left.push(m.nm); return false; }).map(m=>({k:m.k,nm:m.nm,gm:m.gm,sc:0})));
-  ["w","a","b","da","db","sa","sb","endNo","v2","turn","turnLog","leader","air","wind","clima","suddenDeath","sdTick","realStartAt","tEnd","turnCount","chk","plSeen","doneAt","forceTgt","t0","pj","tl","mapId","holes","beam","lastTurn","suddenDeathAt","_bh","climaT","strat","turnPos","played","shot1","round","revealed","lastShooter","dfClock","nStart","evPerd"].forEach(k=>{ delete r[k]; }); /* 🗺️ el mapa vuelve limpio, sin los hoyos de la partida anterior */
+  ["w","a","b","da","db","sa","sb","endNo","v2","turn","turnLog","leader","air","wind","clima","suddenDeath","sdTick","realStartAt","tEnd","turnCount","chk","plSeen","plPaid","doneAt","forceTgt","t0","pj","tl","mapId","holes","beam","lastTurn","suddenDeathAt","_bh","climaT","strat","turnPos","played","shot1","round","revealed","lastShooter","dfClock","nStart","evPerd"].forEach(k=>{ delete r[k]; }); /* 🗺️ el mapa vuelve limpio, sin los hoyos de la partida anterior */
   r.st="wait"; r.own=1;
   if(left.length){ const sv=r.sv; cfg.chat=cfg.chat||{}; cfg.chat[sv]=cfg.chat[sv]||[]; left.forEach(n=>cfg.chat[sv].push({role:"SALA",name:"Sala",color:"#94a3b8",text:n+" salió de la sala",time:fmtDayShort(gameMinutes)+" "+fmtAmPm(gameMinutes)})); cfg.chat[sv]=cfg.chat[sv].slice(-100); }
   window._srvV=(window._srvV||0)+1; }
@@ -7853,8 +7855,10 @@ function bossWon(r){ const bot=r.teams[0].concat(r.teams[1]).filter(m=>m.bot).so
   try{ document.getElementById('coinCount').textContent=Math.round(company.coins).toLocaleString('es-PE'); }catch(e){}
   try{ saveToCloud(); }catch(e){} try{ save(); }catch(e){}
   bossDlg(lv>=BOSS_N-1,(lv+1)); }
-/* cuenta tus partidas terminadas (una sola vez cada una) */
- setInterval(()=>{ try{ compCfg(T()).rooms.forEach(r=>{ if(r.st!=='done'||r.plSeen) return; const i=r.teams.findIndex(tm=>tm.some(compIsPl)); if(i<0) return; r.plSeen=1; if(r.w===i){ try{ company.gems=(company.gems||0)+15; window.gemaAdd(15); toast('💎 +15 Cash · 💚 +15 gema por ganar','ok'); }catch(e){} } if(r.w<0) return; const st=plSt(), me=r.teams[i].find(compIsPl); if(r.w===i){ st.wins=(st.wins||0)+1; try{ if(window.dfcWin) window.dfcWin(); }catch(e){} try{ if(r.opt&&r.opt.boss) bossWon(r); }catch(e){} } else st.losses=(st.losses||0)+1; st.dmgSum=(st.dmgSum||0)+(me.dmgDone||0); save(); }); }catch(e){} },1500);
+/* 🏆 +15 Cash y +15 gema si gana tu equipo (una sola vez por partida) */
+ window.plPremio=r=>{ if(r.plPaid||!(r.w>=0)||!r.teams[r.w].some(compIsPl)) return; r.plPaid=1; company.gems=(company.gems||0)+15; window.gemaAdd(15); try{ toast('💎 +15 Cash · 💚 +15 gema por ganar','ok'); }catch(e){} };
+ /* cuenta tus partidas terminadas (una sola vez cada una) */
+ setInterval(()=>{ try{ compCfg(T()).rooms.forEach(r=>{ if(r.st!=='done'||r.plSeen) return; const i=r.teams.findIndex(tm=>tm.some(compIsPl)); if(i<0) return; r.plSeen=1; window.plPremio(r); if(r.w<0) return; const st=plSt(), me=r.teams[i].find(compIsPl); if(r.w===i){ st.wins=(st.wins||0)+1; try{ if(window.dfcWin) window.dfcWin(); }catch(e){} try{ if(r.opt&&r.opt.boss) bossWon(r); }catch(e){} } else st.losses=(st.losses||0)+1; st.dmgSum=(st.dmgSum||0)+(me.dmgDone||0); save(); }); }catch(e){} },1500);
 
  window._rmInfoImg="https://pub-2449fb9fc6e14df4ae78634e0b097007.r2.dev/img/1b06c115a657.png";
 window._rmCv={ar:"https://pub-2449fb9fc6e14df4ae78634e0b097007.r2.dev/img/8ebe09b0a599.png",am:"https://pub-2449fb9fc6e14df4ae78634e0b097007.r2.dev/img/c39c27155905.png",br:"https://pub-2449fb9fc6e14df4ae78634e0b097007.r2.dev/img/29324c6c1539.png",bm:"https://pub-2449fb9fc6e14df4ae78634e0b097007.r2.dev/img/39bdeb76da5a.png"};
