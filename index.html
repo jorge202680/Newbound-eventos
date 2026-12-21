@@ -7289,8 +7289,90 @@ function srvAdminHtml(t,A){ const cfg=srvCfg(t), btn=(a,v,tx,bg)=>'<button data-
      +'<div style="font-size:12px;font-weight:800;margin-bottom:5px">Server '+sel+' · '+srvName(t,S0)+'<br><small style="color:#4338ca">'+srvLvTxt(t,S0)+'</small></div>'
      +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px">'+GPL.slice(1).map((L,i)=>{ const n=i+1, on=cur.includes(n); return '<button data-srv="lvtog" data-v="'+sel+':'+n+'" style="border:2px solid '+(on?"#16a34a":"#d1d5db")+';border-radius:8px;padding:3px 2px;background:'+(on?"#dcfce7":"#fff")+';font-size:10px;font-weight:800;line-height:1.1;color:#111;display:flex;flex-direction:column;align-items:center;gap:1px">'+L.i+'<span>'+n+'. '+L.n+'</span></button>'; }).join("")+'</div>'
      +'<div style="display:flex;gap:6px;margin-top:6px">'+btn("lvall",sel,"✅ Todos los niveles","#16a34a")+btn("lvnone",sel,"🚫 Ninguno","#6b7280")+'</div></div>'; }
+  try{ h+=window.rmEdPanelHtml(t); }catch(e){ console.warn("Editor de sala:",e); }
   try{ h+=prixPanelHtml(t); }catch(e){ console.warn("Prix panel:",e); } try{ h+=parejaPanelHtml(t); }catch(e){ console.warn("Parejas panel:",e); }
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+btn("all","50","Todos +50%","#2563eb")+btn("all","-50","Todos −50%","#2563eb")+btn("reset","1","↩️ Valores originales","#6b7280")+'</div>'; return h; }
+/* 🛠️ EDITOR DE SALA (Server 11 · panel GM): posiciona y agranda/achica avatar (cabeza+cuerpo+lentes+bandera juntos), mascota (aparte) y móvil. Se guarda en srvCfg(t).roomEd y se aplica a todas las casillas de la sala. x positivo = hacia el centro de la sala (el equipo B se espeja solo). */
+(function(){
+const DEF={ax:0,ay:0,as:100,px:0,py:0,ps:100,mx:0,my:0,ms:100};
+const KEYS={av:["ax","ay","as"],pet:["px","py","ps"],mob:["mx","my","ms"]};
+const rcfg=t=>{ const c=srvCfg(t); if(!c.roomEd) c.roomEd={g:Object.assign({},DEF),m:{}}; if(!c.roomEd.m) c.roomEd.m={}; if(!c.roomEd.g) c.roomEd.g=Object.assign({},DEF); return c.roomEd; };
+const eff=(t,mob)=>{ const r=rcfg(t); return Object.assign({},DEF,r.g,(mob&&r.m[mob])||{}); };
+const vars=(e,side)=>{ const s=side?-1:1; return '--avx:'+(e.ax*s)+'px;--avy:'+e.ay+'px;--avs:'+(e.as/100)+';--ptx:'+(e.px*s)+'px;--pty:'+e.py+'px;--pts:'+(e.ps/100)+';--mvx:'+(e.mx*s)+'px;--mvy:'+e.my+'px;--mvs:'+(e.ms/100); };
+window.rmEdVars=function(t,mob,side){ try{ return vars(eff(t,mob),side); }catch(x){ return ''; } };
+if(!document.getElementById('rmEdCss')){ const c=document.createElement('style'); c.id='rmEdCss'; c.textContent=
+ '.rmS .bmG,.rmEdSlot .bmG{translate:var(--avx,0px) var(--avy,0px);scale:var(--avs,1)}'
++'.rmS .bmP,.rmEdSlot .bmP{translate:var(--ptx,0px) var(--pty,0px);scale:var(--pts,1)}'
++'.rmS .rmMv,.rmEdSlot .rmMv{translate:var(--mvx,0px) var(--mvy,0px);scale:var(--mvs,1);transform-origin:50% 100%}'
++'.rmEdOv{position:fixed;inset:0;z-index:100001;background:rgba(0,0,0,.7);display:flex;align-items:center;justify-content:center;padding:6px;font-family:system-ui,sans-serif}'
++'.rmEdBox{width:min(560px,100%);max-height:100%;overflow:auto;background:#fff;border-radius:12px;padding:10px;color:#111;box-sizing:border-box}'
++'.rmEdBox button,.rmEdBox select{font:800 12px system-ui;border-radius:8px;padding:7px 9px;border:1px solid #cbd5e1;background:#f1f5f9;color:#111}'
++'.rmEdBox button.on{background:#4f46e5;color:#fff;border-color:#4f46e5}'
++'.rmEdWrap{position:relative;margin:6px auto;overflow:hidden;background:#1e293b;border-radius:8px}'
++'.rmEdStage{position:absolute;left:0;top:0;width:230px;transform-origin:0 0;touch-action:none;user-select:none;-webkit-user-select:none}'
++'.rmEdSlot{position:relative;width:224px;height:53px;margin:0 3px 6px;overflow:visible}'
++'.rmEdSlot .rmEdBar{position:absolute;inset:14px 0 0 0;border-radius:4px;background:linear-gradient(180deg,#b8387a,#6f1446)}'
++'.rmEdSlot.b .rmEdBar{background:linear-gradient(180deg,#3f7bf0,#173a9c)}'
++'.rmEdSlot .rmEdBn{position:absolute;left:24px;top:14px;width:150px;height:39px;background:#0b1030;border-radius:3px}'
++'.rmEdSlot.b .rmEdBn{left:auto;right:24px}'
++'.rmEdSlot .rmEdNm{position:absolute;left:4px;top:0;font:800 9px/14px system-ui;color:#fff}'
++'.rmEdSlot .rmEdDuo{position:absolute;left:12%;top:-8px;bottom:-5px;width:68px;pointer-events:none}'
++'.rmEdSlot.b .rmEdDuo{left:auto;right:12%}'
++'.rmEdSlot .bmAv,.rmEdSlot .bmAv *{pointer-events:auto}'
++'.rmEdSlot .bmG,.rmEdSlot .bmP,.rmEdSlot .bmG>div,.rmEdSlot .bmP>div,.rmEdSlot .iv-pvc{pointer-events:none}'
++'.rmEdSlot .rmMv{pointer-events:auto}'
++'.rmEdSlot.sel-av .bmG{outline:1px dashed #38bdf8}.rmEdSlot.sel-pet .bmP{outline:1px dashed #4ade80}.rmEdSlot.sel-mob .rmMv{outline:1px dashed #fb923c}';
+ document.head.appendChild(c); }
+const ST=window._rmEd=window._rmEd||{scope:'*',pv:'',sel:'av',follow:false};
+const mobs=()=>(window.MOBS||[]).filter(x=>x.st&&x.id!=='azar'&&x.id!=='mezcladora');
+const pvMob=()=>{ const L=mobs(); if(ST.scope!=='*') return ST.scope; if(ST.pv&&L.some(x=>x.id===ST.pv)) return ST.pv; return L.length?L[0].id:''; };
+const editObj=t=>{ const r=rcfg(t); if(ST.scope==='*') return r.g; if(!r.m[ST.scope]) r.m[ST.scope]=Object.assign({},eff(t,ST.scope)); return r.m[ST.scope]; };
+const shownEff=t=>ST.scope==='*'?Object.assign({},DEF,rcfg(t).g):eff(t,ST.scope);
+const slotHtml=(side,mob)=>{ let av='', mv='';
+ try{ av=window.bmAvChar(null,0,{left:!!side,room:true}); }catch(e){}
+ const fl=window.bmMobFlip(mob,!!side), q=window.mobSeat(mob,fl), D=1+40*(1-q.y/100);
+ try{ mv='<div class="rmMv" style="position:absolute;left:50%;bottom:-2px;z-index:4;line-height:0;transform:translateX(-50%)'+(fl?' scaleX(-1)':'')+'">'+window.mobSvg(mob,40)+'</div>'; }catch(e){}
+ return '<div class="rmEdSlot'+(side?' b':'')+' sel-'+ST.sel+'" data-side="'+side+'"><div class="rmEdNm" style="position:absolute;left:4px;top:0;font:800 9px/14px system-ui;color:#fff;z-index:6">'+(side?'Equipo B':'Equipo A')+'</div><div class="rmEdBar"></div><div class="rmEdBn"><div class="rmEdDuo">'
+  +'<div style="position:absolute;left:calc(50% + '+((q.x-50)*0.4).toFixed(1)+'px);bottom:-13px;height:48px;z-index:3;transform:translate(-50%,'+(9-D).toFixed(1)+'px)">'+av+'</div>'+mv+'</div></div></div>'; };
+const applyVars=t=>{ const e=shownEff(t); document.querySelectorAll('.rmEdSlot').forEach(s=>{ s.style.cssText=vars(e,+s.dataset.side); }); const o=document.getElementById('rmEdNum'); if(o){ const k=KEYS[ST.sel]; o.textContent='X '+e[k[0]]+' · Y '+e[k[1]]+' · Tamaño '+e[k[2]]+'%'; } const sl=document.getElementById('rmEdSz'); if(sl) sl.value=e[KEYS[ST.sel][2]]; };
+const commit=t=>{ try{ saveToCloud(); }catch(_){} try{ window._srvV=(window._srvV||0)+1; }catch(_){} try{ srvRender(true); }catch(_){} };
+function open(){ const t=T(); let ov=document.querySelector('.rmEdOv'); if(ov) ov.remove(); ov=document.createElement('div'); ov.className='rmEdOv rmEd'; document.body.appendChild(ov); paint(); }
+function paint(){ const ov=document.querySelector('.rmEdOv'); if(!ov) return; const t=T(), L=mobs(), pm=pvMob(), z=Math.max(.8,Math.min(2.2,(Math.min(innerWidth,560)-40)/236));
+ const opt=(v,n,cur)=>'<option value="'+v+'"'+(String(cur)===String(v)?' selected':'')+'>'+n+'</option>';
+ const noPet=!(function(){ try{ return (window.bmAvChar(null,0,{room:true,left:false})||'').indexOf('class="bmP"')>=0&&/<div class="bmP"[^>]*>.*?iv-pvc[^>]*>\s*<[a-z]/.test(window.bmAvChar(null,0,{room:true})); }catch(e){ return false; } })();
+ ov.innerHTML='<div class="rmEdBox"><div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:15px">🛠️ Editor de sala · Server 11</b><button data-re="close">✕</button></div>'
+ +'<div style="font-size:11px;color:#475569;margin:3px 0 6px">Toca una pieza y arrástrala. 🧍 Avatar (cabeza, cuerpo, lentes y bandera juntos) · 🐾 Mascota (aparte) · 🚜 Móvil. El equipo B se espeja solo.</div>'
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label style="font-size:11px;font-weight:800">Aplicar a</label><select data-re="scope">'+opt('*','🌐 Todos los móviles',ST.scope)+L.map(x=>opt(x.id,x.n||x.id,ST.scope)).join('')+'</select>'
+ +(ST.scope==='*'?'<label style="font-size:11px;font-weight:800">Ver con</label><select data-re="pv">'+L.map(x=>opt(x.id,x.n||x.id,pm)).join('')+'</select>':'')+'</div>'
+ +'<div class="rmEdWrap" style="width:'+Math.round(236*z)+'px;height:'+Math.round((53*2+16)*z)+'px"><div class="rmEdStage" style="transform:scale('+z+')">'+slotHtml(0,pm)+slotHtml(1,pm)+'</div></div>'
+ +'<div style="display:flex;gap:5px;justify-content:center;margin:4px 0">'+[['av','🧍 Avatar'],['pet','🐾 Mascota'],['mob','🚜 Móvil']].map(a=>'<button data-re="sel" data-v="'+a[0]+'" class="'+(ST.sel===a[0]?'on':'')+'">'+a[1]+'</button>').join('')+'</div>'
+ +(ST.sel==='pet'&&noPet?'<div style="font-size:11px;color:#b45309;text-align:center">Tu avatar no tiene mascota equipada: equípala en el inventario para verla aquí.</div>':'')
+ +'<div id="rmEdNum" style="text-align:center;font-weight:900;font-size:12px;margin:3px 0"></div>'
+ +'<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><label style="font-size:11px;font-weight:800">Tamaño</label><input id="rmEdSz" data-re="size" type="range" min="30" max="250" step="1" style="flex:1"></div>'
+ +'<div style="display:grid;grid-template-columns:repeat(3,44px);gap:4px;justify-content:center;margin:4px 0"><span></span><button data-re="n" data-v="0,-1">▲</button><span></span><button data-re="n" data-v="-1,0">◀</button><button data-re="n" data-v="0,0">•</button><button data-re="n" data-v="1,0">▶</button><span></span><button data-re="n" data-v="0,1">▼</button><span></span></div>'
+ +'<label style="display:flex;gap:6px;align-items:center;font-size:12px;font-weight:700;margin:4px 0"><input type="checkbox" data-re="follow"'+(ST.follow?' checked':'')+'> Al mover el móvil, el avatar y la mascota lo siguen</label>'
+ +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button data-re="reset" style="background:#fee2e2">↩️ Reiniciar '+(ST.scope==='*'?'todos':'este móvil')+'</button>'+(ST.scope!=='*'?'<button data-re="clear">🗑️ Quitar ajuste propio (usa el de Todos)</button>':'')+'<button data-re="close" class="on">✅ Listo</button></div>'
+ +'<div style="font-size:10.5px;color:#64748b;margin-top:5px">x positivo = hacia el centro de la sala. Un móvil con ajuste propio ignora el de “Todos”.</div></div>';
+ applyVars(t); }
+const nudge=(t,dx,dy)=>{ const o=editObj(t), k=KEYS[ST.sel]; o[k[0]]=(+o[k[0]]||0)+dx; o[k[1]]=(+o[k[1]]||0)+dy; applyVars(t); commit(t); };
+document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('[data-srv="roomedit"]'); if(b){ e.stopImmediatePropagation(); e.preventDefault(); try{ open(); }catch(x){ console.warn('Editor de sala:',x); } return; }
+ const r=e.target.closest&&e.target.closest('.rmEdOv [data-re]'); if(!r) return; e.stopPropagation(); const a=r.dataset.re, v=r.dataset.v, t=T();
+ if(a==='close'){ document.querySelector('.rmEdOv').remove(); return; }
+ if(a==='sel'){ ST.sel=v; paint(); return; }
+ if(a==='n'){ const p=v.split(',').map(Number); if(p[0]||p[1]) nudge(t,p[0],p[1]); else { const o=editObj(t), k=KEYS[ST.sel]; o[k[0]]=0; o[k[1]]=0; o[k[2]]=100; applyVars(t); commit(t); } return; }
+ if(a==='reset'){ if(ST.scope==='*') rcfg(t).g=Object.assign({},DEF); else rcfg(t).m[ST.scope]=Object.assign({},DEF); paint(); commit(t); return; }
+ if(a==='clear'){ delete rcfg(t).m[ST.scope]; paint(); commit(t); return; } },true);
+document.addEventListener('change',e=>{ const r=e.target.closest&&e.target.closest('.rmEdOv [data-re]'); if(!r) return; const a=r.dataset.re;
+ if(a==='scope'){ ST.scope=r.value; paint(); } else if(a==='pv'){ ST.pv=r.value; paint(); } else if(a==='follow'){ ST.follow=r.checked; } else if(a==='size'){ commit(T()); } });
+document.addEventListener('input',e=>{ const r=e.target.closest&&e.target.closest('.rmEdOv [data-re="size"]'); if(!r) return; const t=T(); editObj(t)[KEYS[ST.sel][2]]=+r.value; applyVars(t); });
+let drag=null;
+document.addEventListener('pointerdown',e=>{ const st=e.target.closest&&e.target.closest('.rmEdStage'); if(!st) return; const hits=(document.elementsFromPoint(e.clientX,e.clientY)||[]).map(x=>x.closest&&(x.closest('.bmG')?'av':x.closest('.bmP')?'pet':x.closest('.rmMv')?'mob':null)).filter(Boolean), part=hits.indexOf(ST.sel)>=0?ST.sel:hits[0]; if(!part) return; const t=T(); ST.sel=part; const sl=e.target.closest('.rmEdSlot'), side=+sl.dataset.side, z=st.getBoundingClientRect().width/230, o=editObj(t); drag={part:part,side:side,z:z,x:e.clientX,y:e.clientY,o0:Object.assign({},o)}; document.querySelectorAll('.rmEdSlot').forEach(s=>{ s.className=s.className.replace(/sel-\w+/,'sel-'+part); }); document.querySelectorAll('.rmEdBox [data-re="sel"]').forEach(x=>x.classList.toggle('on',x.dataset.v===part)); e.preventDefault(); try{ st.setPointerCapture(e.pointerId); }catch(_){} applyVars(t); });
+document.addEventListener('pointermove',e=>{ if(!drag) return; const t=T(), o=editObj(t), s=drag.side?-1:1, dx=Math.round((e.clientX-drag.x)/drag.z)*s, dy=Math.round((e.clientY-drag.y)/drag.z); const ps=drag.part==='mob'&&ST.follow?['av','pet','mob']:[drag.part]; ps.forEach(p=>{ const k=KEYS[p]; o[k[0]]=(+drag.o0[k[0]]||0)+dx; o[k[1]]=(+drag.o0[k[1]]||0)+dy; }); applyVars(t); });
+const end=()=>{ if(!drag) return; drag=null; commit(T()); };
+document.addEventListener('pointerup',end); document.addEventListener('pointercancel',end);
+window.rmEdPanelHtml=function(t){ return '<div style="border:2px solid #0ea5e9;border-radius:10px;padding:8px;margin:8px 0;background:#f0f9ff"><b>🛠️ Editor de sala</b><div style="font-size:11.5px;color:#075985;margin:3px 0 6px">Posiciona avatares (cabeza, cuerpo, lentes y bandera juntos), la mascota (aparte) y los móviles en las casillas de la sala; cambia su tamaño y ajusta por móvil.</div><button data-srv="roomedit" style="border:0;border-radius:9px;padding:9px 12px;background:#0ea5e9;color:#fff;font-weight:900">🛠️ Abrir editor de sala</button></div>'; };
+})();
+
 /* 📜 Al refrescar la pantalla (cada tick) se reemplaza el HTML y las listas con scroll (tabla de posiciones, pestañas, choferes…) volvían al inicio.
    Ahora se guarda la posición de cada scroll (arriba/abajo e izquierda/derecha) y se restaura después de redibujar. Si cambias de pestaña o de server, empieza desde arriba. */
 function srvRender(force){ if(window._srvChat) window._lastLobby=window._srvChat; const bd=$("srvBody"), sel='[style*="overflow:auto"],[style*="overflow-x:auto"],[style*="overflow-y:auto"]', key=String(window._srvChat)+"|"+(window._s7tab||"")+"|"+(window._srvAdmin?1:0), same=window._srvScrollKey===key; let sv=[], bt=0;
@@ -7820,13 +7902,13 @@ window.dbRoomView=function(t,r){ try{ bossSeat(r); if(!document.getElementById("
     if(fb) fd='<div class="rmFd'+((typeof trCls==='function'&&trCls(fb))?' '+trCls(fb):'')+'" style="'+(fb.img?'aspect-ratio:'+(fb.r||'22/7')+';max-width:100%;':'width:100%;')+'background:'+window.rnV(fb.c)+'"></div>';
     else if(pb) fd='<div class="rmFd'+(window.bgAx(pb)?' '+window.bgAx(pb):'')+'" style="width:100%;background:'+window.rnV(pb)+'"></div>';
     else if(pw) fd='<div class="rmFd'+(/--trPow/.test(pw.bg||'')?' trBgA4':'')+'" style="width:100%;background:'+window.rnV(pw.bg)+'"></div>';
-    if(window.bmAvChar&&(mine||d||doll)) av=window.bmAvChar(mine?null:doll||d,0,{left:!!side}); }catch(e){}
+    if(window.bmAvChar&&(mine||d||doll)) av=window.bmAvChar(mine?null:doll||d,0,{left:!!side,room:true}); }catch(e){}
     /* La sala manda la orientación: equipo A/rojo mira al centro (derecha) y equipo B/azul al centro (izquierda). No depende de la orientación guardada ni de tocar el móvil. */
-    const faceLeft=window.bmMobFlip(mob,!!side), mv=(window.mobSvg&&mob)?'<div style="position:absolute;left:50%;bottom:1px;z-index:2;line-height:0;transform:translateX(-50%)'+(faceLeft?' scaleX(-1)':'')+'">'+window.mobSvg(mob,40)+'</div>':'';
+    const faceLeft=window.bmMobFlip(mob,!!side), mv=(window.mobSvg&&mob)?'<div class="rmMv" style="position:absolute;left:50%;bottom:1px;z-index:2;line-height:0;transform:translateX(-50%)'+(faceLeft?' scaleX(-1)':'')+'">'+window.mobSvg(mob,40)+'</div>':'';
     const duo=(av||mv)?'<div style="position:relative;align-self:stretch;flex:0 0 auto;width:'+(av?68:44)+'px">'+(av?(function(){ const q=window.mobSeat(mob,faceLeft), D=1+40*(1-q.y/100); return '<div style="position:absolute;left:calc(50% + '+((q.x-50)*0.4).toFixed(1)+'px);top:auto;bottom:9px;height:calc((100% - 9px) * '+(window.BM_AV_ESC||1.3)+');z-index:3;transform:translate(-50%,'+(9-D).toFixed(1)+'px)">'+av+'</div>'; })():'')+mv+'</div>':'';
     let vp=0; try{ vp=mine?(window.bmVipLv?window.bmVipLv():0):((d&&typeof chVipInfo==='function')?chVipInfo(d).lvl:0); }catch(e){} const vpH=vp>0?'<b class="rmVp">'+window._rmVipMedal(vp)+'<i>VIP '+vp+'</i></b>':'', infB='<button type="button" class="rmInfoB" data-rm="pinfo" data-k="'+(mine?'me':srvEsc(String(m.k||'')))+'" data-n="'+srvEsc(m.nm||'')+'" aria-label="Info"><img crossorigin=anonymous alt="Info" src="'+window._rmInfoImg+'"></button>';
     const cvK=(side?'b':'a')+((mine&&r.own)?'m':'r');
-    return W('<div class="'+cls+(mine?' me':'')+' hasCv'+(fd?' hasFd':'')+'"><div class="rmBn">'+fd+duo+'</div><div class="rmCv"><img crossorigin=anonymous alt="" src="'+window._rmCv[cvK]+'">'+vpH+'</div></div>','<span style="line-height:0;flex:0 0 auto">'+(mine?plIco():L?L.i:'')+'</span><span>'+srvEsc(m.nm)+'</span>',infB+(m.bot&&r.own&&r.st==='wait'?'<button type="button" data-rm="bosslist" data-bi="'+i+'" style="position:absolute;right:2px;bottom:2px;z-index:9;border:2px solid #fff;border-radius:4px;background:#7c5cc4;color:#fff;font:900 10px Georgia,serif;padding:2px 4px;cursor:pointer">SELECT</button>':'')); };
+    return W('<div class="'+cls+(mine?' me':'')+' hasCv'+(fd?' hasFd':'')+'" style="'+(window.rmEdVars?window.rmEdVars(t,mob,side):'')+'"><div class="rmBn">'+fd+duo+'</div><div class="rmCv"><img crossorigin=anonymous alt="" src="'+window._rmCv[cvK]+'">'+vpH+'</div></div>','<span style="line-height:0;flex:0 0 auto">'+(mine?plIco():L?L.i:'')+'</span><span>'+srvEsc(m.nm)+'</span>',infB+(m.bot&&r.own&&r.st==='wait'?'<button type="button" data-rm="bosslist" data-bi="'+i+'" style="position:absolute;right:2px;bottom:2px;z-index:9;border:2px solid #fff;border-radius:4px;background:#7c5cc4;color:#fff;font:900 10px Georgia,serif;padding:2px 4px;cursor:pointer">SELECT</button>':'')); };
   const pay=side=>{ let gp=0, g=0; r.teams[side].forEach(m=>{ try{ let mm=m; if(compIsPl(m)){ mm=Object.assign({},m,{egg:0,nyx:0,xm:0}); plBoost(t,mm); } const q=compReward(t,mm,r,true,M,side); if(q){ gp+=q.gp||0; if(!m.gm||compIsPl(m)) g+=q.coin||0; } }catch(e){} }); return 'GP '+num(gp)+'<br>Gold '+num(g); };
   const ds=r.teams[0].concat(r.teams[1]);
   let pct=100; try{ pct=Math.round(srvPct(t,SRV[r.sv]||SRV[1])); }catch(e){} try{ pct+=compAirOf(r); }catch(e){} /* % mostrado = % del servidor + aire elegido (Aire 12 = +12%, 26 = +26%, 50 = +50%): servidor 4000% + aire 50 = 4050% */
@@ -9766,11 +9848,10 @@ window.bmAvChar=function(d,h,o){ o=o||{}; try{ try{ syncParts(); }catch(e){}
   const lay=(g,l,t,mx)=>{ if(!g) return ""; const PZ=ivPz(g); return '<div style="left:'+l+'%;top:'+t+'%"><span style="display:inline-block;transform:translate('+PZ.x+'px,'+PZ.y+'px) scale('+PZ.s+')">'+pic(g,mx)+'</span></div>'; };
   const hd=by("head"), bd=by("body"), W0=o.tight?64:130, H0=o.tight?84:90;
   let inner=ivDoll(hd,bd)+layG(by("gl"),hd&&hd.fijo?30:34,50);
-  if(!o.tight) inner+=lay(by("flag"),82,52,56)+lay((A.find(g=>slotOfG(g)==="ex"&&!(g.x>1)&&!ivIsPot(g)))||null,20,64,38)+lay(by("pets"),80,78,44)+lay(by("fg"),20,26,38);
+  if(!o.tight) inner+=lay(by("flag"),82,52,56)+lay((A.find(g=>slotOfG(g)==="ex"&&!(g.x>1)&&!ivIsPot(g)))||null,20,64,38)+(o.room?"":lay(by("pets"),80,78,44))+lay(by("fg"),20,26,38); const petIn=(!o.tight&&o.room)?lay(by("pets"),80,78,44):"";
   const flip=(ivBDir()==="L")!==!!o.left, fit=!(h>0), s=fit?(window._bmAvS||.5):h/H0;
   return '<div class="bmAv"'+(fit?' data-fit="1"':'')+' data-w0="'+W0+'" data-h0="'+H0+'" style="--bs:'+s.toFixed(3)+';width:'+Math.round(W0*s)+'px;height:'+(fit?'100%':h+'px')+'">'
-   +'<div style="position:absolute;left:0;top:0;width:'+W0+'px;height:'+H0+'px;transform-origin:0 0;transform:'+(flip?'translateX(calc('+W0+'px * var(--bs))) scaleX(-1) ':'')+'scale(var(--bs))">'
-   +'<div class="iv-pvc" style="width:'+W0+'px;height:'+H0+'px;flex:none">'+inner+'</div></div></div>';
+   +(function(){ const box=c=>'<div style="position:absolute;left:0;top:0;width:'+W0+'px;height:'+H0+'px;transform-origin:0 0;transform:'+(flip?'translateX(calc('+W0+'px * var(--bs))) scaleX(-1) ':'')+'scale(var(--bs))"><div class="iv-pvc" style="width:'+W0+'px;height:'+H0+'px;flex:none">'+c+'</div></div>'; return o.room?'<div class="bmG" style="position:absolute;inset:0;transform-origin:50% 100%">'+box(inner)+'</div><div class="bmP" style="position:absolute;inset:0;transform-origin:50% 100%">'+box(petIn)+'</div>':box(inner); })()+'</div>';
  }catch(e){ console.warn("bmAvChar:",e); return ""; } };
 /* fondo de la pieza "Fondo" del Avatar Shop (CSS), por si no hay fondo de torneo */
 window.lbPc=function(v,tt){ v=Math.round(+v||0); return '<em class="lbPc'+(v>0?'':' z')+'" title="'+(tt||'')+'">+'+v+'%</em>'; };
