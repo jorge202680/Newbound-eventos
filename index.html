@@ -7325,7 +7325,7 @@ if(!document.getElementById('rmEdCss')){ const c=document.createElement('style')
 +'.rmEdSlot.sel-av .bmG{outline:1px dashed #38bdf8}.rmEdSlot.sel-pet .bmP{outline:1px dashed #4ade80}.rmEdSlot.sel-mob .rmMv{outline:1px dashed #fb923c}';
  document.head.appendChild(c); }
 const ST=window._rmEd=window._rmEd||{scope:'*',pv:'',sel:'av',follow:false};
-const mobs=()=>(window.MOBS||[]).filter(x=>x.st&&x.id!=='azar'&&x.id!=='mezcladora');
+const mobs=()=>(window.MOBS||[]).filter(x=>x.st&&x.id!=='azar');
 const pvMob=()=>{ const L=mobs(); if(ST.scope!=='*') return ST.scope; if(ST.pv&&L.some(x=>x.id===ST.pv)) return ST.pv; return L.length?L[0].id:''; };
 const editObj=t=>{ const r=rcfg(t); if(ST.scope==='*') return r.g; if(!r.m[ST.scope]) r.m[ST.scope]=Object.assign({},eff(t,ST.scope)); return r.m[ST.scope]; };
 const shownEff=t=>ST.scope==='*'?Object.assign({},DEF,rcfg(t).g):eff(t,ST.scope);
