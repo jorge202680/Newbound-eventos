@@ -7294,11 +7294,12 @@ function srvAdminHtml(t,A){ const cfg=srvCfg(t), btn=(a,v,tx,bg)=>'<button data-
   h+='<div style="display:flex;gap:6px;flex-wrap:wrap">'+btn("all","50","Todos +50%","#2563eb")+btn("all","-50","Todos −50%","#2563eb")+btn("reset","1","↩️ Valores originales","#6b7280")+'</div>'; return h; }
 /* 🛠️ EDITOR DE SALA (Server 11 · panel GM): posiciona y agranda/achica avatar (cabeza+cuerpo+lentes+bandera juntos), mascota (aparte) y móvil. Se guarda en srvCfg(t).roomEd y se aplica a todas las casillas de la sala. x positivo = hacia el centro de la sala (el equipo B se espeja solo). */
 (function(){
-const DEF={ax:0,ay:0,as:100,px:0,py:0,ps:100,mx:0,my:0,ms:100};
+const DEF={fl:0,ax:0,ay:0,as:100,px:0,py:0,ps:100,mx:0,my:0,ms:100};
 const KEYS={av:["ax","ay","as"],pet:["px","py","ps"],mob:["mx","my","ms"]};
 const rcfg=t=>{ const c=srvCfg(t); if(!c.roomEd) c.roomEd={g:Object.assign({},DEF),m:{}}; if(!c.roomEd.m) c.roomEd.m={}; if(!c.roomEd.g) c.roomEd.g=Object.assign({},DEF); return c.roomEd; };
 const eff=(t,mob)=>{ const r=rcfg(t); return Object.assign({},DEF,r.g,(mob&&r.m[mob])||{}); };
 const vars=(e,side)=>{ const s=side?-1:1; return '--avx:'+(e.ax*s)+'px;--avy:'+e.ay+'px;--avs:'+(e.as/100)+';--ptx:'+(e.px*s)+'px;--pty:'+e.py+'px;--pts:'+(e.ps/100)+';--mvx:'+(e.mx*s)+'px;--mvy:'+e.my+'px;--mvs:'+(e.ms/100); };
+window.rmEdFlip=function(t,mob){ try{ return !!eff(t,mob).fl; }catch(x){ return false; } };
 window.rmEdVars=function(t,mob,side){ try{ return vars(eff(t,mob),side); }catch(x){ return ''; } };
 if(!document.getElementById('rmEdCss')){ const c=document.createElement('style'); c.id='rmEdCss'; c.textContent=
  '.rmS .bmG,.rmEdSlot .bmG{translate:var(--avx,0px) var(--avy,0px);scale:var(--avs,1)}'
@@ -7330,7 +7331,7 @@ const editObj=t=>{ const r=rcfg(t); if(ST.scope==='*') return r.g; if(!r.m[ST.sc
 const shownEff=t=>ST.scope==='*'?Object.assign({},DEF,rcfg(t).g):eff(t,ST.scope);
 const slotHtml=(side,mob)=>{ let av='', mv='';
  try{ av=window.bmAvChar(null,0,{left:!!side,room:true}); }catch(e){}
- const fl=window.bmMobFlip(mob,!!side), q=window.mobSeat(mob,fl), D=1+40*(1-q.y/100);
+ const fl=window.bmMobFlip(mob,!!side)!==!!shownEff(T()).fl, q=window.mobSeat(mob,fl), D=1+40*(1-q.y/100);
  try{ mv='<div class="rmMv" style="position:absolute;left:50%;bottom:-2px;z-index:4;line-height:0;transform:translateX(-50%)'+(fl?' scaleX(-1)':'')+'">'+window.mobSvg(mob,40)+'</div>'; }catch(e){}
  return '<div class="rmEdSlot'+(side?' b':'')+' sel-'+ST.sel+'" data-side="'+side+'"><div class="rmEdNm" style="position:absolute;left:4px;top:0;font:800 9px/14px system-ui;color:#fff;z-index:6">'+(side?'Equipo B':'Equipo A')+'</div><div class="rmEdBar"></div><div class="rmEdBn"><div class="rmEdDuo">'
   +'<div style="position:absolute;left:calc(50% + '+((q.x-50)*0.4).toFixed(1)+'px);bottom:-13px;height:48px;z-index:3;transform:translate(-50%,'+(9-D).toFixed(1)+'px)">'+av+'</div>'+mv+'</div></div></div>'; };
@@ -7349,6 +7350,7 @@ function paint(){ const ov=document.querySelector('.rmEdOv'); if(!ov) return; co
  +(ST.sel==='pet'&&noPet?'<div style="font-size:11px;color:#b45309;text-align:center">Tu avatar no tiene mascota equipada: equípala en el inventario para verla aquí.</div>':'')
  +'<div id="rmEdNum" style="text-align:center;font-weight:900;font-size:12px;margin:3px 0"></div>'
  +'<div style="display:flex;align-items:center;gap:8px;margin:4px 0"><label style="font-size:11px;font-weight:800">Tamaño</label><input id="rmEdSz" data-re="size" type="range" min="30" max="250" step="1" style="flex:1"></div>'
+ +'<div style="text-align:center;margin:4px 0"><button data-re="flip" class="'+(shownEff(t).fl?'on':'')+'">↔️ Voltear orientación del móvil</button></div>'
  +'<div style="display:grid;grid-template-columns:repeat(3,44px);gap:4px;justify-content:center;margin:4px 0"><span></span><button data-re="n" data-v="0,-1">▲</button><span></span><button data-re="n" data-v="-1,0">◀</button><button data-re="n" data-v="0,0">•</button><button data-re="n" data-v="1,0">▶</button><span></span><button data-re="n" data-v="0,1">▼</button><span></span></div>'
  +'<label style="display:flex;gap:6px;align-items:center;font-size:12px;font-weight:700;margin:4px 0"><input type="checkbox" data-re="follow"'+(ST.follow?' checked':'')+'> Al mover el móvil, el avatar y la mascota lo siguen</label>'
  +'<div style="display:flex;gap:6px;flex-wrap:wrap"><button data-re="reset" style="background:#fee2e2">↩️ Reiniciar '+(ST.scope==='*'?'todos':'este móvil')+'</button>'+(ST.scope!=='*'?'<button data-re="clear">🗑️ Quitar ajuste propio (usa el de Todos)</button>':'')+'<button data-re="close" class="on">✅ Listo</button></div>'
@@ -7360,6 +7362,7 @@ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closes
  if(a==='close'){ document.querySelector('.rmEdOv').remove(); return; }
  if(a==='sel'){ ST.sel=v; paint(); return; }
  if(a==='n'){ const p=v.split(',').map(Number); if(p[0]||p[1]) nudge(t,p[0],p[1]); else { const o=editObj(t), k=KEYS[ST.sel]; o[k[0]]=0; o[k[1]]=0; o[k[2]]=100; applyVars(t); commit(t); } return; }
+ if(a==='flip'){ const o=editObj(t); o.fl=o.fl?0:1; paint(); commit(t); return; }
  if(a==='reset'){ if(ST.scope==='*') rcfg(t).g=Object.assign({},DEF); else rcfg(t).m[ST.scope]=Object.assign({},DEF); paint(); commit(t); return; }
  if(a==='clear'){ delete rcfg(t).m[ST.scope]; paint(); commit(t); return; } },true);
 document.addEventListener('change',e=>{ const r=e.target.closest&&e.target.closest('.rmEdOv [data-re]'); if(!r) return; const a=r.dataset.re;
@@ -7904,7 +7907,7 @@ window.dbRoomView=function(t,r){ try{ bossSeat(r); if(!document.getElementById("
     else if(pw) fd='<div class="rmFd'+(/--trPow/.test(pw.bg||'')?' trBgA4':'')+'" style="width:100%;background:'+window.rnV(pw.bg)+'"></div>';
     if(window.bmAvChar&&(mine||d||doll)) av=window.bmAvChar(mine?null:doll||d,0,{left:!!side,room:true}); }catch(e){}
     /* La sala manda la orientación: equipo A/rojo mira al centro (derecha) y equipo B/azul al centro (izquierda). No depende de la orientación guardada ni de tocar el móvil. */
-    const faceLeft=window.bmMobFlip(mob,!!side), mv=(window.mobSvg&&mob)?'<div class="rmMv" style="position:absolute;left:50%;bottom:1px;z-index:2;line-height:0;transform:translateX(-50%)'+(faceLeft?' scaleX(-1)':'')+'">'+window.mobSvg(mob,40)+'</div>':'';
+    const faceLeft=(window.bmMobFlip(mob,!!side)!==!!(window.rmEdFlip&&window.rmEdFlip(t,mob))), mv=(window.mobSvg&&mob)?'<div class="rmMv" style="position:absolute;left:50%;bottom:1px;z-index:2;line-height:0;transform:translateX(-50%)'+(faceLeft?' scaleX(-1)':'')+'">'+window.mobSvg(mob,40)+'</div>':'';
     const duo=(av||mv)?'<div style="position:relative;align-self:stretch;flex:0 0 auto;width:'+(av?68:44)+'px">'+(av?(function(){ const q=window.mobSeat(mob,faceLeft), D=1+40*(1-q.y/100); return '<div style="position:absolute;left:calc(50% + '+((q.x-50)*0.4).toFixed(1)+'px);top:auto;bottom:9px;height:calc((100% - 9px) * '+(window.BM_AV_ESC||1.3)+');z-index:3;transform:translate(-50%,'+(9-D).toFixed(1)+'px)">'+av+'</div>'; })():'')+mv+'</div>':'';
     let vp=0; try{ vp=mine?(window.bmVipLv?window.bmVipLv():0):((d&&typeof chVipInfo==='function')?chVipInfo(d).lvl:0); }catch(e){} const vpH=vp>0?'<b class="rmVp">'+window._rmVipMedal(vp)+'<i>VIP '+vp+'</i></b>':'', infB='<button type="button" class="rmInfoB" data-rm="pinfo" data-k="'+(mine?'me':srvEsc(String(m.k||'')))+'" data-n="'+srvEsc(m.nm||'')+'" aria-label="Info"><img crossorigin=anonymous alt="Info" src="'+window._rmInfoImg+'"></button>';
     const cvK=(side?'b':'a')+((mine&&r.own)?'m':'r');
