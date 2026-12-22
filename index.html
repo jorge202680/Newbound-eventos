@@ -9674,11 +9674,24 @@ function ivUpPanel(cfg){ const root=document.querySelector("#invBody .iv"); if(!
    +'<div id="ivIPe" style="font-size:10px;font-weight:800;color:#b91c1c"></div><div class="b" style="margin-bottom:4px"><button type="button" data-iv="upauto">🪄 Auto</button><button type="button" data-iv="upapply">🔄 Aplicar</button><button type="button" data-iv="upstab">🧲 Estabilizar</button></div></div>'
    +(cfg.extra||"")+'<div class="b">'+'<button type="button" class="s" data-iv="upsave">'+(cfg.saveLabel||"✔ OK")+'</button></div></div>';
   root.appendChild(d); ivUpDirPaint(); ivUpFile(); }
+/* ✂️ Tiras con cuadros de distinto ancho: corta por los huecos vacíos entre dibujos y los alinea con el primero.
+   Devuelve null si la tira se puede cortar en partes iguales o si los huecos no parecen cuadros. */
+function ivGapFrames(c,n){ try{ const W=c.width,H=c.height; if(!(n>1)||W%n===0) return null;
+  const d=c.getContext("2d").getImageData(0,0,W,H).data, on=(x,y)=>d[(y*W+x)*4+3]>16, st=[]; let prev=false;
+  for(let x=0;x<W;x++){ let o=false; for(let y=0;y<H;y++) if(on(x,y)){ o=true; break; } if(o&&!prev) st.push(x); prev=o; }
+  if(st.length!==n) return null; st[0]=0; st.push(W);
+  const ws=st.slice(1).map((e,i)=>e-st[i]), avg=W/n; if(ws.some(w=>w<avg*0.6||w>avg*1.5)) return null;
+  const R=Math.ceil(avg/3);
+  return ws.map((w,i)=>{ let best=0,bs=-1; if(i) for(let s=-R;s<=R;s++){ let both=0,any=0;
+      for(let y=0;y<H;y++) for(let x=0;x<ws[0];x++){ const a=on(x,y), xx=x+s, b=xx>=0&&xx<w&&on(st[i]+xx,y); if(a||b){ any++; if(a&&b) both++; } }
+      const sc=any?both/any:0; if(sc>bs+1e-9){ bs=sc; best=s; } }
+    return [w,H,Math.round(ws[0]/2)+best,Math.round(H/2)]; });
+ }catch(e){ return null; } }
 function ivUpFile(){ if(!ivIP) return; const inp=document.createElement("input"); inp.type="file"; inp.accept="image/*";
-  inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f||!ivIP) return; ivLoad(f,ivPlain()?512:512,c=>{ if(!ivIP) return; ivIP.fname=f.name; { const nn=$("ivNewN"); if(nn&&window.BM_IMGNAME) nn.value=window.BM_IMGNAME(f.name); } ivIP.src=ivPlain()?c:ivNoBg(c); ivIP.n=ivPlain()?1:ivAutoN(c); const tx=$("ivIPtx"); if(tx) tx.value=""; ivUpPaint(); }); };
+  inp.onchange=()=>{ const f=inp.files&&inp.files[0]; if(!f||!ivIP) return; ivLoad(f,ivPlain()?512:512,c=>{ if(!ivIP) return; ivIP.fname=f.name; { const nn=$("ivNewN"); if(nn&&window.BM_IMGNAME) nn.value=window.BM_IMGNAME(f.name); } ivIP.src=ivPlain()?c:ivNoBg(c); ivIP.n=ivPlain()?1:ivAutoN(c); const tx=$("ivIPtx"); if(tx){ const g=ivPlain()?null:ivGapFrames(ivIP.src,ivIP.n); tx.value=g?JSON.stringify(g):""; } ivUpPaint(); }); };
   inp.click(); }
 function ivUpN(dn){ if(!ivIP||!ivIP.src) return; const tx=$("ivIPtx"); if(tx) tx.value=""; ivIP.n=Math.max(1,Math.min(50,ivIP.n+dn)); ivUpPaint(); }
-function ivUpAuto(){ if(!ivIP||!ivIP.src) return; const c=ivIP.src, n=ivIP.n, H=c.height, tx=$("ivIPtx"); if(!tx) return; let W=Math.floor(c.width/n); try{ if(n>1) W=ivPitch(c.getContext("2d").getImageData(0,0,c.width,H).data,c.width,H,n); }catch(e){}
+function ivUpAuto(){ if(!ivIP||!ivIP.src) return; const c=ivIP.src, n=ivIP.n, H=c.height, tx=$("ivIPtx"); if(!tx) return; const g=ivGapFrames(c,n); if(g){ tx.value=JSON.stringify(g); ivUpPaint(); return; } let W=Math.floor(c.width/n); try{ if(n>1) W=ivPitch(c.getContext("2d").getImageData(0,0,c.width,H).data,c.width,H,n); }catch(e){}
   tx.value='['+Array.from({length:n},()=>'['+W+','+H+','+Math.round(W/2)+','+Math.round(H/2)+']').join(",")+']'; ivUpPaint(); }
 /* 📏 Ancho REAL de cada cuadro: busca la distancia a la que la tira se repite (cuadro con cuadro).
    Si cada cuadro mide 46 px pero se corta cada 47, el dibujo se va corriendo y al volver al inicio "salta". */
