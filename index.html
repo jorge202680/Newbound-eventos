@@ -4491,9 +4491,9 @@ function drvAfter(t,tr,d,job,pay,notes){ if(!d) return; try{ lifeTrip(t,tr,d,job
 function moraleDay(t,paid){ const m=MG(), tight=m.on&&mgBudget()<mgPayroll(t)*3;
   t.drivers.slice().forEach(d=>{ let dm=0; const wk=d.wk||0; if(wk>720) dm-=Math.round(7*(1+.1*(d.tier||0))); else if(wk>540) dm-=Math.round(3*(1+.1*(d.tier||0))); else if(wk===0) dm+=3; else dm+=1; if(!paid) dm-=8; else if(tight) dm-=2; d.mo=Math.max(0,Math.min(100,(d.mo==null?80:d.mo)+dm)); d.wk=0;
     if(false&&!d.ext&&d.mo<25&&!t.trucks.some(q=>q.dr===d.id&&q.s!=="idle")&&Math.random()<.3){ /* 🔒 desactivado: los choferes ya no renuncian solos */ t.trucks.forEach(q=>{ if(q.dr===d.id) q.dr=null; }); t.drivers=t.drivers.filter(q=>q!==d); m.quits++; log(t,"🚪 "+d.nm+" renunció por la moral baja (turnos pesados, poco descanso o pagos ajustados): hay que contratar de nuevo"); toast("🚪 "+d.nm+" renunció por la moral baja","warn"); } }); }
-function dayClose(t){ try{ mgPayDay(t); }catch(e){} const m=MG(), w=t.drivers.reduce((a,d)=>a+wage(d),0); let paid=true;
+function dayClose(t){ try{ mgPayDay(t); }catch(e){} const m=MG(), w=0; let paid=true; /* ya no hay carreras: la empresa no paga sueldos */
   if(w>0){ if(company.wallet>=w){ payOut(w,"Camiones · sueldos de choferes"); if(m.on) fundSpend(m,w,"wage"); } else { t.debt+=w; paid=false; } t.tot.wage+=w; t.tot.exp+=w; t.drivers.forEach(d=>{ d.cost=(d.cost||0)+wage(d); }); }
-  try{ lifeDay(t,paid); }catch(e){ console.warn("Vida:",e); } try{ moraleDay(t,paid&&!(t.debt>0)); }catch(e){}
+  try{ lifeDay(t,paid); }catch(e){ console.warn("Vida:",e); } try{ moraleDay(t,paid); }catch(e){}
   const d=t.day; t.drivers.forEach(x=>{ if(x.busy&&x.busy<gameMinutes) x.busy=0; }); refill(t); }
 /* 🚫 YA NO SE MANEJA: el juego ahora es VS en el campo de batalla. Los camiones no salen, no hay viajes ni GP por km. */
 const NO_DRIVE=true;
@@ -4564,7 +4564,7 @@ function mgCrew(t,m,now,low){
   else if(mgRun(t)>=15) t.trucks.forEach(q=>{ if(q.pause) q.pause=0; }); }
 const onRoad=t=>t.trucks.some(q=>q.s==="ida"||q.s==="vuelta");
 let WHM=null, WHDRAG=false;
-function mgPayDay(t){ const m=MG(); if(!m.on) return; if(company.wallet>=MG_WAGE) payOut(MG_WAGE,"Camiones · sueldo de la encargada"); else t.debt+=MG_WAGE; t.tot.wage+=MG_WAGE; t.tot.exp+=MG_WAGE; }
+function mgPayDay(t){ return; const m=MG(); if(!m.on) return; if(company.wallet>=MG_WAGE) payOut(MG_WAGE,"Camiones · sueldo de la encargada"); else t.debt+=MG_WAGE; t.tot.wage+=MG_WAGE; t.tot.exp+=MG_WAGE; }
 function mgBuy(t,kind,k){ const m=MG(); let price,id,nm; if(whUsed(t)>=WH_CAP) return false; if(kind==="rig"){ price=BD[k].price; nm=BD[k].n; } else if(kind==="tra"){ price=TRC.price; nm=TRC.n; } else { price=BD[k].price; nm=BD[k].n; }
   if(price>mgBudget()-Math.max(50000,mgPayroll(t)*10)) return false; /* deja en el fondo al menos 10 días de sueldos */ payOut(price,"Camiones · compra (encargada)"); m.spent+=price; m.buys++; m.buyT=gameMinutes;
   if(kind==="rig"){ id="CA-"+(t.n.tr++); t.trucks.push({id,t:k,cond:100,km:0,trips:0,inc:0,dr:null,rm:null,s:"idle"}); }
@@ -4753,19 +4753,17 @@ function choHtml(t){ let h='<div style="font-size:12.5px;margin-bottom:6px">💰
   t.cands.forEach(d=>{ const h0=h.length, lvl=TIERS[Math.min(10,d.tier||0)].ph; h+=card(badge(d.lv)+gpTag(t,d)+d.nm+' · '+starsH(d),row("Fase y estrellas",starsH(d))+progRow(d)+row("Contratación",S(hireCost(d)))+row("Sueldo por día",S(wage(d)))+btn("Contratar","hire",'data-d="'+d.id+'"'),LCOL[d.lv]); h=h.slice(0,h0)+chWrap(d,h.slice(h0)); });
   return h; }
 /* 👑 VIP DEL CHÓFER · VIP 0→50 · se sube SOLO gastando diamantes 💎 (los que compras en la pestaña VIP Camión) */
-const CHVIP_MAX=50, CHVIP_KM_TOPE=50;
+const CHVIP_MAX=30, CHVIP_KM_TOPE=50;
 const CHVIP_TH=(function(){ const a=[0,250,1000,3000,8500,12000,22500]; for(let n=7;n<=CHVIP_MAX;n++) a.push(Math.round(a[n-1]*1.12/50)*50); return a; })(); /* 💎 totales para cada VIP (1-6 tuyos, 7-50 generados) */
 const CHVIP_DADOS={1:{km:1,ing:5},2:{km:3,ing:7},3:{km:5,ing:10},4:{animo:10,km:8,ing:12},5:{km:15,ing:15,estr:2,lic:2},6:{km:20,ing:20},7:{km:21,ing:22},8:{ing:30,animo:15},9:{estr:15,ing:30}};
-const CHVIP_PERKS=(function(){ const T=[{km:0,ing:0,animo:0,estr:0,lic:0,comb:0}];
-  for(let n=1;n<=CHVIP_MAX;n++){ const p=Object.assign({},T[n-1]);
-    if(CHVIP_DADOS[n]) Object.assign(p,CHVIP_DADOS[n]);
-    else { p.km=Math.min(CHVIP_KM_TOPE,21+(n-9)*2); p.ing=30+(n-9); p.animo=Math.min(100,15+5*Math.floor((n-8)/4)); p.estr=15+5*Math.floor((n-9)/5); p.lic=2+Math.floor((n-5)/5); p.comb=Math.floor(n/5)-1; }
-    if(n>=25) p.lic=Math.max(p.lic,15); else if(n>=15) p.lic=Math.max(p.lic,5); /* VIP15 +5 y VIP25 +15 pts de licencia por entrega */
-    T.push(p); } return T; })();
+const CHVIP_PERKS=Array.from({length:CHVIP_MAX+1},()=>({km:0,ing:0,animo:0,estr:0,lic:0,comb:0})); /* el VIP del chófer es solo medalla: sin ventajas */
 (function(){ if(document.getElementById("chvipCss")) return; const st=document.createElement("style"); st.id="chvipCss";
   st.textContent=".chvip-bar{position:relative;height:20px;border-radius:999px;background:#1d2127;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.6)}.chvip-fill{height:100%;background:linear-gradient(90deg,#b45309,#f59e0b 60%,#fde68a);transition:width .4s ease}.chvip-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#fff;font-size:11.5px;font-weight:800;text-shadow:0 1px 2px #000}.chvip-sub{display:flex;justify-content:space-between;gap:8px;margin-top:3px;font-size:11px;font-weight:700;color:#68707c}.chvip-lv{display:inline-block;margin-right:6px;padding:1px 7px;border-radius:999px;background:#7c3aed;color:#fff;font-size:11px;font-weight:800}";
   document.head.appendChild(st); })();
-function chVipInfo(d){ return {tot:0,lvl:0,max:false,cur:0,span:0,falta:0,pct:0}; } // VIP de choferes eliminado
+function chVipInfo(d){ if(d&&d.vip0==null) d.vip0=Math.max(0,Math.floor(d.vipGems||0)); /* todos reinician en VIP 1 */
+  const tot=Math.max(0,Math.floor((d&&d.vipGems||0)-(d&&d.vip0||0))); let lvl=1; while(lvl<CHVIP_MAX&&tot>=CHVIP_TH[lvl]) lvl++;
+  if(lvl>=CHVIP_MAX) return {tot,lvl,max:true,cur:tot-CHVIP_TH[lvl-1],span:0,falta:0,pct:100};
+  const base=CHVIP_TH[lvl-1], span=CHVIP_TH[lvl]-base, cur=tot-base; return {tot,lvl,max:false,cur,span,falta:span-cur,pct:cur/span*100}; }
 const chVipPerks=d=>CHVIP_PERKS[chVipInfo(d).lvl];
 /* 🧪 POCIÓN ROJA (Tienda VIP Camión): permanente, +20% en GP y gold. Cuesta 💎100 del saldo del chófer; se compra una sola vez */
 const POC_G=100, POC_PCT=20, POC_IMG="https://pub-2449fb9fc6e14df4ae78634e0b097007.r2.dev/img/e4b00d7c414a.png";
@@ -4782,7 +4780,7 @@ function drvKmPct(d){ let sb; try{ sb=srvBase(d); }catch(e){ sb=null; } return M
 function drvKmPct0(d){ let k=gsP().kmPct||0; k+=wedBonus(d).gpPct||0; try{ const q=drvPet(d); if(q) k+=q.kmPct; }catch(e){} try{ const cp=clanPerks(d); k+=cp.kmPct; }catch(e){} return k; }
 function chVipPerksTxt(p){ return ["🚀 +"+p.km+" km/h","💰 +"+p.ing+"% ingreso",p.animo?"😊 +"+p.animo+" ánimo":"",p.estr?"⭐ +"+p.estr+"% estrellas":"",p.lic?"🪪 +"+p.lic+" pts licencia/viaje":"",p.comb?"⛽ −"+p.comb+"% consumo":""].filter(Boolean).join(" · "); }
 function chVipBlock(d){ const v=chVipInfo(d), f=n=>Math.round(n).toLocaleString("es-PE");
-  let h='<div style="margin-top:8px;border-top:1px dashed #d1d5db;padding-top:6px">'+psLine(d);
+  let h='<div style="margin-top:8px;border-top:1px dashed #d1d5db;padding-top:6px">'+psLine(d)+'<div style="font-size:11px;font-weight:900;color:#7c3aed">👑 VIP '+v.lvl+' / '+CHVIP_MAX+(v.max?'':' · faltan 💎 '+N(v.falta))+'</div>';
   if(pocOn(d)) h+='<div style="font-size:11.5px;font-weight:800;margin-top:4px;color:#dc2626">🧪 Poción roja · +'+POC_PCT+'% en GP y gold (permanente)</div>';
   if(drvPU(d)) h+='<div style="font-size:11.5px;font-weight:800;margin-top:4px;color:#7c3aed">'+drvPU(d).ico+' '+drvPU(d).n+' · '+puLeft(d)+' · 🏆 GP +'+drvPU(d).gpPct+'%'+(drvPU(d).coinPct?' · 🪙 +'+drvPU(d).coinPct+'%':'')+(drvPU(d).coinFlat?' · 🪙 +'+drvPU(d).coinFlat:'')+'</div>';
   if(drvPet(d)) h+='<div style="font-size:11.5px;font-weight:800;margin-top:4px;color:#0369a1">'+drvPet(d).ico+' Mascota: '+drvPet(d).n+(d.petU&&!drvPet(d).vip&&!drvPet(d).pp?' (⏳ '+Math.ceil((d.petU-gameMinutes)/1440)+' d)':'')+(drvPet(d).vip?'':'')+(drvPet(d).pp?' (🎫 del pase)':'')+' · 🏆 GP +'+drvPet(d).kmPct+'%'+(drvPet(d).ingPct?' · 🪙 Monedas +'+drvPet(d).ingPct+'%':'')+(drvPet(d).attack>0?' · ⚔️ Ataque '+drvPet(d).attack:'')+'</div>';
@@ -4794,13 +4792,13 @@ function chVipNextGift(l){ const k=Object.keys(CHVIP_GIFT).map(Number).sort((a,b
 function puGift(d,id,mins){ const u=d.pu, act=u&&(u.p||u.u>gameMinutes);
   if(act&&u.k===id){ if(u.p) return false; d.pu=mins?{k:id,u:u.u+mins}:{k:id,p:1}; return true; }
   puKeep(d,id); d.pu=mins?{k:id,u:Math.max(gameMinutes,(d.pus&&d.pus[id])||0)+mins}:{k:id,p:1}; return true; }
-function chVipGifts(t,d){ const lv=chVipInfo(d).lvl, from=d.vipGiftLv||0; if(lv<=from) return; d.vipGiftLv=lv;
+function chVipGifts(t,d){ return;  const lv=chVipInfo(d).lvl, from=d.vipGiftLv||0; if(lv<=from) return; d.vipGiftLv=lv;
   for(let n=from+1;n<=lv;n++){ const g=CHVIP_GIFT[n]; if(!g) continue;
     if(n===5) d.gemsB=(d.gemsB||0)+10000; else if(n===25) d.gemsB=(d.gemsB||0)+20000; else if(n===15) puGift(d,1,7*DAY); else if(n===30) puGift(d,2,30*DAY); else if(n===40) puGift(d,3,30*DAY); else if(n===50) puGift(d,4,0);
     log(t,"🎁 "+d.nm+" recibió el regalo del VIP "+n+": "+g); toast("🎁 "+d.nm+" · regalo VIP "+n,"ok"); } }
 function chVipPut(t,d,n){ const a=chVipInfo(d), pa=CHVIP_PERKS[a.lvl]; d.vipGems=(d.vipGems||0)+n; const b=chVipInfo(d), pb=CHVIP_PERKS[b.lvl];
   if(b.lvl>a.lvl){ const dm=Math.max(0,pb.animo-pa.animo); if(dm>0) d.mo=Math.min(100,(d.mo==null?80:d.mo)+dm);
-    log(t,"👑 "+d.nm+" subió al VIP "+b.lvl+" ("+chVipPerksTxt(pb)+")"); toast("👑 "+d.nm+" ahora es VIP "+b.lvl,"ok"); try{ msAdd("vip",b.lvl-a.lvl); }catch(e){} } try{ chVipGifts(t,d); }catch(e){ console.warn("Regalos VIP:",e); } }
+    log(t,"👑 "+d.nm+" subió al VIP "+b.lvl+""); toast("👑 "+d.nm+" ahora es VIP "+b.lvl,"ok"); try{ msAdd("vip",b.lvl-a.lvl); }catch(e){} } try{ chVipGifts(t,d); }catch(e){ console.warn("Regalos VIP:",e); } }
 /* 👕 Los choferes se visten solos (lentes, cabeza, cuerpo, bandera); si no les alcanza, compran 💎 con su plata */
 function drvDress(t,d,quiet){ life(d); if(!window.glDrvDecide) return false; let any=false;
   const env={lv:(gpLvMap(t)[d.id]||1),pay:n=>drvGemsPay(d,n),say:m=>log(t,m),dress:true,quiet:quiet};
@@ -4844,9 +4842,22 @@ const gpByKm=km=>{ let l=1; for(let i=1;i<GPL.length;i++) if(km>=GPL[i].k) l=i; 
 const LV_BASE=GPL.length, LV_GPV=GPV.length;
 const lvEsc=x=>String(x==null?"":x).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 function lvSync(t){ let a=[]; try{ a=srvCfg(t).lvNew||[]; }catch(e){ return; } GPL.length=LV_BASE; GPV.length=LV_GPV;
-  a.forEach((x,i)=>{ const src=/^data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+$/.test(x.img||"")?x.img:GPI[GPI.length-1];
+  a.forEach((x,i)=>{ const src=/^(data:image\/[a-z]+;base64,[A-Za-z0-9+\/=]+|https:\/\/[^\s"'<>]+)$/.test(x.img||"")?x.img:GPI[GPI.length-1];
     GPL.push({k:x.k,n:lvEsc(x.n),i:'<img alt="" src="'+src+'" style="height:18px;width:auto;vertical-align:middle;image-rendering:pixelated">',c:"#7c3aed",cap:x.cap||undefined});
     GPV.push(GPV[LV_GPV-1]); }); }
+/* ➕ GM (Server 11): 500 choferes nuevos · Pollito 1000 GP · 100 mil de Cash · 10 millones de Gold */
+window.chAdd500=function(){
+  const t=T();
+  if(!confirm('Vas a agregar 500 choferes nuevos (ahora hay '+t.drivers.length+').\nCada uno: Pollito, 1,000 GP, 100,000 de Cash y 10,000,000 de Gold.'+(t.add500?'\n\nOJO: ya los agregaste '+t.add500+' vez/veces.':'')+'\n\n¿Continuar?')) return;
+  const usados=new Set(t.drivers.map(d=>d.nm));
+  for(let i=0;i<500;i++){ const d=genDriver(t);
+    for(let k=0;k<60&&usados.has(d.nm);k++) d.nm=pick(NM1)+" "+pick(NM2)+(k>15?" "+pick(NM2):"");
+    usados.add(d.nm); Object.assign(d,{gp:1000,gems:100000,gold:10000000,hired:t.day}); t.drivers.push(d); }
+  t.add500=(t.add500||0)+1; window._srvV=(window._srvV||0)+1;
+  try{ saveToCloud(); }catch(e){}
+  toast('👷 500 choferes agregados · total '+t.drivers.length,'ok');
+  try{ srvRender(true); }catch(e){}
+};
 window.lvEdOpen=function(){
   const t=T(), cfg=srvCfg(t); if(!cfg.lvNew) cfg.lvNew=[]; if(!cfg.lvRg) cfg.lvRg={}; lvSync(t);
   let box=document.getElementById("lvEd"); if(!box){ box=document.createElement("div"); box.id="lvEd"; box.style.cssText="position:fixed;inset:0;z-index:2147483000;background:#000b;display:flex;align-items:center;justify-content:center;font-family:system-ui"; document.body.appendChild(box); }
@@ -6488,6 +6499,7 @@ window.bmjAPI={
       for(let i=1;i<=90;i++){ const up=deg+i, dn=deg-i; if(up>R0[1]&&dn<R0[0]) break; if(up<=R0[1]&&good(up)){ res.deg=up; res.ok=true; res.moved=true; break; } if(dn>=R0[0]&&good(dn)){ res.deg=dn; res.ok=true; res.moved=true; break; } }
       return res; }catch(e){ console.error("Ángulo con Pared:",e); return {deg:deg,wall:false,ok:true,moved:false}; } },
   path:function(r,tgtPos,deg,force){ const m=this.me(r), a=cbPx(m), dir=tgtPos>a?1:tgtPos<a?-1:(r.teams[0].includes(m)?1:-1), o=cbOpts(r,m,{mb:{pos:tgtPos}}); o.path=true; o.tx=tgtPos; return cbSim(r,m,dir,deg,force,o); },
+  yAt:function(r,x){ return (cbSurf(r,x)/100*170-3)/170*100; },
   canMove:function(r,from,to){ try{ return !!compCamino(r,Math.round(from),Math.round(to)); }catch(e){ return false; } },
   fire:function(r,o){ if(!r||!compPlTurn(r)) return false; if(r.net&&r.net.host!==fbUid) return netGuestFire(r,o); const m=this.me(r); if(!m) return false;
     try{ if(o&&o.manual){ BMJ.on=true; BMJ.deg=o.deg; BMJ.force=o.force; BMJ.moveTo=(o.moveTo==null?null:o.moveTo); BMJ.from=(o.from==null?null:o.from); BMJ.mbId=m.mb.id; BMJ.item=o.item||null; } r.forceTgt=(o&&o.tgt)||null; compDoTurn(r,gameMinutes); }
@@ -6744,7 +6756,7 @@ function compBattleHud(r,now,play){ if(!play||!r||!r.turn) return '';
       for(let i=0;i<=n;i++){ const x=x0+(x1-x0)*i/n; kf+=(i/n*100).toFixed(1)+'%{left:'+Math.max(4,Math.min(96,x))+'%;bottom:'+((cbSurf(r,x,lt.at)/100*H-3)/H*100).toFixed(1)+'%}'; }
       walk='animation:'+nom+' '+walkT.toFixed(2)+'s linear '+(-el).toFixed(2)+'s both;'; top='<style>@keyframes '+nom+'{'+kf+'}</style>'+top; }
     const antes=(fx&&!walk&&lt&&lt.at)?(cbSurf(r,p,lt.at)/100*H-3)/H*100:null, cae=(antes!=null&&antes-yOf(p)>0.5)?'--h0:'+antes.toFixed(1)+'%;--h1:'+yOf(p).toFixed(1)+'%;animation:cbCae .35s ease-in '+(walkT+cbFl(lt)-el).toFixed(2)+'s both;':'';
-    return '<div style="'+cbAJ(cae+'position:absolute;left:'+p+'%;bottom:'+((gH(p)-3)/H*100).toFixed(1)+'%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:'+(isNow?6:3)+';'+walk+cbKnockSt(m,lt,fx,walkT,el))+'">'+g+top
+    return '<div data-cbu="'+srvEsc(m.nm)+'" style="'+cbAJ(cae+'position:absolute;left:'+p+'%;bottom:'+((gH(p)-3)/H*100).toFixed(1)+'%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;z-index:'+(isNow?6:3)+';'+walk+cbKnockSt(m,lt,fx,walkT,el))+'">'+g+top
      +(alive?cbFxWrap(sprite(m),m,lt,fx,walkT,el,r):(m.mb.bunge?'<div style="animation:cbBungeK .8s ease-in '+(walkT+cbFl(lt)-el).toFixed(2)+'s both">'+sprite(m)+'</div>':'<div style="'+bye+'font-size:22px;line-height:1">💥</div>'))
      +'<div style="'+bye+'position:absolute;top:100%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center">'
      +'<div style="display:flex;align-items:center;gap:2px;white-space:nowrap">'+lvIco(m)+'<div style="font:900 9px/1.1 system-ui;color:#fff;background:'+col+';border-radius:3px;padding:1px 4px;max-width:64px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;border:1px solid rgba(255,255,255,.7)">'+srvEsc(m.nm)+'</div></div>'
@@ -7291,7 +7303,7 @@ function srvHtml(){ const t=T(), A=srvAssign(t), cfg=srvCfg(t); try{ gmSync(t); 
   if(window._srvAdmin) return srvAdminHtml(t,A);
   return srvHome(t,A); }
 function srvAdminHtml(t,A){ const cfg=srvCfg(t), btn=(a,v,tx,bg)=>'<button data-srv="'+a+'" data-v="'+v+'" style="border:0;border-radius:8px;padding:7px 10px;font-weight:900;font-size:13px;background:'+(bg||"#e5e7eb")+';color:'+(bg?"#fff":"#111")+'">'+tx+'</button>';
-  let h='<button data-srv="back" style="border:0;border-radius:10px;padding:8px 12px;font-weight:900;background:#e5e7eb;margin-bottom:8px">← Volver a servers</button><button type="button" onclick="window.lvEdOpen()" style="border:0;border-radius:10px;padding:8px 12px;font-weight:900;background:#7c3aed;color:#fff;margin:0 0 8px 6px">📖 Niveles</button><div style="background:#111827;color:#fff;border-radius:12px;padding:10px;margin-bottom:8px"><b><img crossorigin=anonymous src="https://pub-2449fb9fc6e14df4ae78634e0b097007.r2.dev/img/5c087ba6237e.png" alt="Martillo GM" style="height:18px;width:auto;vertical-align:middle;image-rendering:pixelated"> SERVER 11 · PANEL GM / ADMINISTRADOR</b><br><small style="color:#d1d5db">Acceso reservado a CHIPOTE ROJO, JORGE y GALAXIA. Desde aquí puedes controlar eventos y porcentajes. Cambia el % de GP de cada server (de 50 en 50 o por 500). El cambio vale al instante para sus choferes.</small></div>';
+  let h='<button data-srv="back" style="border:0;border-radius:10px;padding:8px 12px;font-weight:900;background:#e5e7eb;margin-bottom:8px">← Volver a servers</button><button type="button" onclick="window.chAdd500()" style="border:0;border-radius:10px;padding:8px 12px;font-weight:900;background:#15803d;color:#fff;margin:0 0 8px 6px">➕ 500 choferes</button><button type="button" onclick="window.lvEdOpen()" style="border:0;border-radius:10px;padding:8px 12px;font-weight:900;background:#7c3aed;color:#fff;margin:0 0 8px 6px">📖 Niveles</button><div style="background:#111827;color:#fff;border-radius:12px;padding:10px;margin-bottom:8px"><b><img crossorigin=anonymous src="https://pub-2449fb9fc6e14df4ae78634e0b097007.r2.dev/img/5c087ba6237e.png" alt="Martillo GM" style="height:18px;width:auto;vertical-align:middle;image-rendering:pixelated"> SERVER 11 · PANEL GM / ADMINISTRADOR</b><br><small style="color:#d1d5db">Acceso reservado a CHIPOTE ROJO, JORGE y GALAXIA. Desde aquí puedes controlar eventos y porcentajes. Cambia el % de GP de cada server (de 50 en 50 o por 500). El cambio vale al instante para sus choferes.</small></div>';
   h+=(window.mundoPanelHtml?window.mundoPanelHtml():'');
   h+='<div style="border:2px solid #7c3aed;border-radius:12px;padding:9px;margin-bottom:9px;background:#faf5ff"><b>👑 Identidades GM reconocidas por los choferes</b><div style="display:flex;flex-wrap:wrap;gap:5px;margin:7px 0">'+SRV_GM_ROLES.map(r=>'<button data-srv="gmrole" data-v="'+r.id+'" style="border:2px solid '+r.color+';border-radius:9px;padding:7px 8px;font-weight:900;font-size:10.5px;background:'+(srvGmRole().id===r.id?r.color:'#fff')+';color:'+(srvGmRole().id===r.id?'#fff':r.color)+'">'+r.icon+' '+r.label+'<br>'+r.name+'</button>').join('')+'</div><div style="font-size:11px;color:#6b21a8;margin-bottom:7px">CHIPOTE ROJO es GM Administrador; JORGE y GALAXIA son GM MOD automáticos. Los tres pueden entrar a cualquier servidor; los GM MOD deciden cuándo activar eventos 500%.</div><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label style="font-size:11px;font-weight:800">Servidor</label><select id="srvGmTarget" style="padding:7px;border:1px solid #c4b5fd;border-radius:8px">'+SRV.slice(1).filter(x=>!x.adm&&x.id!==10).map(x=>'<option value="'+x.id+'" '+((window._srvGmTarget||1)===x.id?'selected':'')+'>Server '+x.id+'</option>').join('')+'</select><label style="font-size:11px;font-weight:800">Duración</label><select id="srvGmHours" style="padding:7px;border:1px solid #c4b5fd;border-radius:8px"><option value=1>1 hora</option><option value=2 selected>2 horas</option><option value=6>6 horas</option><option value=12>12 horas</option><option value=24>24 horas</option></select><button data-srv="gmboost" style="border:0;border-radius:9px;padding:9px 11px;background:#7c3aed;color:#fff;font-weight:900">⚡ Activar 500% GP</button><button data-srv="gmstop" style="border:0;border-radius:9px;padding:9px 11px;background:#475569;color:#fff;font-weight:900">Apagar</button><button data-srv="gmchat" style="border:0;border-radius:9px;padding:9px 11px;background:#2563eb;color:#fff;font-weight:900">💬 Abrir chat</button></div></div>';
   SRV.slice(1).forEach(s=>{ if(s.adm||s.id===10) return; const p=srvPct(t,s), ev=s.id>=7&&s.id<=9; h+='<div style="display:flex;align-items:center;gap:6px;border:2px solid '+s.c1+';border-radius:10px;padding:6px;margin-bottom:5px;background:#fff;flex-wrap:wrap"><div style="flex:1;min-width:115px;font-size:12px;font-weight:800;line-height:1.15">Server '+s.id+' · '+srvName(t,s)+'<br><small style="color:#6b7280">👷 '+(A.cnt[s.id]||0)+'/'+s.cap+'</small></div>'+btn("pct",s.id+":-500","−500")+btn("pct",s.id+":-50","−50")+'<div style="min-width:52px;text-align:center;font-weight:900;font-size:13px">'+N(p)+'%</div>'+btn("pct",s.id+":50","+50","#16a34a")+btn("pct",s.id+":500","+500","#16a34a")+(ev?btn("event",s.id,cfg.events[s.id]?"🔒 Cerrar evento":"🔓 Activar evento",cfg.events[s.id]?"#b91c1c":"#16a34a"):"")+'</div>'; });
@@ -7826,7 +7838,7 @@ window.dfcOpen=()=>{ try{
  function pinfoDlg(k,nm){ if(k==='me'){ infoDlg(); return; } const t=T(), cell=(a,b)=>'<span>'+a+'</span><span>'+b+'</span>'; let d=null; try{ d=t.drivers.find(x=>'d:'+x.id===k); }catch(e){}
   if(!d){ ov('<h3>Info</h3><div class="rmBd"><div style="text-align:center;font-weight:900">'+srvEsc(nm||'')+'</div><div class="rmTb">'+cell('Rol','GM')+'</div></div>'+footF(nm||'')); return; }
   let gp=d.gp||1000, rank=1+t.drivers.filter(x=>(x.gp||1000)>gp).length, lvn='', vip=0, mv='-'; try{ const M=gpLvMap(t); lvn=(GPL[M[d.id]||1]||{}).n||''; }catch(e){} try{ vip=chVipInfo(d).lvl; }catch(e){} try{ const q=(window.MOBS||[]).find(x=>x.id===d.mob); if(q) mv=q.n; }catch(e){}
-  ov('<h3>Info</h3><div class="rmBd"><div style="text-align:center;font-weight:900;margin-bottom:5px">'+srvEsc(d.nm||nm||'')+'</div><div class="rmTb">'+cell('Ranking',rank)+cell('GP',num(gp))+cell('Nivel',srvEsc(lvn||'-'))+cell('Móvil',srvEsc(mv))+'</div></div>'+footF(d.nm||nm||'')); }
+  ov('<h3>Info</h3><div class="rmBd"><div style="text-align:center;font-weight:900;margin-bottom:5px">'+srvEsc(d.nm||nm||'')+'</div><div class="rmTb">'+cell('Ranking',rank)+cell('GP',num(gp))+cell('Nivel',srvEsc(lvn||'-'))+cell('VIP',vip||1)+cell('Móvil',srvEsc(mv))+'</div></div>'+footF(d.nm||nm||'')); }
  /* 👹 MODO BOSS: 15 bots; cada vez que derrotas al actual se desbloquea uno más fuerte y recibes el premio */
 /* 👹 LISTA DE BOSS · a=ataque d=defensa h=corazón p=pala · null = "??" (poder oculto: 75, exclusivo del BOSS; no se muestra) · g = icono de nivel */
 window.BOSSES=[['Huevito',0,1,'--','--','--','--'],['Hall',1,2,0,0,0,0],['Zeta',2,3,7,4,10,0],['Zenon',3,4,10,8,20,5],['Asta',4,5,12,12,25,9],['Chikocrema',5,6,17,18,30,14],['Ibrahim',6,7,25,24,35,18],['Geraldo',7,8,33,32,40,22],['Miguelito',8,10,40,40,45,25],['Ghost',9,11,50,null,50,10],['Illustrator',10,12,50,50,null,20],['Cesar',11,13,50,50,50,null],['Sasuke',12,14,null,50,50,50],['Kratoz',15,15,70,70,70,70]].map(x=>({n:x[0],gp:x[1],g:x[2],a:x[3],d:x[4],h:x[5],p:x[6]}));
@@ -10648,20 +10660,25 @@ function moveBy(dx){
   if(nx===cur){ hint("↔ Límite de movimiento de este turno"); return; }
   if(!API().canMove(r,cur,nx)){ hint("⛔ No puedes ir ahí (terreno)"); return; }
   /* 🚶 el móvil camina AHORA (se ve al instante); al disparar ya no hace falta moverlo de nuevo */
+  var dirA=window._bmjMoveDir;
   me.mb.pos=nx; st.pos=nx; window._bmjMoveDir=(nx>cur)?1:-1; st.moveTo=(nx===base)?null:nx; API().guestPos(r,nx,base);
-  redrawSoon();
+  /* 🛝 se desliza solo el móvil; la partida se redibuja completa únicamente al girar o al soltar */
+  if(!deslizar(r,me,nx)||dirA!==window._bmjMoveDir) redrawSoon();
   draw();
 }
+function deslizar(r,me,x){ try{ var nm=me.nm||(me.mb&&me.mb.nm), els=document.querySelectorAll('[data-cbu]'), ok=false;
+  for(var i=0;i<els.length;i++){ var e=els[i]; if(e.getAttribute('data-cbu')!==nm) continue; e.style.transition='left .09s linear,bottom .09s linear'; e.style.left=Math.max(4,Math.min(96,x))+'%'; e.style.bottom=API().yAt(r,x).toFixed(1)+'%'; ok=true; }
+  return ok; }catch(e){ return false; } }
 var rdT=0; function redrawSoon(){ if(rdT) return; rdT=setTimeout(function(){ rdT=0; try{ API().redraw(); }catch(e){} },32); }
 /* 🕹️ mantener presionado: el móvil avanza y el ángulo sube/baja de forma continua (antes solo 1 paso por toque) */
 var held={}, holdIv=0, holdLast=0, btnDown=false;
 function holdStart(c){ if(held[c]) return; held[c]={t0:Date.now(),acc:0}; if(!holdIv){ holdLast=Date.now(); holdIv=setInterval(holdTick,30); } }
-function holdStop(c){ if(c) delete held[c]; else held={}; if(!Object.keys(held).length&&holdIv){ clearInterval(holdIv); holdIv=0; } }
+function holdStop(c){ if((held.L||held.R)&&(!c||c==='L'||c==='R')) setTimeout(redrawSoon,100); if(c) delete held[c]; else held={}; if(!Object.keys(held).length&&holdIv){ clearInterval(holdIv); holdIv=0; } }
 function holdTick(){ var now=Date.now(), dt=(now-holdLast)/1000; holdLast=now; if(!canCtl()){ holdStop(); return; } var ch=false;
-  Object.keys(held).forEach(function(c){ var h=held[c], el=now-h.t0, fast=el>600, rate=(c==="L"||c==="R")?(fast?16:10):(c==="U"||c==="D")?(fast?60:30):(fast?40:20); if(el<180) return; h.acc+=rate*dt; var n=Math.floor(h.acc); if(n<1) return; h.acc-=n;
+  Object.keys(held).forEach(function(c){ var h=held[c], el=now-h.t0, fast=el>600, rate=(c==="L"||c==="R")?(fast?28:20):(c==="U"||c==="D")?(fast?60:30):(fast?40:20); if(el<((c==="L"||c==="R")?60:180)) return; h.acc+=rate*dt; var n=Math.floor(h.acc); if(n<1) return; h.acc-=n;
     if(c==="U"){ st.deg=clamp(st.deg+n,st.range[0],st.range[1]); ch=true; } else if(c==="D"){ st.deg=clamp(st.deg-n,st.range[0],st.range[1]); ch=true; }
     else if(c==="FU"){ st.force=clamp(st.force+n,1,100); ch=true; } else if(c==="FD"){ st.force=clamp(st.force-n,1,100); ch=true; }
-    else if(c==="L"){ moveBy(-2*n); } else if(c==="R"){ moveBy(2*n); } });
+    else if(c==="L"){ moveBy(-n); } else if(c==="R"){ moveBy(n); } });
   if(ch){ st.touched=true; draw(); } }
 var hintT=0; function hint(t){ var h=$("bmjHint"); if(h){ h.textContent=t; hintT=Date.now()+1800; } }
 function fire(){
@@ -11965,6 +11982,7 @@ html.cbLowFx .cbScene .cbCam{filter:none!important;}
  body:has(#exHud .exRg) .lbSd{margin-right:0!important}
 }
 </style>
+<style id="rmPayCabe">/* sala: los premios de Equipo A y B caben en la columna del centro */ html body .dbRm2.dbRm2 .rmSl .rmC .rmPay{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important;gap:2px!important;width:100%!important;container-type:inline-size} html body .dbRm2.dbRm2 .rmSl .rmC .rmPay div{min-width:0;padding:0!important;white-space:nowrap;letter-spacing:-.3px;font-size:min(10px,8.4cqw)!important} html body .dbRm2.dbRm2 .rmSl .rmC .rmPay b{font-size:inherit!important}</style>
 <style id="lbAnchoPc">/* PC en pantalla ancha: los ítems quedan fuera de la ventana, el panel usa todo el ancho */
 @media (min-aspect-ratio:3/2) and (min-height:521px){ body:has(#exHud .exRg) .lbSd{margin-right:0!important} }</style>
 
