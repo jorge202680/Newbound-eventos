@@ -813,7 +813,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    que la app termine de cargar de verdad (evento "load") para llegar a 100% y abrir.
    Las versiones se declaran aquí (antes estaban más abajo) para poder mostrarlas ya. */
 const APP_VERSION = "1.24.17";
-const GAME_VERSION = "0.1.68"; window.GAME_VERSION = GAME_VERSION;
+const GAME_VERSION = "0.1.70"; window.GAME_VERSION = GAME_VERSION;
 (function(){
   var fill = document.getElementById("splashBarFill");
   var pct = document.getElementById("splashPct");
@@ -5473,7 +5473,7 @@ $("trBody")?.addEventListener("change",e=>{ const el=e.target; if(!el||!el.datas
 /* 🏁 NADIE queda fuera del Prix: entran TODOS los choferes y todos los niveles (Pollito → último). Solo sale el que es descalificado (y ya no puede volver). */
 function prixPick(t){ return (t.drivers||[]).slice().sort((a,b)=>(b.gp||1000)-(a.gp||1000)); }
 function prixStart(t,ev){ if(ev.startReal||gameMinutes-ev.startAt>1) ev.startAt=gameMinutes; const ds=prixPick(t); ev.part={}; ds.forEach(d=>{ ev.part[String(d.id)]={nm:d.nm,p:0,w:0,l:0,dq:0}; });
-  ev.phase="active"; ev.endAt=ev.startAt+PRIX_DAY; if(ev.startReal) ev.endReal=Math.max(Date.now(),ev.startReal)+PRIX_DAY*60000; /* ⏱️ dura 2 horas contadas desde que se activa */ try{ ev.prizes=JSON.parse(JSON.stringify(pzCfg(t,"prix"))); }catch(e){} window._srvV=(window._srvV||0)+1;
+  ev.phase="active"; ev.endAt=ev.startAt+PRIX_DAY; ev.s0=ev.startReal||Date.now(); ev.seen=ev.s0; if(ev.startReal) ev.endReal=ev.startReal+PRIX_DAY*60000; /* ⏱️ dura 2 horas contadas desde que se activa */ try{ ev.prizes=JSON.parse(JSON.stringify(pzCfg(t,"prix"))); }catch(e){} window._srvV=(window._srvV||0)+1;
   try{ log(t,"🏁 ¡Comenzó el PRIX del Server 7! 1 vs 1 · todos los niveles (Pollito → último) · 2 horas · "+N(PRIX_PCT)+"% GP fijo · "+ds.length+" participantes (todos entran; solo sale quien sea descalificado)."); }catch(e){} }
 function prixFinish(t,ev){ const rows=prixRows(t,ev), list=ev.prizes||pzCfg(t,"prix"), maxR=list[list.length-1].to, elig=rows.filter(r=>!r.dq&&r.p>=1), top=elig.slice(0,maxR);
   top.forEach((r,i)=>{ r.rank=i+1; const d=(t.drivers||[]).find(x=>String(x.id)===String(r.id)); if(!d) return; const z=pzTier(list,i+1); r.prize=z?pzGive(t,d,z.items,{id:ev.id,rank:i+1,src:"prix"}):"";
@@ -5485,7 +5485,23 @@ function prixTick(t){ const ev=prixCfg(t); if(!ev) return;
   if(ev.phase==="active"){
     (t.drivers||[]).forEach(d=>{ const k=String(d.id); if(ev.part&&!ev.part[k]){ ev.part[k]={nm:d.nm,p:0,w:0,l:0,dq:0}; window._srvV=(window._srvV||0)+1; } });
     Object.keys(ev.part||{}).forEach(id=>{ const p=ev.part[id]; if(!p.dq&&!(t.drivers||[]).some(d=>String(d.id)===id)){ p.dq=1; p.p=(p.p||0)+PRIX_DQ; window._srvV=(window._srvV||0)+1; try{ log(t,"🚫 Prix: "+p.nm+" quedó descalificado ("+PRIX_DQ+" puntos)."); }catch(e){} } });
+    prixAusente(t,ev);
     if(ev.endReal?Date.now()>=ev.endReal:gameMinutes>=ev.endAt) prixFinish(t,ev); else prixVis(t,ev); } }
+/* 💤 Partidas jugadas con la página cerrada: 1 partida por chófer cada 3 min reales (resultado al azar), solo dentro de las 2 horas del Prix */
+const PRIX_RONDA=180000;
+function prixAusente(t,ev){ if(window._mundoFollow||!ev.part) return; const ahora=Date.now(); if(!ev.seen){ ev.seen=ahora; return; }
+  if(ahora-ev.seen<PRIX_RONDA){ if(window._pxVivo===ev.id) ev.seen=ahora; else window._pxVivo=ev.id; return; }
+  window._pxVivo=ev.id;
+  const fin=ev.endReal||(ev.s0?ev.s0+PRIX_DAY*60000:ahora), rondas=Math.floor((Math.min(ahora,fin)-ev.seen)/PRIX_RONDA);
+  if(rondas<1){ ev.seen=ahora; return; }
+  const hum=new Set((t.drivers||[]).filter(d=>d.human).map(d=>String(d.id))); let jugadas=0;
+  for(let n=0;n<rondas;n++){ const v=Object.keys(ev.part).filter(id=>!ev.part[id].dq&&!hum.has(id));
+    for(let i=v.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [v[i],v[j]]=[v[j],v[i]]; }
+    for(let i=0;i+1<v.length;i+=2){ const g=Math.random()<.5?0:1, a=ev.part[v[i+g]], b=ev.part[v[i+1-g]];
+      a.p=(a.p||0)+1; a.w=(a.w||0)+1; b.p=(b.p||0)-1; b.l=(b.l||0)+1; if(b.p<=PRIX_DQ) b.dq=1; jugadas++; } }
+  ev.seen=ahora; window._srvV=(window._srvV||0)+1;
+  try{ log(t,"💤 Prix: mientras no estabas se jugaron "+jugadas+" partidas."); toast("💤 Prix: se sumaron "+jugadas+" partidas jugadas sin ti","ok"); }catch(e){}
+  try{ saveToCloud(); }catch(e){} }
 /* +1 por partida ganada (los empates no suman). Solo cuentan las salas que empezaron con el Prix en curso */
 /* En el Prix NO hay empates: si igualan en distancia, gana quien tenga más km base; si aun así igualan, al azar */
 function prixTie(r){ const sm=tm=>tm.reduce((q,m)=>q+(m.bs||0),0), x=sm(r.teams[0]), y=sm(r.teams[1]); return x!==y?(x>y?0:1):(Math.random()<.5?0:1); }
@@ -6612,7 +6628,7 @@ function compTick(t){ gpReset95(t); const C=compCfg(t), now=gameMinutes, cfg=srv
     const units=[], seen=new Set(); ds.splice(0).forEach(m=>{ if(seen.has(m.k)) return; if(sv===8&&parejaDq(t,m.nm,m.k)) return; const dd8=sv===8?t.drivers.find(x=>"d:"+x.id===m.k):null; const q=sv===7?null:(sv===8?(pjMarried(t,dd8)?mate(m.k):null):mate(m.k)); if(sv===8){ if(!q||pool.some(x=>x.k===q&&x.sv!==sv)) return; } else if(!q||!juntos(m.k,q)||pool.some(x=>x.k===q&&x.sv!==sv)){ units.push([m]); return; } const o=pool.find(x=>x.k===q&&x.sv===sv); if(o){ seen.add(o.k); units.push([m,o]); } });
     units.sort((x,y)=>y.length-x.length||Math.random()-.5);
     /* llena la sala completa (choferes primero, máx. 2 GM por equipo); si no alcanza la gente, no la toca */
-    const fill=r=>{ if(r.sv===7){ const pe=cfg.prix; if(pe&&pe.phase==="active"&&pe.endAt-now<PRIX_DUR) return false; } const tm=[r.teams[0].filter(compIsPl),r.teams[1].filter(compIsPl)], used=[], ug=[]; let placed=false; if(plr){ tm[0].push(join(plr)); placed=true; }
+    const fill=r=>{ if(r.sv===7){ const pe=cfg.prix; if(pe&&pe.phase==="active"&&(pe.endReal?(pe.endReal-Date.now())/60000:pe.endAt-now)<2) return false; } const tm=[r.teams[0].filter(compIsPl),r.teams[1].filter(compIsPl)], used=[], ug=[]; let placed=false; if(plr){ tm[0].push(join(plr)); placed=true; }
       units.slice().sort(()=>Math.random()-.5).sort((x,y)=>y.length-x.length).forEach(u=>{ const i=tm[0].length<=tm[1].length?0:1, j=[i,1-i].find(q=>tm[q].length+u.length<=r.mode); if(j===undefined) return; u.forEach(m=>tm[j].push(join(m))); used.push(u); });
       if(!used.length) return false;
       tm.forEach(a=>{ for(let g=0;g<2&&a.length<r.mode&&ug.length<gms.length;g++){ const m=gms[ug.length]; ug.push(m); a.push(join(m)); } });
