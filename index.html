@@ -6521,7 +6521,7 @@ window.bmjAPI={
     window.__cbSrvRedrawPending=true;
     var run=function(){ window.__cbSrvRedrawPending=false; try{ var md=document.getElementById("srvModal"); if(md&&md.classList.contains("show")&&md.classList.contains("compFS")) srvRender(true); }catch(e){ console.error("Redibujar:",e); } };
     var now=(window.performance&&performance.now)?performance.now():Date.now();
-    var last=window.__cbSrvRedrawAt||0, wait=Math.max(0,90-(now-last));
+    var last=window.__cbSrvRedrawAt||0, wait=Math.max(0,40-(now-last));
     setTimeout(function(){ (window.requestAnimationFrame||function(fn){return setTimeout(fn,16);})(function(){ window.__cbSrvRedrawAt=(window.performance&&performance.now)?performance.now():Date.now(); run(); }); },wait);
   },
   guestPos:function(r,nx,base){ try{ if(r.net&&r.net.host!==fbUid) netGuestPos(r,nx,base); }catch(e){} },
@@ -10712,13 +10712,13 @@ function deslizar(r,me,x){ try{ var nm=me.nm||(me.mb&&me.mb.nm), els=document.qu
   for(var i=0;i<els.length;i++){ var e=els[i]; if(e.getAttribute('data-cbu')!==nm) continue; e.style.transition='left .09s linear,bottom .09s linear'; e.style.left=Math.max(4,Math.min(96,x))+'%'; e.style.bottom=API().yAt(r,x).toFixed(1)+'%'; ok=true; girar(e,me); }
   return ok; }catch(e){ return false; } }
 function girar(e,me){ try{ var s=e.querySelector('[data-cbf]'); if(!s||!window.bmMobFlip) return; var id=me.mb.id; var raw=s.getAttribute('data-cbf'); if(typeof id!=='number'&&raw) id=raw; var f=window.bmMobFlip(id,window._bmjMoveDir<0); s.style.transform=f?'scaleX(-1)':''; var a=s.querySelector('[data-cbav]'); if(a&&window.mobSeat){ var q=window.mobSeat(id,f); a.style.left=q.x+'%'; a.style.top=q.y+'%'; } }catch(_){} }
-var rdT=0; function redrawSoon(){ if(rdT) return; rdT=setTimeout(function(){ rdT=0; try{ API().redraw(); }catch(e){} },32); }
+var rdT=0; function redrawSoon(){ if(rdT) return; rdT=setTimeout(function(){ rdT=0; try{ API().redraw(); }catch(e){} },16); }
 /* 🕹️ mantener presionado: el móvil avanza y el ángulo sube/baja de forma continua (antes solo 1 paso por toque) */
 var held={}, holdIv=0, holdLast=0, btnDown=false;
-function holdStart(c){ if(held[c]) return; held[c]={t0:Date.now(),acc:0}; if(!holdIv){ holdLast=Date.now(); holdIv=setInterval(holdTick,30); } }
-function holdStop(c){ if(window._cbRedib&&(!c||c==='L'||c==='R')){ window._cbRedib=false; setTimeout(redrawSoon,100); } if(c) delete held[c]; else held={}; if(!Object.keys(held).length&&holdIv){ clearInterval(holdIv); holdIv=0; } }
+function holdStart(c){ if(held[c]) return; held[c]={t0:Date.now(),acc:0}; if(!holdIv){ holdLast=Date.now(); holdIv=setInterval(holdTick,16); } }
+function holdStop(c){ if(window._cbRedib&&(!c||c==='L'||c==='R')){ window._cbRedib=false; setTimeout(redrawSoon,16); } if(c) delete held[c]; else held={}; if(!Object.keys(held).length&&holdIv){ clearInterval(holdIv); holdIv=0; } }
 function holdTick(){ var now=Date.now(), dt=(now-holdLast)/1000; holdLast=now; if(!canCtl()){ holdStop(); return; } var ch=false;
-  Object.keys(held).forEach(function(c){ var h=held[c], el=now-h.t0, fast=el>600, rate=(c==="L"||c==="R")?(fast?28:20):(c==="U"||c==="D")?(fast?60:30):(fast?40:20); if(el<((c==="L"||c==="R")?60:180)) return; h.acc+=rate*dt; var n=Math.floor(h.acc); if(n<1) return; h.acc-=n;
+  Object.keys(held).forEach(function(c){ var h=held[c], el=now-h.t0, fast=el>600, rate=(c==="L"||c==="R")?(fast?28:20):(c==="U"||c==="D")?(fast?60:30):(fast?40:20); if(el<((c==="L"||c==="R")?40:110)) return; h.acc+=rate*dt; var n=Math.floor(h.acc); if(n<1) return; h.acc-=n;
     if(c==="U"){ st.deg=clamp(st.deg+n,st.range[0],st.range[1]); ch=true; } else if(c==="D"){ st.deg=clamp(st.deg-n,st.range[0],st.range[1]); ch=true; }
     else if(c==="FU"){ st.force=clamp(st.force+n,1,100); ch=true; } else if(c==="FD"){ st.force=clamp(st.force-n,1,100); ch=true; }
     else if(c==="L"){ moveBy(-n); } else if(c==="R"){ moveBy(n); } });
@@ -10773,7 +10773,9 @@ function fastSync(){
 function draw(){
   try{ fastSync(); }catch(e){}
   if(hvRaf) return;
-  hvRaf=requestAnimationFrame(function(){ hvRaf=0; var now=(window.performance&&performance.now)?performance.now():Date.now(); if(now-hvLast<90) return; hvLast=now; try{ drawHeavy(); }catch(e){ console.error("Apuntar:",e); } });
+  /* ⚡ redibujo rápido y sin perder la última pulsación; el intervalo se adapta a la potencia del equipo */
+  var run=function(){ var now=performance.now(); if(now-hvLast<(window._hvGap||30)){ hvRaf=requestAnimationFrame(run); return; } hvRaf=0; hvLast=now; try{ drawHeavy(); }catch(e){ console.error("Apuntar:",e); } window._hvGap=Math.max(30,Math.min(100,(performance.now()-now)*2)); };
+  hvRaf=requestAnimationFrame(run);
 }
 function drawHeavy(){
   var kn=$("bmjKn"); if(!kn) return;
