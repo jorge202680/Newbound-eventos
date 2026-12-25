@@ -813,7 +813,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    que la app termine de cargar de verdad (evento "load") para llegar a 100% y abrir.
    Las versiones se declaran aquí (antes estaban más abajo) para poder mostrarlas ya. */
 const APP_VERSION = "1.24.17";
-const GAME_VERSION = "0.1.70"; window.GAME_VERSION = GAME_VERSION;
+const GAME_VERSION = "0.1.74"; window.GAME_VERSION = GAME_VERSION;
 (function(){
   var fill = document.getElementById("splashBarFill");
   var pct = document.getElementById("splashPct");
@@ -4399,10 +4399,31 @@ const DIFX=[["clima","🌧️ Clima adverso","Lluvia, piso mojado o poca visibil
 const difN=t=>DIFX.filter(r=>t.dif&&t.dif[r[0]]).length;
 function difMul(t,job){ const d=(t&&t.dif)||{}; let time=1,fuel=1,acc=1; if(d.trafico){ time*=1.15+(job&&job.km>300?.08:0); fuel*=1.1; acc*=1.15; } return {time,fuel,acc}; }
 const badge=()=>"";
+/* 🪪 cada chófer con su propio código: si dos lo comparten, el de más atrás (el nuevo) recibe otro */
+const _idsOk=new WeakMap();
+function sinRepetidos(t){ const a=t.drivers; if(_idsOk.get(a)===a.length) return;
+  let max=0; a.concat(t.cands).forEach(d=>{ const m=/^CH(\d+)$/.exec(d&&d.id); if(m) max=Math.max(max,+m[1]); });
+  if(!(t.n.dr>max)) t.n.dr=max+1;
+  const vistos=new Set(); let n=0; a.forEach(d=>{ if(!d||d.ext) return; if(vistos.has(d.id)){ d.id="CH"+(t.n.dr++); n++; } vistos.add(d.id); });
+  _idsOk.set(a,a.length); if(n){ window._srvV=(window._srvV||0)+1; try{ rkCache30={}; }catch(e){} try{ console.log("Choferes con código repetido corregidos: "+n); }catch(e){} } }
+/* 🎮 los choferes usan nickname de juego (sin nombre ni apellido); sale de su código, así no se repite */
+function apodo(n){
+  const A=["Dark","Toxic","Ninja","Shadow","Mega","Super","King","Alpha","Turbo","Cyber","Ghost","Fire","Ice","Neo","Zero","Max","Ultra","Iron","Gold","Red","Blue","Mad","Wild","Epic","Pro","Mr","El","Don","Loco","Rey","Sr","Black","Sniper","Rayo","Dragon","Lucky","Crazy","Night","Sky","Storm","Venom","Kill","Hyper","Magic","Royal","Mini","Big","Cool","Xtreme","Inka"];
+  const B=["Wolf","Lobo","Tiger","Puma","Cobra","Hawk","Lion","Bear","Fox","Shark","Demon","Angel","Boy","Master","Boss","Hunter","Killer","Gamer","Ninja","Toro","Zorro","Halcon","Condor","Kong","Panda","Rex","Blade","Shot","Bomb","Fury","Nova","Flash","Titan","Joker","Pirata","Samurai","Mago","Chaman","Sniper","Crack"];
+  const x=((n*997)%2000+2000)%2000, v=Math.floor(Math.max(0,n)/2000); return A[x%50]+B[Math.floor(x/50)]+(v?v+1:""); }
+function ponerApodos(t){ if(t.nicks||!t.drivers.length) return; t.nicks=1;
+  const porId={}, porNm={}; t.drivers.concat(t.cands).forEach(d=>{ const m=/^CH(\d+)$/.exec(d&&d.id); if(!m||d.ext) return; const viejo=d.nm; d.nm=apodo(+m[1]); porId[d.id]=d.nm; if(!(viejo in porNm)) porNm[viejo]=d.nm; });
+  const visto=new Set(); (function ver(o){ if(!o||typeof o!=="object"||visto.has(o)) return; visto.add(o);
+    if(typeof o.nm==="string"&&typeof o.k==="string"&&o.k.indexOf("d:")===0&&porId[o.k.slice(2)]) o.nm=porId[o.k.slice(2)];
+    if(o.part&&typeof o.part==="object") Object.keys(o.part).forEach(id=>{ if(porId[id]&&o.part[id]) o.part[id].nm=porId[id]; });
+    for(const k in o) if(k!=="drivers"&&k!=="cands") ver(o[k]); })(t);
+  try{ ((t.tr||{}).won||[]).forEach(w=>{ if(porNm[w.nm]) w.nm=porNm[w.nm]; }); }catch(e){}
+  setTimeout(function(){ try{ const s=plSt(); if(s.friends) s.friends=s.friends.map(n=>porNm[n]||n); }catch(e){} try{ rkCache30={}; }catch(e){} window._srvV=(window._srvV||0)+1; try{ saveToCloud(); }catch(e){} },0); }
 function T(){ let t=pandBiz.trk; if(!t||typeof t!=="object") t=pandBiz.trk={};
   ["trucks","trailers","drivers","cands","jobs","log"].forEach(k=>{ if(!Array.isArray(t[k])) t[k]=[]; });
   if(!t.tot||typeof t.tot!=="object") t.tot={}; ["inc","exp","trips","late","dam","acc","wage","fuel"].forEach(k=>{ if(typeof t.tot[k]!=="number") t.tot[k]=0; });
   if(!t.n||typeof t.n!=="object") t.n={tr:101,rm:201,dr:1,jb:1}; if(typeof t.day!=="number") t.day=Math.floor(gameMinutes/DAY);
+  sinRepetidos(t); ponerApodos(t);
   [t.drivers,t.cands].forEach(a=>a.forEach(d=>{ if(typeof d.lv!=="number"){ d.lx=d.trips||0; d.lv=lvOf(d.lx); } if(typeof d.lx!=="number") d.lx=0; }));
   [t.drivers,t.cands].forEach(a=>a.forEach(d=>{ if(typeof d.gp!=="number") d.gp=1000; }));
   if(typeof t.debt!=="number") t.debt=0; if(typeof t.ins!=="boolean") t.ins=false; if(!Array.isArray(t.offers)) t.offers=[]; t.drivers.forEach(life);
@@ -4470,7 +4491,7 @@ function elig(t,tr,job){ const sp=spec(t,tr), d=drvOf(t,tr), g=CG[job.c];
   const need=Math.max(job.cat||1,sp.lv||1); if(d.lv<need) return {ok:false,why:"el chofer tiene licencia "+LV[d.lv]+" y se necesita "+LV[need]}; if(d.busy>gameMinutes) return {ok:false,why:"chofer en descanso"};
   const ratio=job.w/sp.cap, m=difMul(t,job), one=Math.round(oneWay(job.km,chVipSp(sp,d),ratio)*m.time*moF(d).t*vipM(d,"t")*(1-.03*(E(d)-3))), c=costs(t,sp,job,ratio,m); return {ok:true,sp,d,one,c,profit:job.pay-c.tot,ratio}; }
 /* --- generación de choferes y cargas --- */
-function genDriver(t){ const sk=Math.random()<.5?2:3; return {id:"CH"+(t.n.dr++),nm:pick(NM1)+" "+pick(NM2),sk,tier:0,lv:1,lx:0,trips:0,xp:0,pg:0,hired:null,mo:80,wk:0,inc:0,cost:0,a1:1}; }
+function genDriver(t){ const sk=Math.random()<.5?2:3; const num=t.n.dr++; return {id:"CH"+num,nm:apodo(num),sk,tier:0,lv:1,lx:0,trips:0,xp:0,pg:0,hired:null,mo:80,wk:0,inc:0,cost:0,a1:1}; }
 function weighted(){ const ks=Object.keys(CG), tot=ks.reduce((a,k)=>a+CG[k].wt,0); let x=Math.random()*tot; for(const k of ks){ x-=CG[k].wt; if(x<=0) return k; } return ks[0]; }
 function genJob(t,day){ const c=weighted(), g=CG[c]; let from=c==="con"?"Callao":"Lima", to, km;
   const local=(["liv","fra","urg","mud"].includes(c))&&Math.random()<.35;
@@ -4800,8 +4821,8 @@ function chVipPut(t,d,n){ const a=chVipInfo(d), pa=CHVIP_PERKS[a.lvl]; d.vipGems
   if(b.lvl>a.lvl){ const dm=Math.max(0,pb.animo-pa.animo); if(dm>0) d.mo=Math.min(100,(d.mo==null?80:d.mo)+dm);
     log(t,"👑 "+d.nm+" subió al VIP "+b.lvl+""); toast("👑 "+d.nm+" ahora es VIP "+b.lvl,"ok"); try{ msAdd("vip",b.lvl-a.lvl); }catch(e){} } try{ chVipGifts(t,d); }catch(e){ console.warn("Regalos VIP:",e); } }
 /* 👕 Los choferes se visten solos (lentes, cabeza, cuerpo, bandera); si no les alcanza, compran 💎 con su plata */
-function drvDress(t,d,quiet){ life(d); if(!window.glDrvDecide) return false; let any=false;
-  const env={lv:(gpLvMap(t)[d.id]||1),pay:n=>drvGemsPay(d,n),say:m=>log(t,m),dress:true,quiet:quiet};
+function drvDress(t,d,quiet,M){ life(d); if(!window.glDrvDecide) return false; let any=false;
+  const env={lv:((M||gpLvMap(t))[d.id]||1),pay:n=>drvGemsPay(d,n),say:m=>log(t,m),dress:true,quiet:quiet};
   for(let i=0;i<8;i++){ if(window.glDrvDecide(t,d,env)){ any=true; continue; }
     const need=window.glDrvNeedGems?window.glDrvNeedGems(d,env.lv):0; if(!need) break;
     const have=drvGemsTot(d), packs=[]; VSHOP.forEach(x=>{ if(!x.pu&&!x.pet&&!x.sp) x.p.forEach(k=>packs.push(k)); });
@@ -4809,7 +4830,9 @@ function drvDress(t,d,quiet){ life(d); if(!window.glDrvDecide) return false; let
     const cs=Math.round(k.s*rosaK(d)); d.cash-=cs; try{ msAdd("soles",cs); }catch(e){} payIn(cs,"Camiones · diamantes (compra de chofer)"); d.vipBuys=(d.vipBuys||0)+1; d.vipSpent=(d.vipSpent||0)+cs;
     chVipPut(t,d,k.g+k.b); d.gemsB=(d.gemsB||0)+k.g+k.b; any=true; log(t,"💎 "+d.nm+" compró "+N(k.g+k.b)+" 💎 por "+S(cs)+" para vestirse"); }
   return any; }
-setInterval(()=>{ try{ const t=T(); if(!t||!Array.isArray(t.drivers)) return; let any=false; t.drivers.forEach(d=>{ try{ if(drvDress(t,d,true)) any=true; }catch(e){ console.warn("Vestir chofer:",e); } }); if(any) saveToCloud(); }catch(e){} },5000);
+/* ⚡ vestir choferes por tandas (antes todos de golpe cada 5 s: con 1000 choferes trababa el juego) */
+let dsI=0,dsM=null,dsT=null,dsAny=false;
+setInterval(()=>{ try{ const t=T(); if(!t||!Array.isArray(t.drivers)) return; if(t!==dsT||dsI>=t.drivers.length){ if(dsAny&&t===dsT) saveToCloud(); dsAny=false; dsI=0; dsT=t; dsM=gpLvMap(t); } t.drivers.slice(dsI,dsI+25).forEach(d=>{ try{ if(drvDress(t,d,true,dsM)) dsAny=true; }catch(e){ console.warn("Vestir chofer:",e); } }); dsI+=25; }catch(e){} },200);
 function chVipDecide(t,d,w,now){ life(d); try{ chVipGifts(t,d); }catch(e){} try{ drvDress(t,d); }catch(e){ console.warn("Vestir chofer:",e); } const P=d.pe, mo=d.mo==null?80:d.mo; try{ if(puDecide(t,d,w,now)||petDecide(t,d,w,now)||spDecide(t,d,w,now)||psDecide(t,d,w,now)) return; }catch(e){ console.warn("Power user/mascota chofer:",e); } if(chVipInfo(d).max||mo<40) return;
   if((d.gems||0)>0){ const wg={aho:.15,gas:.5,amb:.6,fam:.3}[P]||.3; if(Math.random()<wg){ const n=P==="aho"?Math.max(1,Math.ceil(d.gems*.5)):d.gems; d.gems-=n; try{ msAdd("gems",n); }catch(e){} d.vipUsed=(d.vipUsed||0)+n; chVipPut(t,d,n); log(t,"💎 "+d.nm+" usó "+N(n)+" 💎 de su saldo para comprar "); toast("💎 "+d.nm+" usó "+N(n)+" diamantes","ok"); return; } }
   const want={aho:.08,gas:.25,amb:.35,fam:.12}[P]||.12, share={aho:.25,gas:.5,amb:.5,fam:.3}[P]||.3; if(Math.random()>=want) return;
@@ -4851,7 +4874,7 @@ window.chAdd500=function(){
   if(!confirm('Vas a agregar 500 choferes nuevos (ahora hay '+t.drivers.length+').\nCada uno: Pollito, 1,000 GP, 100,000 de Cash y 10,000,000 de Gold.'+(t.add500?'\n\nOJO: ya los agregaste '+t.add500+' vez/veces.':'')+'\n\n¿Continuar?')) return;
   const usados=new Set(t.drivers.map(d=>d.nm));
   for(let i=0;i<500;i++){ const d=genDriver(t);
-    for(let k=0;k<60&&usados.has(d.nm);k++) d.nm=pick(NM1)+" "+pick(NM2)+(k>15?" "+pick(NM2):"");
+    
     usados.add(d.nm); Object.assign(d,{gp:1000,gems:100000,gold:10000000,hired:t.day}); t.drivers.push(d); }
   t.add500=(t.add500||0)+1; window._srvV=(window._srvV||0)+1;
   try{ saveToCloud(); }catch(e){}
@@ -12117,5 +12140,11 @@ html body .dbRm2 .rmSw>.rmS.b::before,html body .dbRm2 .rmSw>.rmS.b>.rmFd,html b
   var espera=false; new MutationObserver(function(){ if(espera) return; espera=true; setTimeout(function(){ espera=false; revisar(); },60); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class','style']});
 })();
 </script>
+<style id="celComoPc">/* 📱 celular: el lobby se arma con el tamaño de la PC y se achica para que entre completo, usando toda la pantalla */
+html.celPc body .modal.compFS .lbW.lbW.lbW.lbW{zoom:var(--celZ);width:var(--celW)!important;height:var(--celH)!important;margin:0!important;grid-template-columns:minmax(0,1fr) 27%!important;padding-left:calc(30px / var(--celZ))!important}
+html.celPc body .modal.compFS.compFS.compFS .dbRm2.dbRm2.dbRm2{width:calc(var(--celL) / var(--rms,1))!important;height:calc(var(--celC) / var(--rms,1))!important;margin:0!important;padding-left:calc(30px / var(--rms,1))!important;padding-right:calc(40px / var(--rms,1))!important;box-sizing:border-box!important}</style>
+<script id="celComoPcJs">(function(){ var H=540; function fit(){ try{ var w=innerWidth, h=innerHeight, corto=Math.min(w,h), largo=Math.max(w,h), r=document.documentElement;
+  if(corto>520){ r.classList.remove('celPc'); return; } r.style.setProperty('--celL',largo+'px'); r.style.setProperty('--celC',corto+'px'); var z=corto/H; r.style.setProperty('--celZ',z.toFixed(4)); r.style.setProperty('--celW',Math.floor(largo/z)+'px'); r.style.setProperty('--celH',H+'px'); r.classList.add('celPc'); }catch(e){} }
+  fit(); addEventListener('resize',fit); addEventListener('orientationchange',function(){ setTimeout(fit,300); }); })();</script>
 </body>
 </html>
