@@ -813,7 +813,7 @@ select:focus,input:focus{outline:none;border-color:var(--pink)}
    que la app termine de cargar de verdad (evento "load") para llegar a 100% y abrir.
    Las versiones se declaran aquí (antes estaban más abajo) para poder mostrarlas ya. */
 const APP_VERSION = "1.24.17";
-const GAME_VERSION = "0.1.74"; window.GAME_VERSION = GAME_VERSION;
+const GAME_VERSION = "0.1.75"; window.GAME_VERSION = GAME_VERSION;
 (function(){
   var fill = document.getElementById("splashBarFill");
   var pct = document.getElementById("splashPct");
@@ -4419,7 +4419,10 @@ function ponerApodos(t){ if(t.nicks||!t.drivers.length) return; t.nicks=1;
     for(const k in o) if(k!=="drivers"&&k!=="cands") ver(o[k]); })(t);
   try{ ((t.tr||{}).won||[]).forEach(w=>{ if(porNm[w.nm]) w.nm=porNm[w.nm]; }); }catch(e){}
   setTimeout(function(){ try{ const s=plSt(); if(s.friends) s.friends=s.friends.map(n=>porNm[n]||n); }catch(e){} try{ rkCache30={}; }catch(e){} window._srvV=(window._srvV||0)+1; try{ saveToCloud(); }catch(e){} },0); }
+let tRev=null,tRevAt=0,tRevN=-1;
 function T(){ let t=pandBiz.trk; if(!t||typeof t!=="object") t=pandBiz.trk={};
+  /* ⚡ la revisión completa de los 1000 choferes se hace como máximo 1 vez por segundo (antes en cada llamada, decenas de veces por segundo) */
+  if(t===tRev&&Array.isArray(t.drivers)&&Array.isArray(t.cands)&&t.drivers.length+t.cands.length===tRevN&&Date.now()-tRevAt<1000) return t;
   ["trucks","trailers","drivers","cands","jobs","log"].forEach(k=>{ if(!Array.isArray(t[k])) t[k]=[]; });
   if(!t.tot||typeof t.tot!=="object") t.tot={}; ["inc","exp","trips","late","dam","acc","wage","fuel"].forEach(k=>{ if(typeof t.tot[k]!=="number") t.tot[k]=0; });
   if(!t.n||typeof t.n!=="object") t.n={tr:101,rm:201,dr:1,jb:1}; if(typeof t.day!=="number") t.day=Math.floor(gameMinutes/DAY);
@@ -4429,6 +4432,7 @@ function T(){ let t=pandBiz.trk; if(!t||typeof t!=="object") t=pandBiz.trk={};
   if(typeof t.debt!=="number") t.debt=0; if(typeof t.ins!=="boolean") t.ins=false; if(!Array.isArray(t.offers)) t.offers=[]; t.drivers.forEach(life);
   if(!t.dif||typeof t.dif!=="object") t.dif={}; DIFX.forEach(r=>{ if(typeof t.dif[r[0]]!=="boolean") t.dif[r[0]]=false; });
   [t.drivers,t.cands].forEach(a=>a.forEach(d=>{ if(typeof d.mo!=="number") d.mo=80; if(typeof d.tier!=="number") d.tier=0; if(typeof d.pg!=="number") d.pg=Math.min(95,Math.round(((d.xp||0)/Math.max(1,Math.round(6*(1+.3*(d.tier||0))*(d.sk||1))))*100)); if(!d.a1){ d.a1=1; if((d.lv||1)>1){ d.lx=Math.min(d.lx||0,(d.trips||0)*2); d.lv=lvOf(d.lx); } } ["wk","inc","cost"].forEach(k=>{ if(typeof d[k]!=="number") d[k]=0; }); }));
+  tRev=t; tRevAt=Date.now(); tRevN=t.drivers.length+t.cands.length;
   if(!t.star1){ t.star1=1; t.cands.forEach(d=>{ d.tier=0; if(d.sk<2||d.sk>3) d.sk=Math.random()<.5?2:3; }); }
   if(!t.lic6){ t.lic6=1; t.jobs.forEach(j=>{ j.cat=catOf(j.c,j.w,j.km,j.ex); }); } return t; }
 const log=(t,s)=>{ t.log.unshift({t:gameMinutes,s}); if(t.log.length>40) t.log.length=40; };
@@ -4832,7 +4836,7 @@ function drvDress(t,d,quiet,M){ life(d); if(!window.glDrvDecide) return false; l
   return any; }
 /* ⚡ vestir choferes por tandas (antes todos de golpe cada 5 s: con 1000 choferes trababa el juego) */
 let dsI=0,dsM=null,dsT=null,dsAny=false;
-setInterval(()=>{ try{ const t=T(); if(!t||!Array.isArray(t.drivers)) return; if(t!==dsT||dsI>=t.drivers.length){ if(dsAny&&t===dsT) saveToCloud(); dsAny=false; dsI=0; dsT=t; dsM=gpLvMap(t); } t.drivers.slice(dsI,dsI+25).forEach(d=>{ try{ if(drvDress(t,d,true,dsM)) dsAny=true; }catch(e){ console.warn("Vestir chofer:",e); } }); dsI+=25; }catch(e){} },200);
+setInterval(()=>{ try{ if(document.querySelector("#srvModal.show .cbScene")) return; /* en plena partida no se hace */ const t=T(); if(!t||!Array.isArray(t.drivers)) return; if(t!==dsT||dsI>=t.drivers.length){ if(dsAny&&t===dsT) saveToCloud(); dsAny=false; dsI=0; dsT=t; dsM=gpLvMap(t); } t.drivers.slice(dsI,dsI+25).forEach(d=>{ try{ if(drvDress(t,d,true,dsM)) dsAny=true; }catch(e){ console.warn("Vestir chofer:",e); } }); dsI+=25; }catch(e){} },200);
 function chVipDecide(t,d,w,now){ life(d); try{ chVipGifts(t,d); }catch(e){} try{ drvDress(t,d); }catch(e){ console.warn("Vestir chofer:",e); } const P=d.pe, mo=d.mo==null?80:d.mo; try{ if(puDecide(t,d,w,now)||petDecide(t,d,w,now)||spDecide(t,d,w,now)||psDecide(t,d,w,now)) return; }catch(e){ console.warn("Power user/mascota chofer:",e); } if(chVipInfo(d).max||mo<40) return;
   if((d.gems||0)>0){ const wg={aho:.15,gas:.5,amb:.6,fam:.3}[P]||.3; if(Math.random()<wg){ const n=P==="aho"?Math.max(1,Math.ceil(d.gems*.5)):d.gems; d.gems-=n; try{ msAdd("gems",n); }catch(e){} d.vipUsed=(d.vipUsed||0)+n; chVipPut(t,d,n); log(t,"💎 "+d.nm+" usó "+N(n)+" 💎 de su saldo para comprar "); toast("💎 "+d.nm+" usó "+N(n)+" diamantes","ok"); return; } }
   const want={aho:.08,gas:.25,amb:.35,fam:.12}[P]||.12, share={aho:.25,gas:.5,amb:.5,fam:.3}[P]||.3; if(Math.random()>=want) return;
@@ -5665,7 +5669,7 @@ window.pjActive=pjActive; window.pjMarried=pjMarried;
 function srvAssign(t){ const cfg=srvCfg(t); if(cfg.gmBoost&&cfg.gmBoost[7]) delete cfg.gmBoost[7]; /* 🔒 Server 7 sin evento 500% */ Object.keys(cfg.gmBoost||{}).forEach(id=>{if(cfg.gmBoost[id]&&cfg.gmBoost[id].until<=gameMinutes) delete cfg.gmBoost[id];}); Object.keys(cfg.evEnd||{}).forEach(id=>{ if(cfg.evEnd[id]<=gameMinutes){ delete cfg.evEnd[id]; if(cfg.events[id]){ cfg.events[id]=false; try{ log(t,'⏹️ Terminó el evento del Server '+id+'.'); }catch(e){} } } }); srvRandomEventTick(t,cfg); const ch=null;
   const dq8Key=(t.drivers||[]).filter(d=>parejaDq(t,d.nm,'d:'+d.id)).map(d=>String(d.id)).sort().join(",");
   const key=Math.floor(gameMinutes/10)+"|"+t.drivers.length+"|"+(ch?(ch.phase+":"+ch.ids.length+":"+(ch.alive||[]).length+":"+(ch.rd||0)+":"+Math.floor((ch.endAt||ch.signupEnd||0)/10)):0)+"|"+(cfg.random350?cfg.random350.id+":"+Math.floor(cfg.random350.until/10):0)+"|"+(((cfg.clanTournament||{}).event||{}).phase||0)+"|"+((cfg.prix&&cfg.prix.phase)||0)+"|"+dq8Key+"|"+(window._srvV||0);
-  if(window._srvC&&window._srvC.key===key&&window._srvC.t===t) return window._srvC; 
+  if(window._srvC&&window._srvC.t===t&&(window._srvC.key===key||(Date.now()-(window._srvC.at||0)<5000&&document.querySelector("#srvModal.show .cbScene")))) return window._srvC; 
   const map={}, cnt={}; for(let i=1;i<=11;i++) cnt[i]=0;
   const M=gpLvMap(t), ds=t.drivers.slice().sort((a,b)=>(b.gp||1000)-(a.gp||1000)), over=[];
       { const e10=(cfg.clanTournament||{}).event; if(e10&&e10.phase==="active"){ const reg=new Set(Object.values(e10.registrations||{}).flat().map(String)); ds.forEach(d=>{ if(map[d.id]) return; if(reg.has(String(d.id))&&cnt[10]<SRV[10].cap){ map[d.id]=10; cnt[10]++; } }); } }
@@ -5679,7 +5683,7 @@ function srvAssign(t){ const cfg=srvCfg(t); if(cfg.gmBoost&&cfg.gmBoost[7]) dele
     for(let s=1;s<=9;s++){ if(s===7&&cfg.prix&&cfg.prix.phase==="active") continue; if(s===8&&(pjActive(t)||!pjMarried(t,d)||parejaDq(t,d.nm,'d:'+d.id))) continue; /* 8: solo casados habilitados; descalificados no pueden reingresar */ if((s>=7&&s<=9&&!cfg.events[s])||cnt[s]>=SRV[s].cap||!srvLv(t,SRV[s]).includes(g)) continue; const p=srvPct(t,SRV[s]); if(p>bp){ bp=p; best=s; } }
     if(best){ map[d.id]=best; cnt[best]++; }
     else over.push(d.id); });
-  window._srvC={key,t,map,cnt,over,out}; return window._srvC; }
+  window._srvC={at:Date.now(),key,t,map,cnt,over,out}; return window._srvC; }
 function srvOf(d){ try{ const t=T(); const A=srvAssign(t); return A.map[d.id]||0; }catch(e){ return 0; } }
 function srvBase(d){ const t=T(), s=srvOf(d); if(!s) return null; return srvPct(t,SRV[s]); }
 function srvTimeLeft(){ return ""; }
@@ -6772,7 +6776,7 @@ function compBattleHud(r,now,play){ if(!play||!r||!r.turn) return '';
   const faceL=m=>{ const tm=r.teams[1].includes(m); try{ const pa=cp(m); let tp=null; if(mv&&fx&&lt&&lt.from===m.nm&&el<walkT&&mv.to!==mv.from) return mv.to<mv.from; if(who&&m.nm===who.nm&&compIsPl(m)&&window._bmjMoveDir) return window._bmjMoveDir<0; if(lt&&fx&&lt.from===m.nm){ const t=all.find(o=>o.nm===lt.to); if(t) tp=cp(t); } else if(who&&m.nm===who.nm&&compIsPl(m)&&window._bmjTgtPos!=null) tp=window._bmjTgtPos;
     if(tp==null){ let bd=1e9; all.forEach(o=>{ if(o===m||r.teams[tm?1:0].includes(o)||(o.mb.turnDmg||0)>=compLifeMax(o.mb)) return; const d=Math.abs(cp(o)-pa); if(d<bd){ bd=d; tp=cp(o); } }); }
     return (tp==null||tp===pa)?tm:tp<pa; }catch(e){ return tm; } };
-  const sprite=m=>{ const s=(window.mobSvg&&m.mb.id!=null)?window.mobSvg(m.mb.id,32):'🚜'; let av=''; try{ const pl=compIsPl(m), dd=pl?null:(m.bot?((r.opt&&r.opt.av===false)||!m.ropa?null:{id:m.k,gl:m.ropa}):m.gm?null:T().drivers.find(x=>'d:'+x.id===m.k)); if(window.bmAvChar&&(pl||dd)) av=window.bmAvChar(dd,40,{tight:1}); }catch(e){} return '<div style="position:relative;display:inline-block;line-height:0;'+(av?'margin-top:30px;':'')+(window.bmMobFlip(m.mb.id,faceL(m))?'transform:scaleX(-1);':'')+'">'+(av?(function(){ const q=window.mobSeat(m.mb.id,window.bmMobFlip(m.mb.id,faceL(m))); return '<div style="position:absolute;left:'+q.x+'%;top:'+q.y+'%;z-index:2;transform:translate(-50%,-100%)">'+av+'</div>'; })():'')+'<div style="position:relative;z-index:1">'+s+'</div></div>'; };
+  const sprite=m=>{ const s=(window.mobSvg&&m.mb.id!=null)?window.mobSvg(m.mb.id,32):'🚜'; let av=''; try{ const pl=compIsPl(m), dd=pl?null:(m.bot?((r.opt&&r.opt.av===false)||!m.ropa?null:{id:m.k,gl:m.ropa}):m.gm?null:T().drivers.find(x=>'d:'+x.id===m.k)); if(window.bmAvChar&&(pl||dd)) av=window.bmAvChar(dd,40,{tight:1}); }catch(e){} return '<div data-cbf="'+srvEsc(String(m.mb.id))+'" style="position:relative;display:inline-block;line-height:0;'+(av?'margin-top:30px;':'')+(window.bmMobFlip(m.mb.id,faceL(m))?'transform:scaleX(-1);':'')+'">'+(av?(function(){ const q=window.mobSeat(m.mb.id,window.bmMobFlip(m.mb.id,faceL(m))); return '<div data-cbav="1" style="position:absolute;left:'+q.x+'%;top:'+q.y+'%;z-index:2;transform:translate(-50%,-100%)">'+av+'</div>'; })():'')+'<div style="position:relative;z-index:1">'+s+'</div></div>'; };
   const gauge=(deg,sweep,teamB,rg,nc)=>{ /* dial redondo alrededor del móvil: sector VERDE = rango de ángulos del móvil ? aguja ROJA = ángulo actual */
     const cx=32, cy=32, R=28, lo0=rg?rg[0]:0, hi0=rg?rg[1]:60, sg=teamB?-1:1, a=(deg==null?(lo0+hi0)/2:deg)*Math.PI/180, nx=cx+sg*R*Math.cos(a), ny=cy-R*Math.sin(a), pt=d=>{ const q=d*Math.PI/180; return (cx+sg*R*Math.cos(q)).toFixed(1)+' '+(cy-R*Math.sin(q)).toFixed(1); };
     return '<svg viewBox="0 0 64 64" width="64" height="64" style="display:block;overflow:visible;pointer-events:none">'
@@ -10699,20 +10703,20 @@ function moveBy(dx){
   if(nx===cur){ hint("↔ Límite de movimiento de este turno"); return; }
   if(!API().canMove(r,cur,nx)){ hint("⛔ No puedes ir ahí (terreno)"); return; }
   /* 🚶 el móvil camina AHORA (se ve al instante); al disparar ya no hace falta moverlo de nuevo */
-  var dirA=window._bmjMoveDir;
-  me.mb.pos=nx; st.pos=nx; window._bmjMoveDir=(nx>cur)?1:-1; st.moveTo=(nx===base)?null:nx; API().guestPos(r,nx,base);
+    me.mb.pos=nx; st.pos=nx; window._bmjMoveDir=(nx>cur)?1:-1; st.moveTo=(nx===base)?null:nx; API().guestPos(r,nx,base);
   /* 🛝 se desliza solo el móvil; la partida se redibuja completa únicamente al girar o al soltar */
-  if(!deslizar(r,me,nx)||dirA!==window._bmjMoveDir) redrawSoon();
+  if(!deslizar(r,me,nx)){ window._cbRedib=true; redrawSoon(); }
   draw();
 }
 function deslizar(r,me,x){ try{ var nm=me.nm||(me.mb&&me.mb.nm), els=document.querySelectorAll('[data-cbu]'), ok=false;
-  for(var i=0;i<els.length;i++){ var e=els[i]; if(e.getAttribute('data-cbu')!==nm) continue; e.style.transition='left .09s linear,bottom .09s linear'; e.style.left=Math.max(4,Math.min(96,x))+'%'; e.style.bottom=API().yAt(r,x).toFixed(1)+'%'; ok=true; }
+  for(var i=0;i<els.length;i++){ var e=els[i]; if(e.getAttribute('data-cbu')!==nm) continue; e.style.transition='left .09s linear,bottom .09s linear'; e.style.left=Math.max(4,Math.min(96,x))+'%'; e.style.bottom=API().yAt(r,x).toFixed(1)+'%'; ok=true; girar(e,me); }
   return ok; }catch(e){ return false; } }
+function girar(e,me){ try{ var s=e.querySelector('[data-cbf]'); if(!s||!window.bmMobFlip) return; var id=me.mb.id; var raw=s.getAttribute('data-cbf'); if(typeof id!=='number'&&raw) id=raw; var f=window.bmMobFlip(id,window._bmjMoveDir<0); s.style.transform=f?'scaleX(-1)':''; var a=s.querySelector('[data-cbav]'); if(a&&window.mobSeat){ var q=window.mobSeat(id,f); a.style.left=q.x+'%'; a.style.top=q.y+'%'; } }catch(_){} }
 var rdT=0; function redrawSoon(){ if(rdT) return; rdT=setTimeout(function(){ rdT=0; try{ API().redraw(); }catch(e){} },32); }
 /* 🕹️ mantener presionado: el móvil avanza y el ángulo sube/baja de forma continua (antes solo 1 paso por toque) */
 var held={}, holdIv=0, holdLast=0, btnDown=false;
 function holdStart(c){ if(held[c]) return; held[c]={t0:Date.now(),acc:0}; if(!holdIv){ holdLast=Date.now(); holdIv=setInterval(holdTick,30); } }
-function holdStop(c){ if((held.L||held.R)&&(!c||c==='L'||c==='R')) setTimeout(redrawSoon,100); if(c) delete held[c]; else held={}; if(!Object.keys(held).length&&holdIv){ clearInterval(holdIv); holdIv=0; } }
+function holdStop(c){ if(window._cbRedib&&(!c||c==='L'||c==='R')){ window._cbRedib=false; setTimeout(redrawSoon,100); } if(c) delete held[c]; else held={}; if(!Object.keys(held).length&&holdIv){ clearInterval(holdIv); holdIv=0; } }
 function holdTick(){ var now=Date.now(), dt=(now-holdLast)/1000; holdLast=now; if(!canCtl()){ holdStop(); return; } var ch=false;
   Object.keys(held).forEach(function(c){ var h=held[c], el=now-h.t0, fast=el>600, rate=(c==="L"||c==="R")?(fast?28:20):(c==="U"||c==="D")?(fast?60:30):(fast?40:20); if(el<((c==="L"||c==="R")?60:180)) return; h.acc+=rate*dt; var n=Math.floor(h.acc); if(n<1) return; h.acc-=n;
     if(c==="U"){ st.deg=clamp(st.deg+n,st.range[0],st.range[1]); ch=true; } else if(c==="D"){ st.deg=clamp(st.deg-n,st.range[0],st.range[1]); ch=true; }
