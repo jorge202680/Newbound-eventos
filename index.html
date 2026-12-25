@@ -6033,7 +6033,7 @@ const CB_BALAS={roja:{n:"Bala roja",img:"https://pub-2449fb9fc6e14df4ae78634e0b0
 function cbBalaDe(id){ try{ const k=((pandBiz.trk||{}).mobBala||{})[id]; return CB_BALAS[k]?k:"roja"; }catch(e){ return "roja"; } }
 function cbBalaIco(k){ const b=CB_BALAS[k]; return b.img?'<span style="display:inline-block;width:'+b.w+'px;height:'+b.h+'px;background:url('+b.img+') 0 0/'+(b.w*b.frames)+'px '+b.h+'px no-repeat"></span>':'<span style="display:inline-block;width:14px;height:14px;margin:5px 11px;border-radius:50%;background:radial-gradient(circle,#fff,#fde047 45%,#ef4444)"></span>'; }
 /* ⏱️ duración del vuelo de la bala (segundos). Antes era 1 s fijo y se veía "disparada"; ahora es más lenta y se ve el recorrido */
-const CB_FLY=1.7;
+const CB_FLY=1.2;
 /* 🎯 puntos de la trayectoria: la MISMA lista alimenta la línea guía punteada y el vuelo de la bala (así la bala pasa justo por la guía).
    P = [[x%,y%],...]; arco=true sube 80 px en curva (ease-out sube, ease-in baja); sin arco = línea recta. f = fracción de tiempo (0..1) */
 /* 🏔️ OBSTÁCULO: el tiro sigue la misma curva que se dibuja (∠alto = arco alto · ∠bajo = casi recto). Si en algún punto la bala queda por debajo del terreno (laderas, bordes de cráter), choca ahí. */
@@ -6080,7 +6080,7 @@ function cbSolve(r,att,dir,deg,tx,tnm,o){
 function cbDims(){ const sc=document.querySelector('.cbScene'); return {W:(sc&&sc.clientWidth)||480,H:(sc&&sc.clientHeight)||170}; }
 function cbFl(lt){ let f=(lt&&lt.fly)||CB_FLY; try{ const sh=lt&&lt.shot, kf=sh==='SS'?1.18:(sh==='B2'?1.07:1), fo=(lt&&lt.aim&&lt.aim.force!=null)?lt.aim.force:60, ff=1.15-0.3*Math.max(0,Math.min(100,fo))/100; f=f*kf*ff; }catch(e){} return Math.round(f*100)/100; }
 /* tiempo de vuelo fisico: T ~ raiz(2c/g), c = d*tan(angulo) - desnivel. Mas alto el angulo o mas lejos = mas tiempo; tiro bajo y corto = rapido */
-function cbFlyOf(r,att,tgt,deg,k){ try{ const pa=Math.max(4,Math.min(96,att.mb.pos!=null?att.mb.pos:50)), pb=Math.max(4,Math.min(96,tgt.mb.pos!=null?tgt.mb.pos:50)), D=cbDims(), K=cbArcK(deg), ya=cbSurf(r,pa)+5.2, yb=cbSurf(r,pb)+5.2, c=Math.max(8,Math.min(3.2*D.H,Math.abs(pb-pa)/100*D.W*K-(yb-ya)/100*D.H)); return Math.round(Math.max(.7,Math.min(2.1,1.15*Math.sqrt(c/300)))*(k||1)*100)/100; }catch(e){ return CB_FLY; } } /* altura del arco: ∠90° = 100% · ∠60° = 44% · ∠30° = 11% */
+function cbFlyOf(r,att,tgt,deg,k){ try{ const pa=Math.max(4,Math.min(96,att.mb.pos!=null?att.mb.pos:50)), pb=Math.max(4,Math.min(96,tgt.mb.pos!=null?tgt.mb.pos:50)), D=cbDims(), K=cbArcK(deg), ya=cbSurf(r,pa)+5.2, yb=cbSurf(r,pb)+5.2, c=Math.max(8,Math.min(3.2*D.H,Math.abs(pb-pa)/100*D.W*K-(yb-ya)/100*D.H)); return Math.round(Math.max(.5,Math.min(1.5,0.82*Math.sqrt(c/300)))*(k||1)*100)/100; }catch(e){ return CB_FLY; } } /* altura del arco: ∠90° = 100% · ∠60° = 44% · ∠30° = 11% */
 function cbHitTerreno(r,att,tgt,deg){ const pa=Math.max(4,Math.min(96,att.mb.pos!=null?att.mb.pos:50)), pb=Math.max(4,Math.min(96,tgt.mb.pos!=null?tgt.mb.pos:50)), H=170, K=cbArcK(deg); if(Math.abs(pb-pa)<8) return null;
   const ya=cbSurf(r,pa)-1.8+7, yb=cbSurf(r,pb)-1.8+7, n=40, Dm=cbDims(), cC=Math.max(8,Math.min(3.2*Dm.H,Math.abs(pb-pa)/100*Dm.W*K-(yb-ya)/100*Dm.H));
   for(let i=1;i<n;i++){ const k=i/n, x=pa+(pb-pa)*k; if(Math.abs(x-pa)<5||Math.abs(x-pb)<4) continue; const y=ya+(yb-ya)*k+cC*k*(1-k)/Dm.H*100, g=cbSurf(r,x)+1; if(y<g) return {x:Math.round(x*10)/10,y:Math.round(g*10)/10,k:k}; }
@@ -6124,7 +6124,7 @@ function cbFireSnd(big){ cbNoiseSnd(0.18+big*0.06,0.35,2600,500); cbTone('triang
 function cbWhistle(fl,big){ cbTone('sine',1500-big*250,420,Math.max(0.5,fl*0.9),0.06,0.05); }
 function cbBoomSnd(big,pw){ const d=0.45+big*0.3+pw*0.15; cbNoiseSnd(d,0.55,3200-big*600,120); cbTone('sine',130-big*25,28,d,0.7); if(big>=1) cbTone('square',90,30,d*0.6,0.12,0.03); }
 window.cbSndCharge=function(f){ try{ if(!cbSndOk()) return; const n=performance.now(); if(n-cbChT<90) return; cbChT=n; cbTone('sawtooth',160+f*7,180+f*8,0.1,0.05); }catch(e){} };
-function cbSfx(lt,walkT,el,shots,big,pw){ if(lt&&lt.at) window._cbFlyUntil=lt.at+(walkT+cbFl(lt)+0.6)*1000; try{ if(cbSfxAt===lt.at||!cbSndOk()) return; cbSfxAt=lt.at; const fl=cbFl(lt);
+function cbSfx(lt,walkT,el,shots,big,pw){ if(lt&&lt.at) window._cbFlyUntil=lt.at+(walkT+cbFl(lt)+0.3)*1000; try{ if(cbSfxAt===lt.at||!cbSndOk()) return; cbSfxAt=lt.at; const fl=cbFl(lt);
   shots.forEach(function(d){ const t0=(walkT+d-el)*1000, t1=(walkT+d+fl-el)*1000;
     if(t0>-200) setTimeout(function(){ cbFireSnd(big); cbWhistle(fl,big); },Math.max(0,t0));
     if(t1>-200) setTimeout(function(){ cbBoomSnd(big,pw); },Math.max(0,t1)); }); }catch(e){} }
@@ -6388,7 +6388,7 @@ function compDelayRace(r){ const alive=compAliveAll(r,Date.now()).slice(); alive
 /* ⚡ VELOCIDAD DEL TIRO: cada chófer dispara apenas está listo, sin esperar la cuenta. Naranja + azul lo hacen más rápido (hasta 60 %) y cada segundo que tarda suma delay. ✏️ Editable aquí. */
 const COMP_THINK_MIN=2, COMP_THINK_MAX=7, COMP_THINK_STAT=400, COMP_THINK_DF=0;
 function compThink(m){ const st=(m&&m.mb&&m.mb.st)||[], bonus=Math.min(0.6,((Number(st[0])||0)+(Number(st[1])||0))/COMP_THINK_STAT); return Math.max(1,(COMP_THINK_MIN+Math.random()*(COMP_THINK_MAX-COMP_THINK_MIN))*(1-bonus)); }
-function compSetTurn(r){ const nxt=compNextShooter(r); if(!nxt){ r.turn=null; return; } const raw=Math.max(1,(nxt.dfNext-(r.dfClock||0))/100), wait=(r.opt&&r.opt.turn)||10, think=Math.min(compThink(nxt),2,Math.max(1,wait-1)), dbl=!!(r.lastShooter&&nxt.nm===r.lastShooter), lt=r.lastTurn, anim=(lt&&lt.at)?Math.max(0,compWalkS((lt.move&&lt.move.moved)?lt.move:null)+cbFl(lt)+(lt.item?0.45:0)+(Math.max(1,Math.min(6,lt.nb||1))-1)*0.14+0.6-(Date.now()-lt.at)/1000):0; /* el siguiente turno espera a que TODAS las balas lleguen y exploten */ r.turn={team:r.teams[0].includes(nxt)?0:1,until:Date.now()+(anim+think)*1000,end:Date.now()+(anim+wait)*1000,think:think,sec:wait,who:nxt.nm,shot:nxt.dfShot,rawDf:raw,dbl:dbl,race:compDelayRace(r)}; }
+function compSetTurn(r){ const nxt=compNextShooter(r); if(!nxt){ r.turn=null; return; } const raw=Math.max(1,(nxt.dfNext-(r.dfClock||0))/100), wait=(r.opt&&r.opt.turn)||10, think=Math.min(compThink(nxt),1,Math.max(1,wait-1)), dbl=!!(r.lastShooter&&nxt.nm===r.lastShooter), lt=r.lastTurn, anim=(lt&&lt.at)?Math.max(0,compWalkS((lt.move&&lt.move.moved)?lt.move:null)+cbFl(lt)+(lt.item?0.45:0)+(Math.max(1,Math.min(6,lt.nb||1))-1)*0.14+0.3-(Date.now()-lt.at)/1000):0; /* el siguiente turno espera a que TODAS las balas lleguen y exploten */ r.turn={team:r.teams[0].includes(nxt)?0:1,until:Date.now()+(anim+think)*1000,end:Date.now()+(anim+wait)*1000,think:think,sec:wait,who:nxt.nm,shot:nxt.dfShot,rawDf:raw,dbl:dbl,race:compDelayRace(r)}; }
 /* 📍 POSICIONES + DAÑO EN ÁREA: al empezar cada partida el sistema reparte un lugar (5%-95%) a cada chófer. Pueden quedar 2, 3 o más JUNTOS (a ≤ COMP_JOIN_R % unos de otros) y en su turno pueden moverse: juntarse con un compañero o separarse.
    Si el disparo pega a alguien que tiene compañeros JUNTOS, todos los que están juntos reciben el mismo daño (cada uno con su propio escudo azul). ✏️ Editable aquí. */
 const COMP_JOIN_R=6, COMP_MOVE_P=0.85, COMP_JOIN_CH=0.45;
@@ -6396,7 +6396,7 @@ function compPlace(r){ const ms=r.teams[0].concat(r.teams[1]).filter(m=>m&&m.mb)
 /* 🥾 solo se llega caminando por el terreno: sin saltar huecos ni subir o bajar paredes de golpe */
 const COMP_CLIFF=6;
 function compCamino(r,a,b){ const d=b>a?1:-1; let h=cbSurf(r,a); for(let x=a+d;d>0?x<=b:x>=b;x+=d){ const n=cbSurf(r,x); if(n<=4.05||Math.abs(n-h)>COMP_CLIFF) return false; h=n; } return true; }
-const compWalkS=mv=>(mv&&mv.moved)?Math.max(0.9,Math.min(1.6,Math.abs(mv.to-mv.from)*0.09)):0;
+const compWalkS=mv=>(mv&&mv.moved)?Math.max(0.9,Math.min(1.6,Math.abs(mv.to-mv.from)*0.045)):0;
 function compMove(r,att){ const mb=att.mb, old=mb.pos!=null?mb.pos:50;
   if(BMJ.on&&att.nm===(BMJ.nm||PL_NM)){ if(BMJ.from!=null&&BMJ.moveTo!=null&&Math.round(BMJ.moveTo)===Math.round(old)&&Math.round(BMJ.from)!==Math.round(old)){ /* 🚶 ya caminó en vivo con ◀▶: no se repite la caminata, solo cuenta como movimiento */ const ot0=r.teams[0].concat(r.teams[1]).filter(m=>m!==att&&m.mb&&(m.mb.turnDmg||0)<compLifeMax(m.mb)), sd0=r.teams[0].includes(att)?0:1, jn0=r.teams[sd0].find(m=>m!==att&&ot0.includes(m)&&Math.abs(m.mb.pos-old)<=COMP_JOIN_R); return {moved:false,live:true,pos:old,join:jn0?jn0.nm:null}; } const q=BMJ.moveTo==null?null:Math.max(5,Math.min(95,Math.round(BMJ.moveTo))); if(q==null||q===Math.round(old)||!compCamino(r,Math.round(old),q)) return {moved:false,pos:old}; const ot=r.teams[0].concat(r.teams[1]).filter(m=>m!==att&&m.mb&&(m.mb.turnDmg||0)<compLifeMax(m.mb)); mb.pos=q; const sd=r.teams[0].includes(att)?0:1, jn=r.teams[sd].find(m=>m!==att&&ot.includes(m)&&Math.abs(m.mb.pos-q)<=COMP_JOIN_R); return {moved:true,from:old,to:q,join:jn?jn.nm:null}; }
   if(Math.random()>=COMP_MOVE_P) return {moved:false,pos:old};
@@ -10747,7 +10747,7 @@ var held={}, holdIv=0, holdLast=0, btnDown=false;
 function holdStart(c){ if(held[c]) return; held[c]={t0:Date.now(),acc:0}; if(!holdIv){ holdLast=Date.now(); holdIv=setInterval(holdTick,16); } }
 function holdStop(c){ if(window._cbRedib&&(!c||c==='L'||c==='R')){ window._cbRedib=false; setTimeout(redrawSoon,16); } if(c) delete held[c]; else held={}; if(!Object.keys(held).length&&holdIv){ clearInterval(holdIv); holdIv=0; } }
 function holdTick(){ var now=Date.now(), dt=(now-holdLast)/1000; holdLast=now; if(!canCtl()){ holdStop(); return; } var ch=false;
-  Object.keys(held).forEach(function(c){ var h=held[c], el=now-h.t0, fast=el>600, rate=(c==="L"||c==="R")?(fast?28:20):(c==="U"||c==="D")?(fast?60:30):(fast?40:20); if(el<((c==="L"||c==="R")?40:110)) return; h.acc+=rate*dt; var n=Math.floor(h.acc); if(n<1) return; h.acc-=n;
+  Object.keys(held).forEach(function(c){ var h=held[c], el=now-h.t0, fast=el>600, rate=(c==="L"||c==="R")?(fast?28:20):(c==="U"||c==="D")?(fast?60:30):(fast?40:20); if(el<((c==="L"||c==="R")?0:90)) return; h.acc+=rate*dt; var n=Math.floor(h.acc); if(n<1) return; h.acc-=n;
     if(c==="U"){ st.deg=clamp(st.deg+n,st.range[0],st.range[1]); ch=true; } else if(c==="D"){ st.deg=clamp(st.deg-n,st.range[0],st.range[1]); ch=true; }
     else if(c==="FU"){ st.force=clamp(st.force+n,1,100); ch=true; } else if(c==="FD"){ st.force=clamp(st.force-n,1,100); ch=true; }
     else if(c==="L"){ moveBy(-n); } else if(c==="R"){ moveBy(n); } });
@@ -10756,7 +10756,7 @@ var hintT=0; function hint(t){ var h=$("bmjHint"); if(h){ h.textContent=t; hintT
 function fire(){
   var r=curRoom(); if(!r||!API().plTurn(r)) return;
   var ok=API().fire(r,{manual:true,sg:st.sg,deg:st.deg,force:st.force,moveTo:st.moveTo,from:st.base,tgt:st.tgt,item:st.item});
-  if(ok){ st.item=null; window._bmjItem=null; st.moveTo=null; st.key=null; st.mine=false; if(window.BMJ) BMJ.live=null; }
+  if(ok){ st.item=null; window._bmjItem=null; st.moveTo=null; st.key=null; st.mine=false; if(window.BMJ) BMJ.live=null; setTimeout(function(){ try{ var q=curRoom(); if(q&&q.lastTurn) window._cbAt=q.lastTurn.at; srvRender(true); }catch(e){} },0); }
 }
 function renderItems(r){ var it=API().items(r); if(it.off||(st.item&&!(it[st.item]>0))) st.item=null;
   [["bmjItD","bmjItD2","dual","Dual"],["bmjItP","bmjItP2","dualPlus","Dual+"]].forEach(function(x){ [x[0],x[1]].forEach(function(id){ var b=$(id); if(!b) return; b.textContent=x[3]+" ×"+(it[x[2]]||0); b.disabled=!!it.off||!(it[x[2]]>0)||cfg.auto; b.classList.toggle("on",st.item===x[2]); }); });
@@ -10781,7 +10781,7 @@ function drawPreview(r){
   var d=document.createElement("div"); d.id="cbPrev"; d._k=key; d.style.cssText="position:absolute;inset:0;pointer-events:none;z-index:8"; d.innerHTML=h; sc.appendChild(d); }
 /* ⚡ AGUJA ROJA SIN RETRASO: todo lo visual del ángulo/fuerza se mueve en el mismo instante del toque (como en DragonBound).
    Lo pesado (fuerza ideal = 100 simulaciones, trayectoria, marcas) se calcula después, 1 sola vez por cuadro. */
-var hvRaf=0, hvLast=0;
+var hvRaf=0, hvLast=0, pesT=0, pesAt=0;
 function fastSync(){
   var kn=$("bmjKn"); if(!kn) return;
   if(st.mine&&st.range) st.deg=clamp(st.deg,st.range[0],st.range[1]);
@@ -10828,6 +10828,7 @@ function drawHeavy(){
   $("bmjAT").textContent=(hiN?"ALTO ×1":miN?"MEDIO ×0.8":"BAJO ×0.5")+" · rango "+st.range[0]+"–"+st.range[1]+"°";
   $("bmjFv").textContent=st.force;
   $("bmjFi").style.width=st.force+"%";
+  clearTimeout(pesT); if(Date.now()-pesAt<140){ pesT=setTimeout(draw,150); hudSync(); return; } pesAt=Date.now();
   var r=curRoom(), air=r?(r.air||0):0;
   var u=$("bmjFu"), id=$("bmjIdeal"), hintTxt="";
   if(r&&cfg.assist){
@@ -11930,7 +11931,7 @@ html.cbLowFx .cbScene .cbCam{filter:none!important;}
 .cbScene{position:relative}
 .cbScene>.cbProjectileCanvas{position:absolute;inset:0;width:100%;height:100%;z-index:7.5;pointer-events:none;overflow:hidden}
 .cbScene .cbFly{will-change:transform,left,bottom,opacity}
-.cbScene [data-cbu]{transition:left .12s linear,bottom .12s linear;will-change:left,bottom}
+.cbScene [data-cbu]{transition:left .05s linear,bottom .05s linear;will-change:left,bottom}
 @media(prefers-reduced-motion:reduce){.cbScene .cbProjectileCanvas{opacity:.75}}
 </style>
 <script>
