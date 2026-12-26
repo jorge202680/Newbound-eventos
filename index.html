@@ -6077,6 +6077,9 @@ const CB_FLY=1.2;
 /* 🎯 puntos de la trayectoria: la MISMA lista alimenta la línea guía punteada y el vuelo de la bala (así la bala pasa justo por la guía).
    P = [[x%,y%],...]; arco=true sube 80 px en curva (ease-out sube, ease-in baja); sin arco = línea recta. f = fracción de tiempo (0..1) */
 /* 🏔️ OBSTÁCULO: el tiro sigue la misma curva que se dibuja (∠alto = arco alto · ∠bajo = casi recto). Si en algún punto la bala queda por debajo del terreno (laderas, bordes de cráter), choca ahí. */
+/* 🔴 AGUJA = SALIDA DE LA BALA: la física va en % (pensada para una escena 2:1); si la pantalla tiene otra proporción, la bala sale con otra inclinación a la vista. Esta cuenta inclina la aguja igual que la bala. */
+function cbVisDeg(deg){ const d=cbDims(), r=CB_ASPECT*d.H/d.W; return Math.atan(cbArcK(deg)*r)*180/Math.PI; }
+window.cbVisDeg=cbVisDeg;
 function cbArcK(deg){ const q=Math.max(0,Math.min(89,Number(deg==null?60:deg)))*Math.PI/180; return Math.max(0.12,Math.min(8,Math.tan(q))); } /* curva continua; el límite solo protege el encuadre en tiros casi verticales */
 /* ===== 🎯 SIMULACIÓN FÍSICA DE LA BALA: ángulo + fuerza + viento + gravedad. La misma cuenta sirve para la guía, el vuelo y el impacto. =====
    x en % del ancho, y en % del alto (suelo = cbSurf). En terreno parejo y sin aire las fuerzas son las de siempre. */
@@ -6830,12 +6833,12 @@ function compBattleHud(r,now,play){ if(!play||!r||!r.turn) return '';
     return (tp==null||tp===pa)?tm:tp<pa; }catch(e){ return tm; } };
   const sprite=m=>{ const s=(window.mobSvg&&m.mb.id!=null)?window.mobSvg(m.mb.id,32):'🚜'; let av=''; try{ const pl=compIsPl(m), dd=pl?null:(m.bot?((r.opt&&r.opt.av===false)||!m.ropa?null:{id:m.k,gl:m.ropa}):m.gm?null:T().drivers.find(x=>'d:'+x.id===m.k)); if(window.bmAvChar&&(pl||dd)) av=window.bmAvChar(dd,40,{tight:1}); }catch(e){} return '<div data-cbf="'+srvEsc(String(m.mb.id))+'" style="position:relative;display:inline-block;line-height:0;'+(av?'margin-top:30px;':'')+(window.bmMobFlip(m.mb.id,faceL(m))?'transform:scaleX(-1);':'')+'">'+(av?(function(){ const q=window.mobSeat(m.mb.id,window.bmMobFlip(m.mb.id,faceL(m))); return '<div data-cbav="1" style="position:absolute;left:'+q.x+'%;top:'+q.y+'%;z-index:2;transform:translate(-50%,-100%)">'+av+'</div>'; })():'')+'<div style="position:relative;z-index:1">'+s+'</div></div>'; };
   const gauge=(deg,sweep,teamB,rg,nc)=>{ /* dial redondo alrededor del móvil: sector VERDE = rango de ángulos del móvil ? aguja ROJA = ángulo actual */
-    const cx=32, cy=32, R=28, lo0=rg?rg[0]:0, hi0=rg?rg[1]:60, sg=teamB?-1:1, a=(deg==null?(lo0+hi0)/2:deg)*Math.PI/180, nx=cx+sg*R*Math.cos(a), ny=cy-R*Math.sin(a), pt=d=>{ const q=d*Math.PI/180; return (cx+sg*R*Math.cos(q)).toFixed(1)+' '+(cy-R*Math.sin(q)).toFixed(1); };
+    const cx=32, cy=32, R=28, lo0=rg?rg[0]:0, hi0=rg?rg[1]:60, sg=teamB?-1:1, a=cbVisDeg(deg==null?(lo0+hi0)/2:deg)*Math.PI/180, nx=cx+sg*R*Math.cos(a), ny=cy-R*Math.sin(a), pt=d=>{ const q=cbVisDeg(d)*Math.PI/180; return (cx+sg*R*Math.cos(q)).toFixed(1)+' '+(cy-R*Math.sin(q)).toFixed(1); };
     return '<svg viewBox="0 0 64 64" width="64" height="64" style="display:block;overflow:visible;pointer-events:none">'
      +'<circle cx="'+cx+'" cy="'+cy+'" r="'+R+'" fill="rgba(255,255,255,.2)" stroke="rgba(255,255,255,.75)" stroke-width="1.6"/>'
      +'<path d="M'+(cx-R)+' '+cy+'H'+(cx+R)+'M'+cx+' '+(cy-R)+'V'+(cy+R)+'" stroke="rgba(255,255,255,.55)" stroke-width="1" fill="none"/>'
      +'<path d="M'+cx+' '+cy+' L'+pt(lo0)+' A'+R+' '+R+' 0 0 '+(teamB?1:0)+' '+pt(hi0)+' Z" fill="rgba(34,197,94,.8)" stroke="#16a34a" stroke-width="1"/>'
-     +(sweep?'<g class="'+(teamB?'cbSweepB':'cbSweep')+'" style="transform-origin:'+cx+'px '+cy+'px;--lo:'+lo0+';--hi:'+hi0+'"><line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+sg*R)+'" y2="'+cy+'" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/></g>'
+     +(sweep?'<g class="'+(teamB?'cbSweepB':'cbSweep')+'" style="transform-origin:'+cx+'px '+cy+'px;--lo:'+cbVisDeg(lo0).toFixed(1)+';--hi:'+cbVisDeg(hi0).toFixed(1)+'"><line x1="'+cx+'" y1="'+cy+'" x2="'+(cx+sg*R)+'" y2="'+cy+'" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/></g>'
        :'<line'+(nc?' class="'+nc+'"':'')+' x1="'+cx+'" y1="'+cy+'" x2="'+nx.toFixed(1)+'" y2="'+ny.toFixed(1)+'" stroke="#ef4444" stroke-width="2.6" stroke-linecap="round"/>')
      +'<circle cx="'+cx+'" cy="'+cy+'" r="2.4" fill="#fff" stroke="#ef4444" stroke-width="1"/></svg>'; };
   const mrg=m=>compAng(r,m,faceL(m)?-1:1);
@@ -6844,8 +6847,8 @@ function compBattleHud(r,now,play){ if(!play||!r||!r.turn) return '';
   const units=all.map(m=>{ const p=Math.max(4,Math.min(96,Math.round(m.mb.pos!=null?m.mb.pos:50))), alive=(m.mb.turnDmg||0)<compLifeMax(m.mb), tb=r.teams[1].includes(m), fL=faceL(m), isNow=who&&m.nm===who.nm, hp=hpOf(m), col=tb?'#ea580c':'#2563eb';
     /* ⚰️ eliminado: móvil y nombre salen de la partida apenas termina la explosión que lo eliminó */
     let bye=''; { const D=(window._cbDead=window._cbDead||{}), k=r.id+'|'+r.realStartAt+'|'+m.nm; if(alive) delete D[k]; else { if(D[k]==null) D[k]=(lt&&lt.at)||0; if(!fx||D[k]!==((lt&&lt.at)||0)) return ''; bye='animation:cbByeK .3s linear '+(walkT+cbFl(lt)+1.2-el).toFixed(2)+'s forwards;'; } } let top=''; if(isNow&&alive) top+='<div class="cbBounce" style="font-size:13px;line-height:1;color:#fde047;text-shadow:0 1px 2px #000">▼</div>';
-    let g=''; if(isNow&&alive) g='<div style="position:absolute;left:50%;bottom:16px;transform:translate(-50%,50%);z-index:5;pointer-events:none">'+gauge((BMJ.live&&compIsPl(m))?BMJ.live.deg:null,!compIsPl(m),(BMJ.live&&compIsPl(m))?BMJ.live.sg<0:fL,mrg(m),compIsPl(m)?'bmjNeedle':'')+'<div style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;font:900 9px system-ui;color:#fde047;text-shadow:0 1px 2px #000">apuntando… '+(mrg(m)?mrg(m)[0]+'°–'+mrg(m)[1]+'°':'')+'</div></div>';
-    else if(lastFrom&&m.nm===lastFrom&&alive) g='<div style="position:absolute;left:50%;bottom:16px;transform:translate(-50%,50%);z-index:4;opacity:.9;pointer-events:none">'+gauge(lt.aim&&lt.aim.deg!=null?lt.aim.deg:(lt.deg!=null?lt.deg:(lt.ang?Math.round((lt.ang.lo+lt.ang.hi)/2):45)),false,fL,mrg(m))+'<div style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;font:900 9px system-ui;color:#fff;text-shadow:0 1px 2px #000">'+(lt.aim&&lt.aim.deg!=null?'∠'+lt.aim.deg+'°'+(lt.aim.force!=null?' · F'+lt.aim.force:''):(lt.deg!=null?'∠'+lt.deg+'°':'∠'+(lt.ang?lt.ang.n:'')))+(lt.miss?(lt.terr?' · 🏔️ chocó':' · ❌ falló'):'')+'</div></div>';
+    let g=''; if(isNow&&alive) g='<div style="position:absolute;left:50%;bottom:'+(0.07*cbDims().H+3).toFixed(1)+'px;transform:translate(-50%,50%);z-index:5;pointer-events:none">'+gauge((BMJ.live&&compIsPl(m))?BMJ.live.deg:null,!compIsPl(m),(BMJ.live&&compIsPl(m))?BMJ.live.sg<0:fL,mrg(m),compIsPl(m)?'bmjNeedle':'')+'<div style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;font:900 9px system-ui;color:#fde047;text-shadow:0 1px 2px #000">apuntando… '+(mrg(m)?mrg(m)[0]+'°–'+mrg(m)[1]+'°':'')+'</div></div>';
+    else if(lastFrom&&m.nm===lastFrom&&alive) g='<div style="position:absolute;left:50%;bottom:'+(0.07*cbDims().H+3).toFixed(1)+'px;transform:translate(-50%,50%);z-index:4;opacity:.9;pointer-events:none">'+gauge(lt.aim&&lt.aim.deg!=null?lt.aim.deg:(lt.deg!=null?lt.deg:(lt.ang?Math.round((lt.ang.lo+lt.ang.hi)/2):45)),false,fL,mrg(m))+'<div style="position:absolute;bottom:100%;left:50%;transform:translateX(-50%);white-space:nowrap;text-align:center;font:900 9px system-ui;color:#fff;text-shadow:0 1px 2px #000">'+(lt.aim&&lt.aim.deg!=null?'∠'+lt.aim.deg+'°'+(lt.aim.force!=null?' · F'+lt.aim.force:''):(lt.deg!=null?'∠'+lt.deg+'°':'∠'+(lt.ang?lt.ang.n:'')))+(lt.miss?(lt.terr?' · 🏔️ chocó':' · ❌ falló'):'')+'</div></div>';
     let walk=''; if(fx&&mv&&m.nm===lastFrom&&el<walkT){ /* 🥾 camina pegado al terreno, paso a paso */
       const x0=Math.round(mv.from), x1=Math.round(mv.to), n=Math.max(1,Math.abs(x1-x0)), nom='cbW'+lt.at; let kf='';
       for(let i=0;i<=n;i++){ const x=x0+(x1-x0)*i/n; kf+=(i/n*100).toFixed(1)+'%{left:'+Math.max(4,Math.min(96,x))+'%;bottom:'+((cbSurf(r,x,lt.at)/100*H-3)/H*100).toFixed(1)+'%}'; }
@@ -10844,7 +10847,7 @@ function fastSync(){
   var fi=$("bmjFi"); if(fi) fi.style.width=st.force+"%";
   var B=window.BMJ; if(B) B.live=st.mine?{deg:st.deg,force:st.force,sg:st.sg}:null;
   if(!st.mine) return;
-  var nd=document.querySelector(".bmjNeedle"); if(nd){ nd.setAttribute("x2",(32+st.sg*28*Math.cos(q)).toFixed(1)); nd.setAttribute("y2",(32-28*Math.sin(q)).toFixed(1)); }
+  var nd=document.querySelector(".bmjNeedle"); if(nd){ var q=window.cbVisDeg(st.deg)*Math.PI/180; nd.setAttribute("x2",(32+st.sg*28*Math.cos(q)).toFixed(1)); nd.setAttribute("y2",(32-28*Math.sin(q)).toFixed(1)); }
   var c=document.querySelector(".cbCur b"); if(c&&c.textContent!==String(st.deg)) c.textContent=st.deg;
   var p=document.querySelector(".cbPow");
   if(p){ var i=p.querySelector("i"); if(!i){ i=document.createElement("i"); p.insertBefore(i,p.firstChild); } i.style.animation="none"; i.style.width=st.force+"%";
@@ -10910,7 +10913,7 @@ function hudSync(){
     if(r&&cfg.assist&&window._cbGuide!==false&&st.tgt){ /* 🎯 las marcas de la barra salen con la Guía activada, con o sin aire */ if(!bk){ bk=document.createElement("s"); bk.className="bmjBungeTick"; bk.style.cssText="position:absolute;top:0;bottom:0;width:3px;margin-left:-1px;background:#ef4444;box-shadow:0 0 6px #ef4444;text-decoration:none"; p.appendChild(bk); }
       var _me=API().me(r), _pa=_me&&_me.mb&&_me.mb.pos!=null?_me.mb.pos:50, _pb=targetPos(r); var _ws=window._cbWsel, _k=(_me&&window.cbMiBala)?window.cbMiBala(_me):"B1", _sc=document.querySelector(".cbScene"), _off=({B1:26,B2:40,SS:48}[_k]||26)/Math.max(300,(_sc&&_sc.clientWidth)||700)*100; bk.style.left=API().need(r,_pb+(_pb>=_pa?-_off:_off),st.deg)+"%"; }
     else if(bk) bk.remove(); }
-  var nd=document.querySelector(".bmjNeedle"); if(nd){ var q=st.deg*Math.PI/180; nd.setAttribute("x2",(32+st.sg*28*Math.cos(q)).toFixed(1)); nd.setAttribute("y2",(32-28*Math.sin(q)).toFixed(1)); }
+  var nd=document.querySelector(".bmjNeedle"); if(nd){ var q=window.cbVisDeg(st.deg)*Math.PI/180; nd.setAttribute("x2",(32+st.sg*28*Math.cos(q)).toFixed(1)); nd.setAttribute("y2",(32-28*Math.sin(q)).toFixed(1)); }
 }
 function drawTargets(r){
   var f=API().foes(r), tg=$("bmjTg"), sig=f.map(function(x){ return x.nm+":"+x.hp+(x.nm===st.tgt?"*":""); }).join("|");
