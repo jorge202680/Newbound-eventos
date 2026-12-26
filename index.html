@@ -1,6 +1,25 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
+<script>
+/* 🔍 Diagnóstico: suma cuánto tarda cada tarea repetida y cuántos cuadros por segundo hay */
+(function(){ var T={}, on=false, fr=0, now=function(){return performance.now()};
+ function w(f,tipo){ if(typeof f!=='function') return f; var k; return function(){ if(!on) return f.apply(this,arguments); var a=now(); try{ return f.apply(this,arguments); } finally{ if(!k) k=tipo+' '+(f.name||String(f).replace(/\s+/g,' ').slice(0,60)); T[k]=(T[k]||0)+now()-a; } }; }
+ var si=window.setInterval, st=window.setTimeout, ra=window.requestAnimationFrame, MO=window.MutationObserver;
+ window.setInterval=function(f){ var a=[].slice.call(arguments); a[0]=w(f,'reloj'); return si.apply(window,a); };
+ window.setTimeout=function(f){ var a=[].slice.call(arguments); a[0]=w(f,'espera'); return st.apply(window,a); };
+ window.requestAnimationFrame=function(f){ return ra.call(window,w(f,'cuadro')); };
+ window.MutationObserver=class extends MO{ constructor(f){ super(w(f,'vigía')); } };
+ function medir(p){ var t0=now(); T={}; fr=0; on=true; var fin=false; (function c(){ if(fin) return; fr++; ra.call(window,c); })();
+  p.textContent='Midiendo 10 s… juega normal: mueve el ángulo, camina y dispara.';
+  st.call(window,function(){ fin=true; on=false; var seg=(now()-t0)/1000, tot=0, L=Object.keys(T).map(function(k){tot+=T[k]; return [k,T[k]];}).sort(function(a,b){return b[1]-a[1]});
+   p.textContent='FPS: '+Math.round(fr/seg)+' | tareas: '+Math.round(tot/seg/10)+'% del tiempo\n'+L.slice(0,6).map(function(x){return Math.round(x[1])+' ms  '+x[0]}).join('\n')+'\n(tomar foto y tocar aquí para cerrar)'; },10000); }
+ si.call(window,function(){ if(!document.body) return; var b=document.getElementById('dgB'), sc=document.querySelector('.cbScene'); if(!sc){ if(b) b.remove(); return; } if(b) return;
+  b=document.createElement('button'); b.id='dgB'; b.type='button'; b.textContent='🔍 Medir lag'; b.style.cssText='position:fixed;left:4px;top:55%;z-index:2147483647;background:#000c;color:#fff;border:1px solid #fff6;border-radius:8px;font:11px system-ui;padding:4px 6px';
+  b.onclick=function(e){ e.stopPropagation(); var p=document.getElementById('dgP'); if(p){ if(!on) p.remove(); return; } p=document.createElement('pre'); p.id='dgP'; p.style.cssText='position:fixed;left:4px;top:4px;max-width:92vw;z-index:2147483647;background:#000e;color:#fde047;font:12px monospace;padding:8px;border-radius:8px;white-space:pre-wrap'; p.onclick=function(){ if(!on) p.remove(); }; (document.fullscreenElement||document.body).appendChild(p); medir(p); };
+  (document.fullscreenElement||document.body).appendChild(b); },1000);
+})();
+</script>
 <script>/* R2: las imágenes remotas deben pedirse con CORS para poder usarse en canvas */
 (function(){try{var _I=window.Image;window.Image=function(w,h){var i=new _I(w,h);i.crossOrigin="anonymous";return i};window.Image.prototype=_I.prototype;var _c=document.createElement.bind(document);document.createElement=function(t,o){var e=_c(t,o);if(String(t).toLowerCase()==="img")e.crossOrigin="anonymous";return e}}catch(e){}})();
 </script>
@@ -6058,7 +6077,7 @@ function cbSim(r,att,dir,deg,force,o){
   /* Alcance base continuo para cualquier ángulo; el viento suma/resta desplazamiento según el tiempo de vuelo. */
   const R=Math.max(0.5,force*force*s/CB_RANGE_K), H=(Math.tan(q)>8?Math.max(R*CB_ASPECT*8,4*force*force*sn*sn/CB_RANGE_K):R*CB_ASPECT*cbArcK(deg)), Wd=COMP_WIND_K*ws*force*force*sn*sn;
   const foes=o.foes||cbFoes(r,att), body=foes.map(m=>({m:m,x:cbPx(m),y:cbSurf(r,cbPx(m))+6}));
-  let k=0, px=x0, x=x0, y=y0, kt=null, hit=null, type="out", near=999; const tr=[[0,x0,y0]];
+  let brk=null, k=0, px=x0, x=x0, y=y0, kt=null, hit=null, type="out", near=999; const tr=[[0,x0,y0]];
   const porSuelo=function(ix){ const c=body.filter(b=>Math.abs(b.x-ix)<=CB_SPLASH).sort((a,b)=>Math.abs(a.x-ix)-Math.abs(b.x-ix))[0]; return c?c.m:null; };
   for(let i=0;i<1500&&k<6;i++){
     const vx=Math.abs(R+2*Wd*k)*CB_ASPECT, vy=Math.abs(H*(1-2*k)); k+=Math.max(0.0005,Math.min(0.04,2/(vx+vy+1)));
@@ -6070,9 +6089,11 @@ function cbSim(r,att,dir,deg,force,o){
     if(o.wall!=null&&(px-o.wall)*(x-o.wall)<=0&&px!==x&&y<CB_WALL_H){ /* 🧱 choca con la pared (si pasa por debajo del borde de arriba) y cae de este lado */
       const lx=Math.max(1,Math.min(99,o.wall-(x>px?1:-1)*3)), ly=cbSurf(r,lx); tr.push([k+0.1,lx,ly]); k+=0.1; x=lx; y=ly; type="wall"; hit=foes.filter(m=>Math.abs(cbPx(m)-lx)<=6).sort((a,b)=>Math.abs(cbPx(a)-lx)-Math.abs(cbPx(b)-lx))[0]||null; break; }
     if(x<-1||x>101||y<-3){ type="out"; break; }
-    if((Math.abs(x-x0)>3||k>0.5)&&!(o.noTerr&&Math.abs(x-x0)<Math.abs((o.tx!=null?o.tx:x0)-x0)-4)){ const g=cbSurf(r,x); if(y<=g){ y=g; tr[tr.length-1][2]=g; type="terrain"; hit=porSuelo(x); break; } }
+    if((Math.abs(x-x0)>3||k>0.5)&&!(o.noTerr&&Math.abs(x-x0)<Math.abs((o.tx!=null?o.tx:x0)-x0)-4)){ const g=cbSurf(r,x); if(y<=g){ /* ⛏️ encerrado: si sube y choca con terreno cercano más alto que su piso, lo rompe y sigue */
+        if(Math.abs(x-x0)<=12&&k<0.5&&g>y0-5){ if(!brk) brk={x:Math.round(x*10)/10}; continue; }
+        y=g; tr[tr.length-1][2]=g; type="terrain"; hit=porSuelo(x); break; } }
   }
-  const res={hit:hit,type:type,k:k,end:{x:Math.round(x*10)/10,y:Math.round(y*10)/10},near:near};
+  const res={brk:brk,hit:hit,type:type,k:k,end:{x:Math.round(x*10)/10,y:Math.round(y*10)/10},near:near};
   if(o.path){ /* La guía y el vuelo se muestrean desde la MISMA simulación física. Más puntos reducen los quiebres visibles, especialmente con viento y tiros largos. */ const P=[]; let j=0; const N=96; for(let i=0;i<=N;i++){ const t=k*i/N; while(j<tr.length-2&&tr[j+1][0]<t) j++; const a=tr[j], b=tr[j+1]||a, f=b[0]>a[0]?Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))):0; P.push(Math.round((a[1]+(b[1]-a[1])*f)*100)/100, Math.round((a[2]+(b[2]-a[2])*f)*100)/100); } P[P.length-2]=res.end.x; P[P.length-1]=res.end.y; res.path=P; }
   return res; }
 /* fuerza ideal: se prueban las 100 fuerzas y se elige la que mejor da en el blanco */
@@ -6503,6 +6524,7 @@ function compDoTurn(r,now){
   r.lastTurn={at:Date.now(),ice:(r._iceHit||0),knock:knock,praise:((miss&&!(S2&&!miss2))||wall)?null:((dead||dmg>=400)?"f":(dmg>=200?"g":null)),wall:wall,bolt:(r.clima==="thor"||(atkMb.id==="fenix"&&currentShot==="B2"))?"thor":((r.clima==="thunder"&&r._bh)||(typeof rayo!=="undefined"&&rayo>0))?"thunder":null,thor:(r.clima==="thor"||(atkMb.id==="fenix"&&currentShot==="B2")||(r._bh&&r.clima==="thunder")||(typeof rayo!=="undefined"&&rayo>0)),from:att.nm,to:tgt.nm,fly:cbFlyOf(r,att,tgt,degT,sim?Math.max(0.6,Math.min(1.5,sim.k)):1),path:sim?sim.path:null,end:sim?sim.end:null,dmg:dmg,absorbed:absorbed,toLife:toLife,regen:regen,team:team,strat:strat,dead:dead,bunge:bunge,shot:d.shot,df:d.df,db:d.db,ts:d.ts,N:d.N,A:d.A,red:d.red,P:P,Rf:Math.round(Rf*10)/10,excav:excav,ang:ang,suelo:Math.round(tgtMb.suelo),miss:miss,land:land,crater:crater,aim:aim,deg:degT,terr:terr?{x:terr.x,y:terr.y,k:terr.k}:null,shieldLeft:Math.round(tgtMb.shield||0),rival:rival,delayWin:rival?Math.round((rival.df||0)-d.df):0,move:move,item:item?item.type:null,secondShot:item?item.second:null,secondDamage:dmg2,nb:balas,fxIce:0,fxLava:0};
   try{ if(dmg>0){ const F=((((pandBiz.trk||{}).mobFx||{})[atkMb.id])||{})[currentShot]||{}; r.lastTurn.fxIce=F.ice!=null?F.ice:5; r.lastTurn.fxLava=F.lava!=null?F.lava:10; } }catch(e){}
   try{ const RB2={B1:26,B2:40,SS:48}, rd=k=>((atkMb.id==="fenix"&&k==="B2")?0:compHole(_hk(k),P)*(1+(BF&&BF.hole||0))*(k==="B2"?0.85:1)), cut=terr?(rd(currentShot)+(S2?rd(item.second):0)):(((miss&&!crater&&land==null)?0:rd(currentShot))+((S2&&(!miss2||land!=null))?rd(item.second):0)), hx=wall?wall.land:(land!=null?land:((sim&&sim.type!=='out')?sim.end.x:(tgtMb.pos!=null?tgtMb.pos:50))); /* 💥 el hueco se abre donde cae la bala */
+    if(sim&&sim.brk) cbAddHole(r,sim.brk.x,compHole("B1",P),r.lastTurn.at,1); /* rompe lo que lo encerraba */
     if((cut>0||wall)&&!(atkMb.id==="fenix"&&currentShot==="B2")) { const c2=(S2&&(terr||!miss2||land!=null))?rd(item.second):0, c1=cut-c2; [c1,c2].forEach(c=>{ if(c>0) cbAddHole(r,hx,c,r.lastTurn.at,1); }); if(!(cut>0)) cbAddHole(r,hx,compHole("B1",P),r.lastTurn.at,1); }
     if(!wall&&(r.clima==="thor"||(r.clima==="thunder"&&r._bh))) cbAddHole(r,hx,r.clima==="thor"?34:22,r.lastTurn.at); /* Thor y Lightning abren un hoyo en el terreno donde caen */
     if(cut>0||wall){ /* ⬇️ si ya no queda terreno bajo un móvil (el hueco llegó al fondo), se cae: BUNGE */
