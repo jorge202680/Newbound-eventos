@@ -10,15 +10,18 @@
  window.setTimeout=function(f){ var a=[].slice.call(arguments); a[0]=w(f,'espera'); return st.apply(window,a); };
  window.requestAnimationFrame=function(f){ return ra.call(window,w(f,'cuadro')); };
  window.MutationObserver=class extends MO{ constructor(f){ super(w(f,'vigía')); } };
- function medir(p){ var t0=now(); T={}; fr=0; on=true; var fin=false; (function c(){ if(fin) return; fr++; ra.call(window,c); })();
-  p.textContent='Midiendo 10 s… juega normal: mueve el ángulo, camina y dispara.';
+ var toques=[], cong=0;
+ try{ new PerformanceObserver(function(l){ l.getEntries().forEach(function(e){ if(on&&e.duration>cong) cong=e.duration; }); }).observe({type:'longtask'}); }catch(e){}
+ try{ new PerformanceObserver(function(l){ l.getEntries().forEach(function(e){ if(!on||!/click|pointerup|keydown/.test(e.name)) return; var t=e.target, n=t?String(t.textContent||t.id||t.tagName).trim().replace(/\s+/g,' ').slice(0,30):'?'; toques.push([Math.round(e.duration),n]); }); }).observe({type:'event',durationThreshold:100}); }catch(e){}
+ function medir(p){ var t0=now(); T={}; fr=0; toques=[]; cong=0; on=true; var fin=false; (function c(){ if(fin) return; fr++; ra.call(window,c); })();
+  p.textContent='Midiendo 10 s… usa esta pantalla normal: toca botones, abre y desliza.';
   st.call(window,function(){ fin=true; on=false; var seg=(now()-t0)/1000, tot=0, L=Object.keys(T).map(function(k){if(k.charAt(0)!=='↳') tot+=T[k]; return [k,T[k]];}).sort(function(a,b){return b[1]-a[1]});
-   p.textContent='FPS: '+Math.round(fr/seg)+' | tareas: '+Math.round(tot/seg/10)+'% del tiempo\n'+L.slice(0,10).map(function(x){return Math.round(x[1])+' ms  '+x[0]}).join('\n')+'\n(tomar foto y tocar aquí para cerrar)'; },10000); }
+   var lentos=toques.sort(function(a,b){return b[0]-a[0]}).slice(0,3).map(function(x){return x[0]+' ms  toque: '+x[1]}).join('\n'); p.textContent='Congelón más largo: '+Math.round(cong)+' ms\n'+(lentos?lentos+'\n':'')+'FPS: '+Math.round(fr/seg)+' | tareas: '+Math.round(tot/seg/10)+'% del tiempo\n'+L.slice(0,10).map(function(x){return Math.round(x[1])+' ms  '+x[0]}).join('\n')+'\n(tomar foto y tocar aquí para cerrar)'; },10000); }
  window.__dgAdd=function(k,ms){ if(on){ k='↳ '+k; T[k]=(T[k]||0)+ms; } };
- si.call(window,function(){ if(!document.body) return; var b=document.getElementById('dgB'), sc=document.querySelector('.cbScene'); if(!sc){ if(b) b.remove(); return; } if(b) return;
+ si.call(window,function(){ if(!document.body) return; var b=document.getElementById('dgB'); var host=document.fullscreenElement||document.querySelector('.modal.show')||document.body; if(b){ if(b.parentNode!==host) host.appendChild(b); return; }
   b=document.createElement('button'); b.id='dgB'; b.type='button'; b.textContent='🔍 Medir lag'; b.style.cssText='position:fixed;left:4px;top:55%;z-index:2147483647;background:#000c;color:#fff;border:1px solid #fff6;border-radius:8px;font:11px system-ui;padding:4px 6px';
-  b.onclick=function(e){ e.stopPropagation(); var p=document.getElementById('dgP'); if(p){ if(!on) p.remove(); return; } p=document.createElement('pre'); p.id='dgP'; p.style.cssText='position:fixed;left:4px;top:4px;max-width:92vw;z-index:2147483647;background:#000e;color:#fde047;font:12px monospace;padding:8px;border-radius:8px;white-space:pre-wrap'; p.onclick=function(){ if(!on) p.remove(); }; (document.fullscreenElement||document.body).appendChild(p); medir(p); };
-  (document.fullscreenElement||document.body).appendChild(b); },1000);
+  b.onclick=function(e){ e.stopPropagation(); var p=document.getElementById('dgP'); if(p){ if(!on) p.remove(); return; } p=document.createElement('pre'); p.id='dgP'; p.style.cssText='position:fixed;left:4px;top:4px;max-width:92vw;z-index:2147483647;background:#000e;color:#fde047;font:12px monospace;padding:8px;border-radius:8px;white-space:pre-wrap'; p.onclick=function(){ if(!on) p.remove(); }; (document.fullscreenElement||document.querySelector('.modal.show')||document.body).appendChild(p); medir(p); };
+  (document.fullscreenElement||document.querySelector('.modal.show')||document.body).appendChild(b); },1000);
 })();
 </script>
 <script>/* R2: las imágenes remotas deben pedirse con CORS para poder usarse en canvas */
