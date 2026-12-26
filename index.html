@@ -12,8 +12,9 @@
  window.MutationObserver=class extends MO{ constructor(f){ super(w(f,'vigía')); } };
  function medir(p){ var t0=now(); T={}; fr=0; on=true; var fin=false; (function c(){ if(fin) return; fr++; ra.call(window,c); })();
   p.textContent='Midiendo 10 s… juega normal: mueve el ángulo, camina y dispara.';
-  st.call(window,function(){ fin=true; on=false; var seg=(now()-t0)/1000, tot=0, L=Object.keys(T).map(function(k){tot+=T[k]; return [k,T[k]];}).sort(function(a,b){return b[1]-a[1]});
-   p.textContent='FPS: '+Math.round(fr/seg)+' | tareas: '+Math.round(tot/seg/10)+'% del tiempo\n'+L.slice(0,6).map(function(x){return Math.round(x[1])+' ms  '+x[0]}).join('\n')+'\n(tomar foto y tocar aquí para cerrar)'; },10000); }
+  st.call(window,function(){ fin=true; on=false; var seg=(now()-t0)/1000, tot=0, L=Object.keys(T).map(function(k){if(k.charAt(0)!=='↳') tot+=T[k]; return [k,T[k]];}).sort(function(a,b){return b[1]-a[1]});
+   p.textContent='FPS: '+Math.round(fr/seg)+' | tareas: '+Math.round(tot/seg/10)+'% del tiempo\n'+L.slice(0,10).map(function(x){return Math.round(x[1])+' ms  '+x[0]}).join('\n')+'\n(tomar foto y tocar aquí para cerrar)'; },10000); }
+ window.__dgAdd=function(k,ms){ if(on){ k='↳ '+k; T[k]=(T[k]||0)+ms; } };
  si.call(window,function(){ if(!document.body) return; var b=document.getElementById('dgB'), sc=document.querySelector('.cbScene'); if(!sc){ if(b) b.remove(); return; } if(b) return;
   b=document.createElement('button'); b.id='dgB'; b.type='button'; b.textContent='🔍 Medir lag'; b.style.cssText='position:fixed;left:4px;top:55%;z-index:2147483647;background:#000c;color:#fff;border:1px solid #fff6;border-radius:8px;font:11px system-ui;padding:4px 6px';
   b.onclick=function(e){ e.stopPropagation(); var p=document.getElementById('dgP'); if(p){ if(!on) p.remove(); return; } p=document.createElement('pre'); p.id='dgP'; p.style.cssText='position:fixed;left:4px;top:4px;max-width:92vw;z-index:2147483647;background:#000e;color:#fde047;font:12px monospace;padding:8px;border-radius:8px;white-space:pre-wrap'; p.onclick=function(){ if(!on) p.remove(); }; (document.fullscreenElement||document.body).appendChild(p); medir(p); };
@@ -3632,21 +3633,23 @@ async function runOfflineCatchUp(totalElapsedMin){
   try{   updateHeaderStats(); }catch(e){ console.error("render final falló:", e); }
   if(needSave){ try{ saveToCloud(); }catch(e){} }
 }
+const cbLeveN={};
+function cbLeve(n,f){ const bat=!!document.querySelector('.cbScene'), a=performance.now(); if(bat&&a<(cbLeveN[n]||0)) return; try{ f(); } finally{ const ms=performance.now()-a; cbLeveN[n]=a+(bat&&ms>30?Math.min(20000,ms*40):0); if(window.__dgAdd) window.__dgAdd(n,ms); } }
 function tick(forcedMult){
   if(paused && forcedMult===undefined) return;
   const speed=1; // sin botón de velocidad: tiempo real
   // 1 minuto de juego = 60 s reales en x1; "forcedMult" permite avanzar varios minutos de golpe (ver runOfflineCatchUp)
   const mult = (typeof forcedMult==="number") ? forcedMult : speed/60;
   gameMinutes+=mult;
-  try{ if(window.trkState) s10Tick(window.trkState()); }catch(e){ console.error("Server 10 torneo:",e); }
-  try{ if(window.trkState) prixTick(window.trkState()); }catch(e){ console.error("Prix Server 7:",e); } try{ if(window.trkState) parejaTick(window.trkState()); }catch(e){ console.error("Parejas Server 8:",e); }
+  try{ cbLeve('s10',()=>{ if(window.trkState) s10Tick(window.trkState()); }); }catch(e){ console.error("Server 10 torneo:",e); }
+  try{ cbLeve('prix',()=>{ if(window.trkState) prixTick(window.trkState()); }); }catch(e){ console.error("Prix Server 7:",e); } try{ cbLeve('parejas',()=>{ if(window.trkState) parejaTick(window.trkState()); }); }catch(e){ console.error("Parejas Server 8:",e); }
   try{ if(window.trkState) clanAutoTick(window.trkState()); }catch(e){ console.error("Clanes automáticos:",e); }
-  try{ if(window.trkState&&window.srvModTick) window.srvModTick(window.trkState()); }catch(e){ console.error("GM MOD:",e); }
-  try{ if(window.trkState) gmDriveTick(window.trkState()); }catch(e){ console.error("GM choferes:",e); }
-  try{ if(window.trkState&&window.srvDrvChatTick) window.srvDrvChatTick(window.trkState()); }catch(e){ console.error("Chat choferes:",e); }
+  try{ cbLeve('mod',()=>{ if(window.trkState&&window.srvModTick) window.srvModTick(window.trkState()); }); }catch(e){ console.error("GM MOD:",e); }
+  try{ cbLeve('salas',()=>{ if(window.trkState) gmDriveTick(window.trkState()); }); }catch(e){ console.error("GM choferes:",e); }
+  try{ cbLeve('chat bots',()=>{ if(window.trkState&&window.srvDrvChatTick) window.srvDrvChatTick(window.trkState()); }); }catch(e){ console.error("Chat choferes:",e); }
   document.getElementById("clock").textContent=fmtAmPm(gameMinutes);
   document.getElementById("calendarDate").textContent=calendarLabel(gameMinutes);
-  try{ legacyTick(); }catch(e){}
+  try{ cbLeve('empresa',()=>legacyTick()); }catch(e){}
   
   try{ vipCheck(); }catch(e){}
   updateHeaderStats();
@@ -6703,7 +6706,8 @@ function compTick(t){ gpReset95(t); const C=compCfg(t), now=gameMinutes, cfg=srv
     C.rooms=C.rooms.filter(r=>!(r.sv===sv&&r.st==="wait"&&!r.own&&!r.net&&r.pj==null&&!r.teams.some(tm=>tm.length))); /* 🚫 sala en espera sin nadie dentro: no se muestra */
   });
   C.rooms.forEach(r=>{ try{ if(r.st==="play"&&r.tl){ const a=r.teams[0].concat(r.teams[1]); if(a.some(m=>r.tl[m.k]!==undefined&&r.teams[r.tl[m.k]].indexOf(m)<0)) r.teams=[a.filter(m=>r.tl[m.k]===0),a.filter(m=>r.tl[m.k]===1)]; } }catch(e){} });
-  C.rooms.forEach(r=>{ try{ compTurnsTick(r,now); }catch(e){} });
+  { const bat=!!document.querySelector('.cbScene'); let otra=null; if(bat){ const L=C.rooms.filter(r=>r.id!==window._compOpen&&r.st==='play'); window._cbRR=((window._cbRR||0)+1)%Math.max(1,L.length); otra=L[window._cbRR]; }
+  C.rooms.forEach(r=>{ if(bat&&r.id!==window._compOpen&&r.st==='play'&&r!==otra) return; try{ compTurnsTick(r,now); }catch(e){} }); }
   C.rooms.forEach(r=>{ if(r.st==="play"&&!(r.net&&r.net.host!==fbUid)&&compEnded(r,now)){
       try{ r.w=compWinner(r); }catch(e){ console.error("compWinner:",e); r.w=-1; } const a=Math.round(r.da||0), b=Math.round(r.db||0); r.a=a; r.b=b; r.tEnd=Math.min(r.tEnd,now); r.endNo=C.endNo=(C.endNo||0)+1; r.v2=1;
       const M=gpLvMap(t), pay=[]; r.teams.forEach((tm,i)=>tm.forEach(m=>{ let q=null; try{ q=compReward(t,m,r,r.w===i,M,i); }catch(e){ console.error("compReward:",m&&m.nm,e); } m.rw=q; m.got=q?q.gp:0; m.coin=q&&(!m.gm||compIsPl(m))?q.coin:0; if(q&&m.bon){ m.got+=m.bon.gp||0; if(!m.gm||compIsPl(m)) m.coin+=m.bon.g||0; } /* 🎁 bonificaciones de sala */ if(q) pay.push(m); }));
