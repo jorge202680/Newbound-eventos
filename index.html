@@ -16,7 +16,7 @@
  function medir(p){ var t0=now(); T={}; fr=0; toques=[]; cong=0; on=true; var fin=false; (function c(){ if(fin) return; fr++; ra.call(window,c); })();
   p.textContent='Midiendo 10 s… usa esta pantalla normal: toca botones, abre y desliza.';
   st.call(window,function(){ fin=true; on=false; var seg=(now()-t0)/1000, tot=0, L=Object.keys(T).map(function(k){if(k.charAt(0)!=='↳') tot+=T[k]; return [k,T[k]];}).sort(function(a,b){return b[1]-a[1]});
-   var lentos=toques.sort(function(a,b){return b[0]-a[0]}).slice(0,3).map(function(x){return x[0]+' ms  toque: '+x[1]}).join('\n'); var fps=Math.round(fr/seg), txt=document.body.innerText, pant=document.querySelector('.cbScene')?'BATALLA':/Puestos \d/.test(txt)?'RANKING':/Seleccionar Servidor/i.test(txt)?'SERVIDORES':'OTRA PANTALLA';
+   var lentos=toques.sort(function(a,b){return b[0]-a[0]}).slice(0,3).map(function(x){return x[0]+' ms  toque: '+x[1]}).join('\n'); var fps=Math.round(fr/seg), txt=document.body.innerText, pant=document.querySelector('.cbScene')?'BATALLA':/Puestos \d/.test(txt)?'RANKING':/Seleccionar Servidor/i.test(txt)?'SERVIDORES':(window._compOpen&&/Room/.test(txt))?'SALA DE ESPERA':'OTRA PANTALLA';
    var v=(fps>=40&&cong<300)?['#4ade80','🟢 VA PERFECTO · no mandes foto']:(fps>=20&&cong<800)?['#fde047','🟡 ACEPTABLE · manda foto solo si lo sientes lento']:['#f87171','🔴 LENTO · manda foto'];
    p.style.color=v[0]; p.style.border='3px solid '+v[0]; p.textContent=v[1]+'\nPantalla: '+pant+'  (medidor v2)\n\nCongelón más largo: '+Math.round(cong)+' ms\n'+(lentos?lentos+'\n':'')+'FPS: '+Math.round(fr/seg)+' | tareas: '+Math.round(tot/seg/10)+'% del tiempo\n'+L.slice(0,10).map(function(x){return Math.round(x[1])+' ms  '+x[0]}).join('\n')+'\n(tomar foto y tocar aquí para cerrar)'; },10000); }
  window.__dgAdd=function(k,ms){ if(on){ k='↳ '+k; T[k]=(T[k]||0)+ms; } };
@@ -3639,7 +3639,8 @@ async function runOfflineCatchUp(totalElapsedMin){
   if(needSave){ try{ saveToCloud(); }catch(e){} }
 }
 const cbLeveN={};
-function cbLeve(n,f){ const bat=!!document.querySelector('.cbScene'), a=performance.now(); if(a<(cbLeveN[n]||0)) return; try{ f(); } finally{ const ms=performance.now()-a; cbLeveN[n]=a+(ms>50?Math.min(20000,ms*(bat?40:12)):0); if(window.__dgAdd) window.__dgAdd(n,ms); } }
+['pointerdown','wheel','keydown','touchmove'].forEach(e=>window.addEventListener(e,()=>{ window._cbToca=Date.now(); },{capture:true,passive:true}));
+function cbLeve(n,f){ const bat=!!document.querySelector('.cbScene'), a=performance.now(); if(a<(cbLeveN[n]||0)) return; if(n==='salas'&&!bat&&Date.now()-(window._cbToca||0)<2500&&a-(cbLeveN.ult||0)<10000) return; if(n==='salas'&&!bat&&window._compOpen&&document.querySelector('#srvModal.show')&&a-(cbLeveN.ult||0)<15000) return; if(n==='salas') cbLeveN.ult=a; try{ f(); } finally{ const ms=performance.now()-a; cbLeveN[n]=a+(ms>50?Math.min(20000,ms*(bat?40:12)):0); if(window.__dgAdd) window.__dgAdd(n,ms); } }
 function tick(forcedMult){
   if(paused && forcedMult===undefined) return;
   const speed=1; // sin botón de velocidad: tiempo real
@@ -4026,8 +4027,10 @@ async function loadFromCloud(){
 // jugando "encima" sin saber que ya no se estaba guardando nada nuevo. Ahora, si falla, se
 // avisa en pantalla (como mucho un aviso cada 2 min, para no llenar de toasts).
 let _lastSaveFailToastAt=0;
+let _autoUlt=Date.now();
 setInterval(async ()=>{
   if(document.visibilityState!=="visible") return;
+  const hace=Date.now()-_autoUlt; if(hace<20000||(hace<60000&&Date.now()-(window._cbToca||0)<4000)) return; _autoUlt=Date.now();
   const res=await saveToCloud();
   if(res && res.ok===false){
     const now=Date.now();
@@ -4036,7 +4039,7 @@ setInterval(async ()=>{
       try{ showToast("⚠️ No se pudo guardar tu partida: "+(res.reason||"error desconocido")+" — tu progreso desde el último guardado bueno está en riesgo.", "error"); }catch(e){}
     }
   }
-}, 20000);
+}, 5000);
 document.addEventListener("visibilitychange", ()=>{ if(document.visibilityState==="hidden") saveToCloud(); });
 window.addEventListener("beforeunload", saveToCloud);
 
@@ -6671,11 +6674,13 @@ function compTurnPanel(r,now,play){ if(!play) return '';
   h+=compPosHtml(r);
   if(r.turnLog&&r.turnLog.length) h+='<div style="color:#cbd5e1;font-size:10.5px">'+r.turnLog.map(x=>srvEsc(x)).join('<br>')+'</div>';
   return h+'</div>'; }
-function compTick(t){ gpReset95(t); const C=compCfg(t), now=gameMinutes, cfg=srvCfg(t); C.rooms.forEach(r=>{ if(r.id>300&&r.id!==window._compOpen){ r.id=0; r.id=compNewId(C); } }); /* salas viejas con número alto: se renumeran desde 1 */ C.rooms=C.rooms.filter(r=>r.sv!==12); cfg.champ=null; /* Server 12 eliminado */ let A=null; try{ A=srvAssign(t); }catch(e){}
+let cbLM=null, cbLMt=0, cbLMn=0;
+ function cbNiveles(t){ const n=Date.now(); if(!cbLM||n-cbLMt>60000||cbLMn!==t.drivers.length){ cbLM=gpLvMap(t); cbLMt=n; cbLMn=t.drivers.length; } return cbLM; }
+ function compTick(t){ gpReset95(t); const C=compCfg(t), now=gameMinutes, cfg=srvCfg(t); C.rooms.forEach(r=>{ if(r.id>300&&r.id!==window._compOpen){ r.id=0; r.id=compNewId(C); } }); /* salas viejas con número alto: se renumeran desde 1 */ C.rooms=C.rooms.filter(r=>r.sv!==12); cfg.champ=null; /* Server 12 eliminado */ let A=null; try{ A=srvAssign(t); }catch(e){}
   const svs=[1,2,3,4,5,6].concat([7,8,9,10,11].filter(i=>(i!==7||(cfg.prix&&cfg.prix.phase==="active"))&&((cfg.events&&cfg.events[i])||(i===8&&pjActive(t))||(A&&A.cnt&&A.cnt[i]>0)||(A&&A.map&&t.drivers.some(d=>A.map[d.id]===i))||(GM_DRIVES&&SRV_GM_ROLES.some(r=>r.id!=="admin"&&gmServerOf(r,t)===i)))));
   C.rooms=C.rooms.filter(r=>r.st==="play"||r.net||svs.indexOf(r.sv)>=0);
   /* 🚫 solo entran los niveles que el server acepta (el que sube jugando sale recién al terminar su sala) */
-  const LM=gpLvMap(t), DM=new Map(t.drivers.map(d=>['d:'+d.id,d])), okLv=(k,sv)=>{ if(sv>9) return !!(A&&A.map&&A.map[String(k).slice(2)]===sv); const d=DM.get(k); return !!d&&srvLv(t,SRV[sv]).includes(LM[d.id]||1); };
+  const LM=cbNiveles(t), DM=new Map(t.drivers.map(d=>['d:'+d.id,d])), okLv=(k,sv)=>{ if(sv>9) return !!(A&&A.map&&A.map[String(k).slice(2)]===sv); const d=DM.get(k); return !!d&&srvLv(t,SRV[sv]).includes(LM[d.id]||1); };
   C.rooms.forEach(r=>{ if(r.st!=="play"||r.chk) return; r.chk=1; if(r.sv<=9&&r.teams.some(tm=>tm.some(m=>!m.gm&&DM.has(m.k)&&!okLv(m.k,r.sv)))){ r.st="wait"; window._srvV=(window._srvV||0)+1; try{ log(t,"🚫 Sala "+r.id+" anulada: tenía un chofer con nivel no permitido en el Server "+r.sv+"."); }catch(e){} } });
   const ev10=(cfg.clanTournament||{}).event, s10on=!!(ev10&&ev10.phase==="active");
   if(s10on&&!ev10.freed){ ev10.freed=1; C.rooms.forEach(r=>{ if(r.st==="play"&&r.sv!==7&&r.teams.some(tm=>tm.some(m=>!m.gm&&s10ClanOf(ev10,String(m.k).slice(2))))) r.st="wait"; }); window._srvV=(window._srvV||0)+1; }
