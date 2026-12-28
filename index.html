@@ -6787,10 +6787,14 @@ const koSay=(t,txt)=>{ const cfg=srvCfg(t); if(!cfg.chat[12]) cfg.chat[12]=[]; c
 const koBump=()=>{ window._srvV=(window._srvV||0)+1; try{ saveToCloud(); }catch(e){} };
 const koPick=(t,n)=>{ const a=t.drivers.filter(d=>!d.human).map(d=>"d:"+d.id), out=[]; while(out.length<n&&a.length) out.push(a.splice(Math.floor(Math.random()*a.length),1)[0]); return out; }; /* choferes reservados: no entran a otras salas mientras dura el torneo */
 const koHora=t=>srvCfg(t).koHora||"12:00";
+const koInfo=t=>{ const [h,m]=koHora(t).split(":").map(Number); return '<div class="koS" style="font-weight:900">⏰ Hora de inicio: '+(h%12||12)+':'+String(m).padStart(2,"0")+(h<12?' a. m.':' p. m.')+' (todos los días)<br>🎁 Premio: nivel TikTok por 12 h</div>'; };
 const koNext=h=>{ const [a,b]=h.split(":").map(Number), d=new Date(); d.setHours(a,b,0,0); if(d.getTime()<=Date.now()) d.setDate(d.getDate()+1); return d.getTime(); };
 function koTTSync(t){ const x=srvCfg(t).tt; if(!x){ window.__koTT=null; return; } const e=lvEspList(t).find(v=>/tik ?tok/i.test(v.n)); window.__koTT={k:x.k,until:x.until,gp:e&&e.gp,img:e&&e.img?lvEspIco(e).replace("height:22px","height:18px"):"🎵"}; }
 function koOpen(t){ const ko=srvCfg(t).ko; ko.phase="reg"; ko.regEnd=Date.now()+KO_REG_MS; ko.res=koPick(t,KO_MAX); koSay(t,"📝 Inscripción abierta por 5 minutos: "+KO_MAX+" cupos, 1 solo ganador."); koBump(); }
 function koNew(t){ const cfg=srvCfg(t), C=compCfg(t), old=cfg.ko; C.rooms=C.rooms.filter(r=>!(r.sv===12&&r.st!=="play")); cfg.ko={id:Date.now(),phase:"wait",hora:koHora(t),startAt:koNext(koHora(t)),regEnd:0,slots:[],rounds:[],champ:null,last:(old&&old.champ&&old.champ.nm)||(old&&old.last)||"",res:[]}; koBump(); return cfg.ko; }
+function koAuto(t){ const ko=srvCfg(t).ko; if(Date.now()<(ko.nextAt||0)) return; const tope=ko.slots.some(s=>s.k===PL_K)?KO_MAX:KO_MAX-1; /* guarda tu cupo */ if(ko.slots.length>=tope) return;
+  const libre=k=>!ko.slots.some(s=>s.k===k); let k=(ko.res||[]).find(libre); if(!k) k=koPick(t,t.drivers.length).find(libre); const d=k&&t.drivers.find(x=>"d:"+x.id===k); if(!d) return;
+  ko.slots.push({k:k,nm:d.nm,gm:false}); ko.nextAt=Date.now()+8000+Math.random()*15000; koSay(t,"✋ "+d.nm+" se inscribió."); koBump(); }
 function koStart(t){ const ko=srvCfg(t).ko; if(!ko||ko.phase!=="reg") return;
   for(const k of (ko.res||[]).concat(koPick(t,t.drivers.length))){ if(ko.slots.length>=KO_MAX) break; if(ko.slots.some(s=>s.k===k)) continue; const d=t.drivers.find(x=>"d:"+x.id===k); if(d) ko.slots.push({k:k,nm:d.nm,gm:false}); }
   if(ko.slots.length<KO_MAX){ ko.regEnd=Date.now()+KO_REG_MS; koBump(); return; }
@@ -6806,7 +6810,7 @@ function koRoomDone(t,r){ const ko=srvCfg(t).ko; if(!r||!r.ko||!ko||ko.phase!=="
   const side=(r.w===0||r.w===1)?r.w:(Math.random()<0.5?0:1), k=r.teams[side][0]&&r.teams[side][0].k; koWin(t,r.koM[0],r.koM[1],m.a.k===k?m.a:m.b); }
 function koTick(t){ if(window._mundoFollow) return; const cfg=srvCfg(t), C=compCfg(t); let ko=cfg.ko; if(!ko) ko=koNew(t); koTTSync(t);
   if(ko.phase==="wait"){ if(ko.hora!==koHora(t)){ ko.hora=koHora(t); ko.startAt=koNext(ko.hora); koBump(); } if(Date.now()>=ko.startAt) koOpen(t); return; }
-  if(ko.phase==="reg"){ if(Date.now()>=ko.regEnd) koStart(t); return; }
+  if(ko.phase==="reg"){ if(Date.now()>=ko.regEnd) koStart(t); else koAuto(t); return; }
   if(ko.phase==="done"){ if(Date.now()-ko.doneAt>=KO_SHOW_MS) koNew(t); return; }
   ko.rounds.forEach((rd,ri)=>rd.forEach((m,mi)=>{ if(ko.phase!=="play"||m.w||!m.a||!m.b) return; let r=C.rooms.find(x=>x.id===m.room&&x.ko===ko.id);
     if(r){ if(r.st==="done") koRoomDone(t,r); return; }
@@ -6823,11 +6827,11 @@ function koStage(t){ let ko=srvCfg(t).ko; if(!ko){ koTick(t); ko=srvCfg(t).ko; }
     return '<div class="koM'+(live?' koL':'')+'"'+(live?' data-comp="open" data-v="'+m.room+'"':'')+'>'+slot(a,m)+'<div class="koN">'+(live?'👁️ EN VIVO · ver':KO_NM[ri])+'</div>'+slot(b,m)+'</div>'; };
   const col=a=>'<div class="koC">'+a.join('')+'</div>', yo=ko.slots.some(s=>s.k===PL_K);
   let mid='';
-  if(ko.phase==="wait") mid='<div class="koT">El próximo torneo comenzará en</div><div class="koBig" data-ko-ts="1">'+koLeft(ko)+'</div><div class="koS">Inicio '+ko.hora+' · inscripción 5 min<br>Premio: nivel TikTok por 12 h</div>'+(!plProfile()?'<button type="button" class="koGo" data-ko="start">▶ Abrir inscripción ya (GM)</button>':'');
+  if(ko.phase==="wait") mid='<div class="koT">El próximo torneo comenzará en</div><div class="koBig" data-ko-ts="1">'+koLeft(ko)+'</div><div class="koS">Inscripción: 5 min</div>'+(!plProfile()?'<button type="button" class="koGo" data-ko="start">▶ Abrir inscripción ya (GM)</button>':'');
   else if(ko.phase==="reg") mid='<div class="koT">Fase de inscripción</div><div class="koBig" data-ko-ts="1">'+koLeft(ko)+'</div><div class="koT">'+ko.slots.length+' / '+KO_MAX+' inscritos</div>'+(yo?'<div class="koOk">✅ Ya estás inscrito</div>':ko.slots.length<KO_MAX?'<button type="button" class="koJ" data-ko="join">🏆 Participar</button>':'<div class="koOk">Cupos llenos</div>')+(!plProfile()?'<button type="button" class="koGo" data-ko="start">▶ Empezar ya (GM)</button>':'');
   else if(ko.phase==="play") mid='<div class="koT">Torneo en juego</div>'+box(2,0)+'<div class="koS">Solo 1 ganador</div>';
   else mid='<div style="font-size:30px">🏆</div><div class="koT">CAMPEÓN</div><div class="koP koW">'+'<span style="line-height:0">'+ico(ko.champ)+'</span><b>'+srvEsc(ko.champ.nm)+'</b></div><div class="koS">Nueva inscripción en unos minutos</div>';
-  return '<div id="koStage" data-sig="'+koSig(ko)+'">'+col([box(0,0),box(0,1)])+col([box(1,0)])+'<div class="koC koMid">'+mid+(ko.last&&ko.phase!=="done"?'<div class="koS">Último campeón: '+srvEsc(ko.last)+'</div>':'')+'</div>'+col([box(1,1)])+col([box(0,2),box(0,3)])+'</div>'; }
+  return '<div id="koStage" data-sig="'+koSig(ko)+'">'+col([box(0,0),box(0,1)])+col([box(1,0)])+'<div class="koC koMid">'+mid+koInfo(t)+(ko.last&&ko.phase!=="done"?'<div class="koS">Último campeón: '+srvEsc(ko.last)+'</div>':'')+'</div>'+col([box(1,1)])+col([box(0,2),box(0,3)])+'</div>'; }
 window.koState=t=>{ const ko=srvCfg(t).ko; if(!ko) return ''; return ko.phase==="wait"?'⏳ Próximo torneo en '+koLeft(ko):ko.phase==="reg"?'📝 Inscripción '+koLeft(ko)+' · '+ko.slots.length+'/'+KO_MAX:ko.phase==="play"?'⚔️ Torneo en juego':'🏆 Campeón: '+srvEsc(ko.champ.nm); };
 document.addEventListener("click",e=>{ const b=e.target.closest&&e.target.closest("[data-ko]"); if(!b) return; const t=T(), ko=srvCfg(t).ko; if(ko&&ko.phase==="wait"&&b.dataset.ko==="start"){ koOpen(t); try{ srvRender(true); }catch(x){} return; } if(!ko||ko.phase!=="reg") return;
   if(b.dataset.ko==="join"){ if(window._mundoFollow){ toast("Por ahora solo el anfitrión puede inscribirse","warn"); return; } if(ko.slots.length<KO_MAX&&!ko.slots.some(s=>s.k===PL_K)){ ko.slots.push({k:PL_K,nm:PL_NM,gm:true}); koSay(t,"✋ "+PL_NM+" se inscribió."); koBump(); } }
@@ -6839,7 +6843,7 @@ setInterval(()=>{ try{ if(window._mundoFollow||!window.trkState) return; const t
   const ko=srvCfg(t).ko, live=compCfg(t).rooms.filter(r=>r.ko===ko.id&&r.st==="play"); let fin=false;
   live.forEach(r=>{ try{ compTurnsTick(r,gameMinutes); if(compEnded(r,gameMinutes)) fin=true; }catch(e){ console.warn("Torneo sala:",e); } });
   if(fin){ compTick(t); koTick(t); } }catch(e){ console.warn("Torneo (reloj):",e); } },500);
-document.addEventListener("change",e=>{ const i=e.target; if(!i.matches||!i.matches("[data-ko-hora]")||!i.value) return; const t=T(); srvCfg(t).koHora=i.value; koTick(t); koBump(); try{ toast("🏆 Torneo a las "+i.value,"ok"); }catch(x){} });
+document.addEventListener("change",e=>{ const i=e.target; if(!i.matches||!i.matches("[data-ko-hora]")||!i.value) return; const t=T(); srvCfg(t).koHora=i.value; const ko=srvCfg(t).ko, enJuego=ko&&ko.phase==="play"; if(!enJuego) koNew(t); koBump(); try{ toast(enJuego?"🏆 Hora guardada: "+i.value+" (desde el próximo torneo)":"🏆 Torneo programado a las "+i.value,"ok"); srvRender(true); }catch(x){} });
 function compTick(t){ gpReset95(t); try{ koTick(t); }catch(e){ console.warn("Torneo:",e); } const C=compCfg(t), now=gameMinutes, cfg=srvCfg(t); C.rooms.forEach(r=>{ if(r.id>300&&r.id!==window._compOpen){ r.id=0; r.id=compNewId(C); } }); /* salas viejas con número alto: se renumeran desde 1 */ cfg.champ=null; let A=null; try{ A=srvAssign(t); }catch(e){}
   const svs=[1,2,3,4,5,6,10].concat([7,8,9,11].filter(i=>(i!==7||(cfg.prix&&cfg.prix.phase==="active"))&&((cfg.events&&cfg.events[i])||(i===8&&pjActive(t))||(A&&A.cnt&&A.cnt[i]>0)||(A&&A.map&&t.drivers.some(d=>A.map[d.id]===i))||(GM_DRIVES&&SRV_GM_ROLES.some(r=>r.id!=="admin"&&gmServerOf(r,t)===i)))));
   C.rooms=C.rooms.filter(r=>r.st==="play"||r.net||r.ko||svs.indexOf(r.sv)>=0);
