@@ -5776,24 +5776,25 @@ function santaFinTxt(){ return new Date(santaFin()).toLocaleString("es-PE",{time
 function santaFinVal(){ return new Date(santaFin()-5*3600000).toISOString().slice(0,16); }
 function santaActivo(){ return Date.now()<santaFin(); }
 function santaQueda(){ const s=Math.max(0,Math.floor((santaFin()-Date.now())/1000)), d=Math.floor(s/86400), h=Math.floor(s%86400/3600), m=Math.floor(s%3600/60); return (d?d+' d ':'')+h+' h '+m+' min '+(s%60)+' s'; }
-window.santaLog=function(t){ const n=santaCfg(t).sent||0;
-  return '<div class="lbM" style="color:#fde047;font-weight:800">⏰ Duración del evento: '+(santaActivo()?'quedan <span data-santaclock>'+santaQueda()+'</span>':'<span>FINALIZADO</span>')+' · hasta el '+santaFinTxt()+'</div>'
+window.santaLog=function(t){ const c=santaCfg(t), n=c.sent||0, got=santaGot(t);
+  const premios=santaActivo()?'<div class="lbM" style="color:#fde047;font-weight:800">🎄 GMSanta: juega 1v1, gánale y te llevas un regalo.'+c.pz.map((z,i)=>'<br>🎁 #'+(i+1)+': '+srvEsc(santaTxt(z))+(i<got?' ✅':'')).join('')+'</div>':'';
+  return premios+'<div class="lbM" style="color:#fde047;font-weight:800">⏰ Duración del evento: '+(santaActivo()?'quedan <span data-santaclock>'+santaQueda()+'</span>':'<span>FINALIZADO</span>')+' · hasta el '+santaFinTxt()+'</div>'
     +'<div class="lbM" style="color:#f9a8d4;font-weight:800">🎅 GM SANTA · Regalos enviados en total: '+N(n)+' 🎁</div>'; };
 setInterval(()=>{ document.querySelectorAll('[data-santaclock]').forEach(e=>{ if(santaActivo()) e.textContent=santaQueda(); else { e.removeAttribute('data-santaclock'); e.textContent='0 min · FINALIZADO'; try{ srvRender(true); }catch(x){} } }); },1000);
 function santaUid(){ try{ if(typeof fbUid!=="undefined"&&fbUid) return String(fbUid); }catch(e){} return "local"; }
 function santaGot(t){ return santaCfg(t).got[santaUid()]||0; }
 function santaTxt(z){ return parejaPzTxt(z)||'—'; }
-window.santaStage=function(t){ const c=santaCfg(t), got=santaGot(t); if(!santaActivo()) return '';
+window.santaStage=function(t){ const c=santaCfg(t), got=santaGot(t); if(!santaActivo()) return '<button type="button" data-santa="go" style="display:block;width:100%;border:2px solid #b45309;border-radius:999px;padding:8px;margin:6px 0;font:900 17px system-ui;color:#fff;text-shadow:0 2px 2px #78350f;background:linear-gradient(180deg,#fbbf24,#d97706);cursor:pointer">⚔️ Iniciar Juego de 1v1</button>'; /* terminado el evento queda solo el botón 1v1 */
   let h='<div style="border:3px solid #facc15;border-radius:14px;padding:10px;margin:6px 0;background:linear-gradient(160deg,#7f1d1d,#b91c1c 55%,#14532d);color:#fff;text-align:center">'
    +'<div style="font:900 15px system-ui">🎄 '+santaIco(22)+' GMSanta</div><div style="font-size:12px;font-weight:800;margin:3px 0">Búscame, gáname y te llevas un regalo · 🎁 '+N(c.sent||0)+' regalos enviados</div>'
    +'<button type="button" data-santa="go" style="width:100%;border:2px solid #b45309;border-radius:999px;padding:9px;margin:6px 0;font:900 18px system-ui;color:#fff;text-shadow:0 2px 2px #78350f;background:linear-gradient(180deg,#fde68a,#f59e0b)">⚔️ Iniciar Juego de 1v1</button>';
-  h+='<div style="text-align:left;background:#fffbeb;color:#7c2d12;border-radius:8px;padding:6px 9px;font-size:12px;font-weight:800"><u>🎁 Premios 🎁</u>'+c.pz.map((z,i)=>'<div>#'+(i+1)+': '+srvEsc(santaTxt(z))+(i<got?' ✅':'')+'</div>').join('')+'</div>';
   if(got>=c.pz.length) h+='<div style="font-weight:900;margin-top:6px;color:#fde047">Ya tienes todos los premios: no puedes reclamar más.</div>';
   return h+'</div>'; };
-function santaGo(t){ if(!santaActivo()){ toast('⏰ El evento de GM Santa ya terminó','warn'); return; } const r=compInstant(t,10,1); if(!r) return;
+function santaGo(t){ if(!santaActivo()){ compInstant(t,10,1); window._srvV=(window._srvV||0)+1; try{ srvRender(true); }catch(e){} return; } const r=compInstant(t,10,1); if(!r) return;
   if(Math.random()<SANTA_PROB){ r.teams[1]=[{k:"g:"+SANTA_NM,nm:SANTA_NM,gm:true,sc:0}]; compStartRoom(t,r); r.santa=1; r.evPerd=0; try{ toast("🎅 ¡Encontraste a GMSanta! Gánale y te llevas un premio","ok"); }catch(e){} }
   else { r.evPerd=0; try{ toast("No salió GMSanta esta vez, sigue buscando 🔎","warn"); }catch(e){} }
   window._srvV=(window._srvV||0)+1; }
+window.santaQuick=function(){ if(!santaActivo()) return false; santaGo(T()); try{ srvRender(true); }catch(e){} return true; };
 function santaWin(t,r){ if(!r.santa||r.santaPaid||!(r.w>=0)||!r.teams[r.w].some(compIsPl)) return; r.santaPaid=1;
   const c=santaCfg(t), got=santaGot(t), p=c.pz[got];
   if(!p){ try{ toast("🎅 Ya tienes todos los premios","warn"); }catch(e){} return; }
@@ -10521,7 +10522,7 @@ $("glassClose")?.addEventListener("click",()=>closeAll());
   document.head.appendChild(css);
   const BT=[['quick','Quick Play',1,0],['create','Create',1,1],['room','Room number',1,2],['info','My info',1,3],['shop','Shop',1,4],['charge','Charge',1,5],['fg4','Free Gold · 4 Horas',2,0],['fgd','Free Gold · Diario',2,1],['guild','Create Guild',2,2],['opt','Options',2,3],['worlds','Worlds',2,4],['logout','Logout',2,5],['close','Cerrar',2,6]];
   const BAR=['create','room','quick','info','shop','charge','fgd','fg4'];
-  window.dbBar=function(list){ return '<div class="dbBar">'+(list||BAR).map(k=>BT.find(q=>q[0]===k)).map(b=>'<button type="button" class="dbB'+(b[2]===2?' dbB2':'')+((window.fgReady&&window.fgReady(b[0]))?' dbRdy':'')+'" data-db="'+b[0]+'" title="'+b[1]+(b[0]==='quick'?' - Entra a una sala al azar al tocar':'')+'" aria-label="'+b[1]+'" style="background-position:-'+(b[3]*125*44/124).toFixed(1)+'px 0">'+((b[0]==='fg4'||b[0]==='fgd')?'<span class="fgT" data-fg="'+b[0]+'">'+(window.fgTxt?window.fgTxt(b[0]):'')+'</span>':'')+'</button>').join('')+'</div>'; };
+  window.dbBar=function(list){ return '<div class="dbBar">'+(list||BAR).filter(k=>!(+window._srvChat===10&&(k==='create'||k==='room'||k==='quick'))).map(k=>BT.find(q=>q[0]===k)).map(b=>'<button type="button" class="dbB'+(b[2]===2?' dbB2':'')+((window.fgReady&&window.fgReady(b[0]))?' dbRdy':'')+'" data-db="'+b[0]+'" title="'+b[1]+(b[0]==='quick'?' - Entra a una sala al azar al tocar':'')+'" aria-label="'+b[1]+'" style="background-position:-'+(b[3]*125*44/124).toFixed(1)+'px 0">'+((b[0]==='fg4'||b[0]==='fgd')?'<span class="fgT" data-fg="'+b[0]+'">'+(window.fgTxt?window.fgTxt(b[0]):'')+'</span>':'')+'</button>').join('')+'</div>'; };
   window.dbCubeSrc=function(k){ try{ return SPR[k]||''; }catch(e){ return ''; } };
   window.dbCubes=function(F){ return [['m1','cu1'],['m2','cu2'],['m3','cu3'],['m4','cu4']].map(q=>'<button type="button" class="dbF'+(F===q[0]?' on':'')+'" title="'+q[0].slice(1)+'v'+q[0].slice(1)+'" onclick="window._lbF=(window._lbF===\''+q[0]+'\'?\'all\':\''+q[0]+'\');window._compPage=0;srvRender(true)"><img crossorigin=anonymous src="'+SPR[q[1]]+'" alt="" style="height:26px;display:block"></button>').join(''); };
   const say=(m,k)=>{ try{ showToast(m,k||'ok'); }catch(e){} };
@@ -10529,7 +10530,7 @@ $("glassClose")?.addEventListener("click",()=>closeAll());
   const ov=html=>{ closeOv(); const d=document.createElement('div'); d.className='dbOv'; d.setAttribute('data-dbov','1'); d.innerHTML=html; d.addEventListener('click',e=>{ if(e.target===d) closeOv(); }); (document.getElementById('srvModal')||document.body).appendChild(d); return d; };
   const refresh=()=>{ try{ window._srvV=(window._srvV||0)+1; srvRender(true); }catch(e){} };
   const NM=['Ven a matar','¡A ganar!','Bienvenidos','Reto 1v1','Solo pros','Sala libre'];
-  function quick(){ if(window._srvChat===7||(+window._srvChat===10&&s10Solo(T()))){ try{ compInstant(T(),+window._srvChat,1); window._srvV=(window._srvV||0)+1; srvRender(true); }catch(e){ console.warn(e); } return; } ov('<div class="dbBx"><h3>⚡ Quick Play</h3><div class="q">'+[1,2,3,4].map(m=>'<button type="button" data-dbq="'+m+'">'+m+'v'+m+'</button>').join('')+'</div><button type="button" class="x" data-dbx="1">Cancelar</button></div>'); }
+  function quick(){ if(+window._srvChat===10&&window.santaQuick&&window.santaQuick()) return; if(window._srvChat===7||(+window._srvChat===10&&s10Solo(T()))){ try{ compInstant(T(),+window._srvChat,1); window._srvV=(window._srvV||0)+1; srvRender(true); }catch(e){ console.warn(e); } return; } ov('<div class="dbBx"><h3>⚡ Quick Play</h3><div class="q">'+[1,2,3,4].map(m=>'<button type="button" data-dbq="'+m+'">'+m+'v'+m+'</button>').join('')+'</div><button type="button" class="x" data-dbx="1">Cancelar</button></div>'); }
   function create(){ const d=ov('<div class="dbCr"><input id="dbT" maxlength="24" placeholder="Título de la sala" style="top:15.9%"><input id="dbP" maxlength="12" placeholder="Contraseña (opcional)" style="top:33%"><div class="dbNum" id="dbN">'+[2,4,6,8].map(n=>'<button type="button" data-n="'+n+'"'+(n===4?' class="on"':'')+'>'+n+'</button>').join('')+'</div><div class="dbMd">⚔️ Equipo A vs Equipo B<br><small id="dbMdT">2v2 · 40 turnos</small></div><button type="button" class="dbOkc" data-dbok="1" style="left:22%;background-image:url('+SPR.ok+')"></button><button type="button" class="dbOkc" data-dbx="1" style="right:22%;background-image:url('+SPR.cancel+')"></button></div>'); d.dataset.n='4'; }
   function doCreate(){ const o=document.querySelector('[data-dbov]'); if(!o) return; const t=T(), C=compCfg(t), n=+o.dataset.n||4, mode=(+window._srvChat===9)?2:((window._srvChat||1)===7||(+window._srvChat===10&&s10Solo(t)))?1:Math.max(1,Math.min(4,n/2)), sv=window._srvChat||1;
     if(C.rooms.length>=80){ say('Hay demasiadas salas, espera un momento','warn'); return; }
