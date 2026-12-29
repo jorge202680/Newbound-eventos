@@ -5106,15 +5106,18 @@ function gldClose(t){ const k=gldKey(), s=t.gldWk||(t.gldWk={pk:k,h:[]}); if(s.p
   win.forEach((x,i)=>x.m.forEach(m=>{ if(!(m.gpW>0)) return; if(m.d) m.d.gems=(m.d.gems||0)+GLD_PZ[i]; else if(m.pl) company.gems=(company.gems||0)+GLD_PZ[i]; }));
   s.h=win.map(x=>({n:x.n,w:Math.round(x.w)})); if(window.rkRefreshNow) window.rkRefreshNow();
   if(win.length){ try{ log(t,"🛡️ Cerró la semana de Guilds: ganó "+win[0].n+" ("+N(win[0].w)+" GP)"); saveToCloud(); }catch(e){} } }
-function gldHtml(t){ const nueva=gldKey()!==peWeekStart(), rows=gldRows(t), medal=["🥇","🥈","🥉"], mine=window.guildMine(), h=(t.gldWk&&t.gldWk.h)||[];
+function gldHtml(t){ const tot=window._rkTab==="gldT", nueva=gldKey()!==peWeekStart(), rows=gldRows(t), medal=["🥇","🥈","🥉"], mine=window.guildMine(), h=(t.gldWk&&t.gldWk.h)||[];
   if(nueva) rows.forEach(x=>{ x.w=0; });
   const box=(bg,c,tx)=>'<div style="background:'+bg+';color:'+c+';text-align:center;font-weight:900;font-size:13px;padding:5px 4px;border-radius:8px;margin-bottom:4px">'+tx+'</div>';
   const end=gldKey()+7*PE_DAY-5*60000;
-  let out=box("#facc15","#1f1300",'⏱️ Reinicia domingo 23:55 · faltan <span class="gldCd" data-ts="'+end+'">'+gldCd(end)+'</span>')
+  const sub=(v,tx,on)=>'<button data-rktab="'+v+'" style="flex:1;border:2px solid '+(on?'#f59e0b':'#6b7280')+';border-radius:8px;padding:8px 4px;font:900 13px system-ui;background:'+(on?'#facc15':'#e5e7eb')+';color:#111827">'+tx+'</button>';
+  const subs='<div style="display:flex;gap:6px;margin-bottom:6px">'+sub("gld","📅 Semanal",!tot)+sub("gldT","🏛️ Total",tot)+'</div>';
+  if(tot) rows.sort((a,b)=>b.gp-a.gp);
+  let out=tot?box("#0f172a","#fff",'🏛️ GP total acumulado de cada guild<br><small>No se reinicia · los premios se ganan en Semanal</small>'):box("#facc15","#1f1300",'⏱️ Reinicia domingo 23:55 · faltan <span class="gldCd" data-ts="'+end+'">'+gldCd(end)+'</span>')
    +box("#0f172a","#fff",'🎁 Premios por miembro que sumó GP<br>'+GLD_PZ.map((p,i)=>medal[i]+' '+N(p)+' Cash').join(' · ')+'<br><small>El guild GM no cobra premio</small>');
-  if(h.length) out+=box("#6d28d9","#fff",'🏆 Semana pasada: '+h.map((x,i)=>medal[i]+' '+srvEsc(x.n)).join(' · '));
-  if(!rows.length) return out+'<div style="font-size:13px;padding:10px;text-align:center">Todavía no hay guilds.</div>';
-  return out+window.rkPg(rows.map((x,i)=>rkRow("🛡️","#"+(i+1),'<span class="gdTag">'+srvEsc(x.n)+'</span><small style="display:block;font-weight:600">'+x.m.length+' miembro'+(x.m.length===1?'':'s')+' · Total '+N(x.gp)+' GP</small>',N(x.w)+" GP","#f8fafc",x.n===mine)),"rkgld",-1); }
+  if(!tot&&h.length) out+=box("#6d28d9","#fff",'🏆 Semana pasada: '+h.map((x,i)=>medal[i]+' '+srvEsc(x.n)).join(' · '));
+  if(!rows.length) return subs+out+'<div style="font-size:13px;padding:10px;text-align:center">Todavía no hay guilds.</div>';
+  return subs+out+window.rkPg(rows.map((x,i)=>rkRow((GPL[lvId(Math.max(1,GPL.length-1-i))]||GPL[1]).i,"#"+(i+1),'<span class="gdTag">'+srvEsc(x.n)+'</span><small style="display:block;font-weight:600">'+x.m.length+' miembro'+(x.m.length===1?'':'s')+'</small>',N(tot?x.gp:x.w)+" GP","#f8fafc",x.n===mine)),tot?"rkgldT":"rkgld",-1); }
 function gldCd(end){ let s=Math.max(0,Math.floor((end-Date.now())/1000)); const p=n=>String(n).padStart(2,"0"); return Math.floor(s/86400)+"d "+p(Math.floor(s%86400/3600))+":"+p(Math.floor(s%3600/60))+":"+p(s%60); }
 setInterval(function(){ try{ document.querySelectorAll(".gldCd").forEach(e=>{ e.textContent=gldCd(+e.dataset.ts); }); }catch(e){} },1000);
 function perClose(t){ try{ gldClose(t); }catch(e){ console.warn("Guilds:",e); }
@@ -5376,9 +5379,10 @@ function rkRow(ico,pos,nm,v,col,me){ const _gt=(function(){ try{ const raw=Strin
 /* 🏆 RANKINGS (botón Niveles): botones Jugadores Top · Semanal · Mensual · Niveles; al tocar uno se muestra su contenido */
 function rkHtml(){ const t=T(), M=gpLvMap(t), tab=window._rkTab||"top", now=gameMinutes, p2=x=>String(x).padStart(2,"0");
   const tabs=[["top","Jugadores Top"],["sem","Semanal"],["mes","Mensual"],["gld","Guilds"],["niv","Niveles"],["prix","1v1 Prix"],["pj","2v2 Prix Pareja 💍"],["ami","Amigos"],["gui","Mi Guild"]];
-  const bar='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:6px">'+tabs.map(x=>'<button data-rktab="'+x[0]+'" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1.5px solid '+(tab===x[0]?"#16a34a":"#6b7280")+';border-radius:6px;padding:4px 2px;font:800 11px system-ui;background:'+(tab===x[0]?"#22c55e":"#e5e7eb")+';color:'+(tab===x[0]?"#fff":"#111827")+'">'+x[1]+'</button>').join("")+'</div>';
+  const on=v=>tab===v||(v==="gld"&&tab==="gldT");
+  const bar='<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin-bottom:6px">'+tabs.map(x=>'<button data-rktab="'+x[0]+'" style="min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:1.5px solid '+(on(x[0])?"#16a34a":"#6b7280")+';border-radius:6px;padding:4px 2px;font:800 11px system-ui;background:'+(on(x[0])?"#22c55e":"#e5e7eb")+';color:'+(on(x[0])?"#fff":"#111827")+'">'+x[1]+'</button>').join("")+'</div>';
   if(tab==="niv") return bar+rkTableHtml();
-  if(tab==="gld") return bar+gldHtml(t);
+  if(tab==="gld"||tab==="gldT") return bar+gldHtml(t);
   const vacio=x=>'<div style="font-size:13px;padding:10px;text-align:center">'+x+'</div>';
   if(tab==="prix"){ let rows=[], crono=''; try{ const ev=prixCfg(t); rows=prixRows(t,prixVis(t,ev)); if(ev&&ev.phase==="active"&&ev.snap) crono='<div style="background:#b45309;color:#fff;text-align:center;font-weight:900;font-size:13px;padding:6px 4px;border-radius:8px;margin-bottom:6px">⏱️ La tabla se actualiza en <span class="prixUpd" data-ts="'+ev.snap.next+'">'+prixUpdTxt(ev.snap.next)+'</span></div>'; }catch(e){} return bar+crono+(rows.length?window.rkPg(rows.map((r,i)=>rkRow(window.koTT("d:"+r.id,(GPL[M[r.id]||1]||GPL[1]).i),"#"+(i+1),srvEsc(r.nm),N(r.p)+" pts","#f8fafc")),"rkprix",-1):vacio("Todavía no hay resultados del Prix.")); }
   if(tab==="pj"){ let R={rows:[],next:0}; try{ R=window.parejaRkRows(t); }catch(e){ console.warn(e); } const crono=R.next?'<div style="background:#facc15;color:#1f1300;text-align:center;font-weight:900;font-size:13px;padding:5px 4px;border-radius:8px;margin-bottom:6px">⏱️ Próxima actualización en <span class="prixUpd" data-ts="'+R.next+'">'+prixUpdTxt(R.next)+'</span></div>':''; const icoOf=(nm,k)=>{ const d=pjDrv(t,nm,k); return d?window.koTT("d:"+d.id,(GPL[M[d.id]||1]||GPL[1]).i):plIco(); }; return bar+crono+(R.rows.length?window.rkPg(R.rows.map((r,i)=>rkRow(icoOf(r.nm,r.k),"#"+(r.rk||(i+1)),srvEsc(r.nm)+(r.dq?" 🚫":"")+(function(){ try{ return window.pjTagHtml(t,r.nm,r.k); }catch(e){ return ''; } })(),N(r.p)+" pts","#f8fafc")),"rkpj",-1):vacio("Todavía no hay resultados de Parejas.")); }
